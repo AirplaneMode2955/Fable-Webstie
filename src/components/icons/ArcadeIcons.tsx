@@ -43,6 +43,22 @@ function ChessIcon(props: IconProps) {
   );
 }
 
+function MiniBoardIcon(props: IconProps) {
+  const cells = [];
+  for (let r = 0; r < 5; r++)
+    for (let c = 0; c < 5; c++)
+      cells.push(
+        <rect key={`${r}-${c}`} x={10 + c * 8.8} y={10 + r * 8.8} width="8.8" height="8.8" fill={(r + c) % 2 === 0 ? '#8B4A2B' : '#F2A65A'} />
+      );
+  return (
+    <svg viewBox="0 0 64 64" fill="none" {...props}>
+      <rect x="6" y="6" width="52" height="52" rx="6" fill="#4A2C1A" />
+      {cells}
+      <path d="M27 46h14l-1.5-5H40c0-6-2-11-7-14l-4.5-3-1 3.5c-2 1-4 3.5-4.5 6l3.5 1 3-2.5-.5 4-4 4.5L27 46z" fill="#F7E7C6" stroke="#2D2A26" strokeWidth="1.6" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function GolfFlagIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 64 64" fill="none" {...props}>
@@ -210,6 +226,7 @@ function TrophyIcon(props: IconProps) {
 export const arcadeIcons: Record<string, (props: IconProps) => React.JSX.Element> = {
   birthdle: CakeIcon,
   'play-me-chess': ChessIcon,
+  'mini-chess': MiniBoardIcon,
   'utah-golf-tinder': GolfFlagIcon,
   'table-talk': SoccerBadgeIcon,
   'career-signature': SignatureIcon,
