@@ -33,6 +33,7 @@ const staticEntries: Entry[] = [
   { path: '/case-studies', priority: 0.7, changefreq: 'monthly' },
   { path: '/contact', priority: 0.5, changefreq: 'yearly' },
   { path: '/play', priority: 0.5, changefreq: 'monthly' },
+  { path: '/chess', priority: 0.5, changefreq: 'weekly' },
   { path: '/play/gut-check', priority: 0.4, changefreq: 'monthly' },
   { path: '/play/table-talk', priority: 0.4, changefreq: 'monthly' },
 ];
