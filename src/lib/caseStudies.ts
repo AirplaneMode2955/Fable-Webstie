@@ -131,7 +131,8 @@ export const caseStudies: CaseStudy[] = [
         'GEO is generative-engine optimization — showing up inside AI answers, not just the ten blue links. I ran a GEO audit across the four assistants people actually use: ChatGPT, Claude, Gemini, and Perplexity. It scored the agency’s visibility at 61/100.',
       points: [
         'The audit checked whether the agency gets cited, described accurately, and recommended when someone asks an insurance question in each assistant.',
-        'Search Console now logs real AI-conversation search queries. I verified our content ranking inside those queries — not just traditional search.',
+        'Search Console’s Generative AI report counts how often Google’s AI answers show and link the site. From August 30 to November 29, 2026: 13,749 impressions and 149 clicks across 114 pages.',
+        'Most of that comes from the blog. The trampoline park cost post led with 18 clicks, followed by the Utah wildfire map post (13), Medicare Part B 2027 (10) and switching agents (10).',
         'One article ranks at position 1 for “how much is life insurance for a 30 year old.”',
       ],
     },
@@ -140,6 +141,7 @@ export const caseStudies: CaseStudy[] = [
     disclosures: [
       'Data integrity: while pulling this data I caught a tracking anomaly — two GA4 properties spiking almost identically in a way Search Console didn’t support. I excluded it instead of reporting it as growth. It was still there when I re-checked in late October: GA4 organic sessions for August through October 2026 read roughly 1,500, 4,600, and 3,400 against 146, 178, and 154 Search Console clicks. It was still there in November 2026: about 2,100 GA4 organic sessions against 227 Search Console clicks. That is why the session figures above stop at July 2026. Every number above is what held up after that.',
       'The blog engine figures cover the 59 content URLs in the site’s sitemap group for blog and content pages (Search Console and GA4, Jul 9 – Oct 6, 2026). That group includes a few service and location pages and event recaps, so not every page in it came out of the automated workflow.',
+      'The Generative AI figures come from Search Console’s Generative AI report, read by hand on December 1, 2026, because Search Console’s API does not return that report. They cover the whole site, not only the blog.',
       "One thread of this work connects to an active prospect — an ongoing business relationship I don’t identify here.",
     ],
   },
