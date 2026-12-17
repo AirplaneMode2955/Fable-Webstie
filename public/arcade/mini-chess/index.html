@@ -132,6 +132,38 @@
   .rec b{display:block;color:var(--ink);font-size:13px;margin-bottom:2px;}
   .rec.on{border-color:var(--gold);}
 
+
+  /* game review */
+  .revTop{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:10px;}
+  .revRating{font-family:'Newsreader',Georgia,serif;font-style:italic;font-weight:600;font-size:52px;line-height:1;color:var(--gold);}
+  .accs{display:flex;gap:8px;}
+  .acc{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-align:center;min-width:76px;}
+  .acc b{display:block;font-size:20px;font-variant-numeric:tabular-nums;}
+  .acc span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);}
+  .acc.you{border-color:rgba(201,169,110,.5);}
+  .progress{height:6px;border-radius:6px;background:var(--panel-2);overflow:hidden;margin-top:12px;}
+  .progress i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s;}
+  #revGraph{margin-top:14px;border-radius:10px;overflow:hidden;border:1px solid var(--line);cursor:pointer;}
+  #revGraph svg{display:block;width:100%;height:64px;}
+  .clsTable{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;}
+  .clsTable th{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600;padding:0 0 6px;}
+  .clsTable td{padding:5px 0;border-top:1px solid var(--line);}
+  .clsTable td:first-child,.clsTable td:last-child,.clsTable th:first-child,.clsTable th:last-child{width:56px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;}
+  .cls{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:18px;padding:0 4px;border-radius:9px;
+    background:var(--c);color:#14100a;font-size:10px;font-weight:800;margin-right:8px;vertical-align:middle;}
+  .key{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin-top:6px;padding:9px 10px;font-size:13px;background:var(--panel-2);}
+  .key .muted{margin-left:auto;font-size:12px;}
+  #rboard{width:100%;aspect-ratio:1/1;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);overflow:hidden;
+    user-select:none;border:12px solid var(--frame);border-radius:8px;background:var(--frame);margin-top:14px;
+    box-shadow:0 18px 40px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.04), inset 0 0 22px rgba(0,0,0,.55);}
+  #rboard .sq:nth-child(2n){--g:2deg;} #rboard .sq:nth-child(2n+1){--g:92deg;}
+  #rboard .pc{cursor:default;font-size:min(12vw,56px);}
+  .tag{position:absolute;top:3px;right:3px;z-index:4;min-width:20px;height:18px;padding:0 4px;border-radius:9px;background:var(--c);
+    color:#14100a;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,.4);}
+  .revNav{display:flex;gap:6px;align-items:center;margin-top:10px;}
+  .revNav button{flex:1;padding:9px 0;font-size:15px;}
+  .revNav span{flex:1.2;text-align:center;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;}
+  #revNote{margin-top:10px;font-size:14px;line-height:1.5;min-height:64px;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;}
   .hidden{display:none !important;}
   .end h2{font-size:28px;} .end .big{font-size:15px;margin-top:6px;}
   a{color:var(--gold);}
@@ -236,10 +268,11 @@
     <h2 id="endTitle" class="mt-s">—</h2>
     <p class="big muted" id="endBlurb"></p>
     <div class="controls mt-l">
-      <button class="primary" id="shareBtn" style="flex:2;">Share result</button>
+      <button class="primary" id="reviewBtn" style="flex:2;">Game review</button>
       <button id="rematchBtn" style="flex:1;">Rematch</button>
     </div>
     <div class="controls">
+      <button class="ghost" id="shareBtn">Share</button>
       <button class="ghost" id="viewBtn">View board</button>
       <button class="ghost" id="levelBtn">Change level</button>
     </div>
@@ -252,6 +285,55 @@
       Max searches about 2.5 seconds a move, which on a board this small is close to perfect play.
       Want the full board? <a href="/play/play-me-chess" target="_top">Play me in real chess</a>.
     </p>
+  </section>
+
+  <!-- ============ REVIEW ============ -->
+  <section id="review" class="card hidden">
+    <div class="row spread">
+      <div class="kicker" id="revKicker">Game review</div>
+      <button class="iconBtn" id="revBack">← Result</button>
+    </div>
+    <div id="revLoading">
+      <h2 class="mt-s" style="font-size:26px;">Reviewing your game…</h2>
+      <p class="muted" style="font-size:13px;margin:6px 0 0;">The full engine is checking every position.</p>
+      <div class="progress"><i id="revBar"></i></div>
+      <p class="muted" id="revProg" style="font-size:12px;margin:8px 0 0;">&nbsp;</p>
+    </div>
+    <div id="revBody" class="hidden">
+      <div class="revTop">
+        <div>
+          <div class="muted" style="font-size:12px;">Game rating</div>
+          <div class="revRating" id="revRating">—</div>
+          <div class="muted" style="font-size:12px;margin-top:4px;" id="revRatingNote"></div>
+        </div>
+        <div class="accs">
+          <div class="acc you"><b id="revAccYou">—</b><span>You</span></div>
+          <div class="acc"><b id="revAccBot">—</b><span>Bot</span></div>
+        </div>
+      </div>
+      <div id="revGraph"></div>
+      <table class="clsTable">
+        <thead><tr><th>You</th><th style="text-align:left;">Moves</th><th>Bot</th></tr></thead>
+        <tbody id="revTable"></tbody>
+      </table>
+      <div class="mt-l">
+        <div class="kicker">Key moments</div>
+        <div id="revKeys"></div>
+      </div>
+      <div id="rboard" aria-label="Review board"></div>
+      <div class="revNav">
+        <button class="ghost" id="revStart" aria-label="First move">⏮</button>
+        <button class="ghost" id="revPrev" aria-label="Previous move">◀</button>
+        <span id="revPos">0 / 0</span>
+        <button class="ghost" id="revNext" aria-label="Next move">▶</button>
+        <button class="ghost" id="revEnd" aria-label="Last move">⏭</button>
+      </div>
+      <div id="revNote"></div>
+      <p class="muted" style="font-size:11px;line-height:1.5;margin:12px 0 0;">
+        Each move is graded by how much winning chance it gave up against the engine’s best move.
+        The rating is an estimate from your accuracy and the result, not an official Elo.
+      </p>
+    </div>
   </section>
 
 </div>
@@ -842,7 +924,7 @@
   };
 
   // ---------- screens ----------
-  const show = id => { for (const s of ['setup', 'game', 'end']) $(s).classList.toggle('hidden', s !== id); };
+  const show = id => { for (const s of ['setup', 'game', 'end', 'review']) $(s).classList.toggle('hidden', s !== id); };
 
   function segInit(segId, key) {
     const seg = $(segId);
@@ -1071,6 +1153,7 @@
       $('endBlurb').textContent = S.reason === 'Resigned' ? `After ${n} moves.` : `${S.reason} in ${n} moves. Undo is right there next time.`;
     }
     renderRecord();
+    $('reviewBtn').textContent = S.review ? 'Game review' : 'Review this game';
     show('end');
   }
   async function share() {
@@ -1177,6 +1260,224 @@
       o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .12);
     } catch {}
   }
+
+  // ---------- game review ----------
+  // Every position of the finished game is searched by the full engine (a short fixed time per
+  // position, in its own worker). Each move is graded by how much win chance it gave up versus
+  // the engine's best move, the same idea chess.com's review uses.
+  const reviewSrc = engineSrc + `
+    self.onmessage = (e) => {
+      const { moves, ms } = e.data;
+      const out = [];
+      for (let i = 0; i <= moves.length; i++) {
+        const pos = Chess5.fromMoves(moves.slice(0, i));
+        const st = pos.status();
+        if (st.over) out.push({ s: st.reason === 'Checkmate' ? -Chess5.MATE : 0, b: 0 });
+        else { const r = Chess5.chooseMove(pos, 'max', ms); out.push({ s: r.score, b: r.move }); }
+        self.postMessage({ type: 'progress', done: i + 1, total: moves.length + 1 });
+      }
+      self.postMessage({ type: 'done', out });
+    };`;
+  const reviewUrl = URL.createObjectURL(new Blob([reviewSrc], { type: 'text/javascript' }));
+  let reviewWorker = null;
+
+  const CLS = {
+    best:       { label: 'Best',       sym: '★',  color: '#7fd493' },
+    excellent:  { label: 'Excellent',  sym: '!',  color: '#a6d98a' },
+    good:       { label: 'Good',       sym: '✓',  color: '#b9c4b5' },
+    inaccuracy: { label: 'Inaccuracy', sym: '?!', color: '#f2c879' },
+    mistake:    { label: 'Mistake',    sym: '?',  color: '#eb9a4a' },
+    blunder:    { label: 'Blunder',    sym: '??', color: '#e2725b' },
+  };
+  const VERDICT = { best: 'the % move', excellent: '%', good: '%', inaccuracy: 'an %', mistake: 'a %', blunder: 'a %' };
+  const CLS_ORDER = ['best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder'];
+  const isMate = s => Math.abs(s) > C.MATE - 200;
+  const toCp = s => isMate(s) ? Math.sign(s) * 1000 : Math.max(-1000, Math.min(1000, s));
+  const winPct = s => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * toCp(s))) - 1);
+  function fmtEval(s, sideToMove) { // s from side-to-move view -> shown from White's view
+    const w = s * sideToMove;
+    if (isMate(w)) { const n = Math.ceil((C.MATE - Math.abs(w)) / 2); return (w > 0 ? '' : '-') + 'M' + Math.max(1, n); }
+    const p = w / 100;
+    return (p > 0 ? '+' : '') + p.toFixed(1);
+  }
+  // accuracy -> rough rating, anchored so that the bot levels land near their labels
+  const RATING_TABLE = [[0, 100], [40, 200], [55, 350], [65, 550], [72, 750], [78, 1000], [83, 1250], [87, 1500], [90.5, 1800], [93.5, 2100], [96, 2400], [98.5, 2700], [100, 2900]];
+  function accToRating(a) {
+    for (let i = 1; i < RATING_TABLE.length; i++) {
+      const [x1, y1] = RATING_TABLE[i - 1], [x2, y2] = RATING_TABLE[i];
+      if (a <= x2) return Math.round((y1 + (y2 - y1) * (a - x1) / (x2 - x1)) / 25) * 25;
+    }
+    return 2900;
+  }
+  const BOT_ELO = { 400: 400, 1000: 1000, 2000: 2000, max: 2700 };
+
+  function buildReview(out) {
+    const p = new C.Position();
+    const plies = [];
+    for (let i = 0; i < S.moves.length; i++) {
+      const m = S.moves[i], side = p.side;
+      const before = out[i], after = out[i + 1];
+      const playedScore = -after.s;                       // mover's view after the move
+      const bestScore = Math.max(before.s, playedScore);  // search noise can't make a move "better than best"
+      const drop = Math.max(0, winPct(bestScore) - winPct(playedScore));
+      let cls = m === before.b || drop < 1 ? (m === before.b ? 'best' : 'excellent')
+        : drop < 2.5 ? 'excellent' : drop < 6 ? 'good' : drop < 12 ? 'inaccuracy' : drop < 22 ? 'mistake' : 'blunder';
+      const acc = Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * drop) - 3.1669));
+      const bestSan = before.b && m !== before.b ? p.san(before.b) : null;
+      p.make(m);
+      const replySan = after.b ? p.san(after.b) : null;
+      plies.push({ i, side, san: S.sans[i], cls, acc, drop, bestSan, bestMove: before.b, replySan,
+        evalBefore: fmtEval(before.s, side), evalAfter: fmtEval(after.s, -side), evalBest: fmtEval(bestScore, side),
+        mateMissed: isMate(bestScore) && bestScore > 0 && !(isMate(playedScore) && playedScore > 0) });
+    }
+    const sideStats = side => {
+      const mine = plies.filter(x => x.side === side);
+      const counts = {}; for (const k of CLS_ORDER) counts[k] = mine.filter(x => x.cls === k).length;
+      const acc = mine.length ? mine.reduce((a, x) => a + x.acc, 0) / mine.length : 0;
+      return { n: mine.length, counts, acc };
+    };
+    const you = sideStats(S.human), bot = sideStats(-S.human);
+    let rating = accToRating(you.acc);
+    const botElo = BOT_ELO[S.level];
+    if (S.outcome === 'w') rating = Math.max(rating, botElo + 50);   // beat it: at least its level
+    if (S.outcome === 'l') rating = Math.min(rating, botElo - 50);   // lost: below its level
+    if (S.outcome === 'd') rating = Math.max(Math.min(rating, botElo + 200), botElo - 200);
+    rating = Math.max(100, Math.min(2900, rating));
+    // eval curve from White's view, one point per position
+    const curve = out.map((o, i) => { const stm = i % 2 === 0 ? 1 : -1; return toCp(o.s * stm); });
+    return { plies, you, bot, rating, curve, ms: REVIEW_MS };
+  }
+
+  const REVIEW_MS = 220;
+  function openReview() {
+    show('review');
+    if (S.review && S.review.plies.length === S.moves.length && S.review.ms === REVIEW_MS) { drawReview(); return; }
+    $('revLoading').classList.remove('hidden');
+    $('revBody').classList.add('hidden');
+    $('revBar').style.width = '0%';
+    if (reviewWorker) reviewWorker.terminate();
+    reviewWorker = new Worker(reviewUrl);
+    reviewWorker.onmessage = e => {
+      if (e.data.type === 'progress') {
+        $('revBar').style.width = Math.round(100 * e.data.done / e.data.total) + '%';
+        $('revProg').textContent = `Analyzing position ${e.data.done} of ${e.data.total}`;
+        return;
+      }
+      reviewWorker.terminate(); reviewWorker = null;
+      S.review = buildReview(e.data.out); save();
+      drawReview();
+    };
+    reviewWorker.postMessage({ moves: S.moves, ms: REVIEW_MS });
+  }
+
+  let revPly = 0; // number of moves applied on the review board
+  function drawReview() {
+    const R = S.review;
+    $('revLoading').classList.add('hidden');
+    $('revBody').classList.remove('hidden');
+    const lvl = LEVEL_NAME[S.level] + (S.level === 'max' ? '' : ' Elo');
+    $('revKicker').textContent = `Game review · vs ${lvl} bot`;
+    if (R.you.n < 4) {
+      $('revRating').textContent = '—';
+      $('revRatingNote').textContent = 'Too few moves to rate. Play at least four.';
+    } else {
+      $('revRating').textContent = R.rating;
+      const vs = R.rating - BOT_ELO[S.level];
+      $('revRatingNote').textContent = Math.abs(vs) < 100 ? 'Right around the bot’s level.'
+        : vs > 0 ? `About ${Math.round(vs / 50) * 50} above the bot you played.` : `About ${Math.round(-vs / 50) * 50} below the bot you played.`;
+    }
+    $('revAccYou').textContent = R.you.acc.toFixed(1);
+    $('revAccBot').textContent = R.bot.acc.toFixed(1);
+    $('revTable').innerHTML = CLS_ORDER.map(k => `<tr><td>${R.you.counts[k]}</td>
+      <td><span class="cls" style="--c:${CLS[k].color}">${CLS[k].sym}</span>${CLS[k].label}</td><td>${R.bot.counts[k]}</td></tr>`).join('');
+    // key moments: your worst moves
+    const keys = R.plies.filter(x => x.side === S.human && ['inaccuracy', 'mistake', 'blunder'].includes(x.cls));
+    $('revKeys').innerHTML = keys.length ? keys.map(x => `<button class="key" data-i="${x.i}">
+        <span class="cls" style="--c:${CLS[x.cls].color}">${CLS[x.cls].sym}</span>
+        <span>${Math.floor(x.i / 2) + 1}${x.side === 1 ? '.' : '...'} <b>${x.san}</b></span>
+        <span class="muted">${CLS[x.cls].label}${x.bestSan ? ' · best ' + x.bestSan : ''}</span></button>`).join('')
+      : '<p class="muted" style="font-size:13px;margin:6px 0 0;">No inaccuracies, mistakes or blunders. Clean game.</p>';
+    for (const b of $('revKeys').querySelectorAll('button')) b.onclick = () => { revPly = +b.dataset.i + 1; drawRevBoard(); $('rboard').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    drawGraph();
+    revPly = keys.length ? keys[0].i + 1 : 0;
+    drawRevBoard();
+  }
+
+  function drawGraph() {
+    const R = S.review, W = 300, H = 64, n = R.curve.length;
+    const x = i => n < 2 ? 0 : (i / (n - 1)) * W;
+    const y = cp => H / 2 - (Math.max(-600, Math.min(600, cp)) / 600) * (H / 2 - 2);
+    let d = `M0 ${H} `;
+    R.curve.forEach((cp, i) => { d += `L${x(i).toFixed(1)} ${y(cp).toFixed(1)} `; });
+    d += `L${W} ${H} Z`;
+    let dots = '';
+    for (const pl of R.plies) if (['mistake', 'blunder'].includes(pl.cls))
+      dots += `<circle cx="${x(pl.i + 1).toFixed(1)}" cy="${y(R.curve[pl.i + 1]).toFixed(1)}" r="2.6" fill="${CLS[pl.cls].color}"/>`;
+    const cur = x(revPly).toFixed(1);
+    $('revGraph').innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Evaluation over the game">
+      <rect width="${W}" height="${H}" fill="#2a1a10"/>
+      <path d="${d}" fill="#f0dcb8"/>
+      <line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="rgba(201,169,110,.5)" stroke-width=".6"/>
+      <line x1="${cur}" x2="${cur}" y1="0" y2="${H}" stroke="#c9a96e" stroke-width="1.2"/>${dots}</svg>`;
+  }
+  $('revGraph').addEventListener('click', e => {
+    if (!S.review) return;
+    const r = $('revGraph').getBoundingClientRect();
+    revPly = Math.round(((e.clientX - r.left) / r.width) * (S.review.curve.length - 1));
+    drawRevBoard();
+  });
+
+  const rcells = [];
+  for (let v = 0; v < 25; v++) { const d = document.createElement('div'); $('rboard').appendChild(d); rcells.push(d); }
+  function drawRevBoard() {
+    const R = S.review, total = S.moves.length;
+    revPly = Math.max(0, Math.min(total, revPly));
+    const p = C.fromMoves(S.moves.slice(0, revPly));
+    const pl = revPly ? R.plies[revPly - 1] : null;
+    const last = pl ? S.moves[pl.i] : null;
+    const best = pl && pl.bestMove && pl.cls !== 'best' ? pl.bestMove : null;
+    for (let v = 0; v < 25; v++) {
+      const s = vToSq(v), el = rcells[v], r = C.rk(s), f = C.fl(s);
+      let cls = 'sq ' + ((r + f) % 2 === 0 ? 'd' : 'l');
+      if (last !== null && ((last & 31) === s || ((last >> 5) & 31) === s)) cls += ' last';
+      if (best && ((best & 31) === s || ((best >> 5) & 31) === s)) cls += ' tip';
+      el.className = cls; el.innerHTML = '';
+      if (v % 5 === 0) el.insertAdjacentHTML('beforeend', `<span class="coord r">${r + 1}</span>`);
+      if (v >= 20) el.insertAdjacentHTML('beforeend', `<span class="coord f">${'abcde'[f]}</span>`);
+      if (p.b[s]) el.appendChild(pieceEl(p.b[s]));
+      if (pl && ((last >> 5) & 31) === s) el.insertAdjacentHTML('beforeend', `<span class="tag" style="--c:${CLS[pl.cls].color}">${CLS[pl.cls].sym}</span>`);
+    }
+    $('revPos').textContent = `${revPly} / ${total}`;
+    const box = $('revNote');
+    if (!pl) {
+      box.innerHTML = `<b>Start position.</b> <span class="muted">Step through with the arrows, or tap a key moment or the graph.</span>`;
+    } else {
+      const who = pl.side === S.human ? 'You' : 'Bot';
+      const num = `${Math.floor(pl.i / 2) + 1}${pl.side === 1 ? '.' : '...'}`;
+      let txt = `<span class="cls" style="--c:${CLS[pl.cls].color}">${CLS[pl.cls].sym}</span><b>${who}: ${num} ${pl.san}</b> is ${VERDICT[pl.cls].replace('%', `<b style="color:${CLS[pl.cls].color}">${CLS[pl.cls].label.toLowerCase()}</b>`)}. <span class="muted">Eval ${pl.evalAfter}.</span>`;
+      if (pl.cls === 'best') txt += ' <span class="muted">Exactly what the engine wanted.</span>';
+      else if (pl.bestSan) {
+        if (pl.mateMissed) txt += ` <br><span class="muted">Missed a forced mate: <b style="color:var(--ink)">${pl.bestSan}</b> (${pl.evalBest}).</span>`;
+        else txt += ` <br><span class="muted">Best was <b style="color:var(--ink)">${pl.bestSan}</b> (${pl.evalBest}).</span>`;
+        if (['mistake', 'blunder', 'inaccuracy'].includes(pl.cls) && pl.replySan) txt += ` <span class="muted">After ${pl.san}, the strongest reply is <b style="color:var(--ink)">${pl.replySan}</b>.</span>`;
+      }
+      box.innerHTML = txt;
+    }
+    $('revPrev').disabled = $('revStart').disabled = revPly === 0;
+    $('revNext').disabled = $('revEnd').disabled = revPly === total;
+    drawGraph();
+  }
+  $('revStart').onclick = () => { revPly = 0; drawRevBoard(); };
+  $('revPrev').onclick = () => { revPly--; drawRevBoard(); };
+  $('revNext').onclick = () => { revPly++; drawRevBoard(); };
+  $('revEnd').onclick = () => { revPly = S.moves.length; drawRevBoard(); };
+  document.addEventListener('keydown', e => {
+    if ($('review').classList.contains('hidden') || !S.review) return;
+    if (e.key === 'ArrowLeft') { revPly--; drawRevBoard(); }
+    if (e.key === 'ArrowRight') { revPly++; drawRevBoard(); }
+  });
+  $('reviewBtn').onclick = openReview;
+  $('revBack').onclick = () => { if (reviewWorker) { reviewWorker.terminate(); reviewWorker = null; } showEnd(); };
 
   // ---------- wiring ----------
   $('playBtn').onclick = startGame;
