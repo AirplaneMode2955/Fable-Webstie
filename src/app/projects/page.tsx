@@ -74,6 +74,35 @@ const projects: Project[] = [
     status: 'live',
   },
   {
+    group: 'tic',
+    title: 'TIC Sign',
+    description:
+      'An in-house e-signing app built so the agency can stop paying for DocuSign.',
+    longDescription:
+      'An agent uploads a PDF from Epic, places signature, initials and date boxes, and copies a signing link to the client. The client signs on any phone with no account. The app stamps the signatures into the PDF and adds a certificate page with who signed, when, from where and a document hash. Every PDF is encrypted before it is stored, links expire after 30 days, and agents can save box layouts for forms they send often. It runs on Vercel, so it works from any office with no one\'s laptop on.',
+    tags: ['Next.js', 'TypeScript', 'PDF', 'E-Signature'],
+    image: '/projects/tic-sign.jpg',
+    imageAlt: 'TIC Sign: placing signature, initials and date boxes on a sample auto application',
+    screenshot: '/projects/tic-sign.jpg',
+    proof: 'Replaces a paid DocuSign seat with a tool the agency owns',
+    status: 'in-progress',
+  },
+  {
+    group: 'tic',
+    title: 'TIC Proposal Generator',
+    description:
+      'Side-by-side quote comparisons that turn typed-in quotes into a branded, print-ready proposal.',
+    longDescription:
+      'Part of the in-house app I am building to replace AgencyZoom. An agent picks a template (personal, commercial, renewal or health), types in what the client has now and up to three quoted options, and gets a branded proposal: plain-English descriptions of each coverage, green where an option gives more and red where it gives less, a yearly total, and the savings against today. It saves with the lead so it can be edited and reprinted. The same app handles lead intake and rotation, follow-up tasks, e-signing and email.',
+    tags: ['Next.js', 'TypeScript', 'SQLite', 'Sales Tools'],
+    image: '/projects/tic-proposals.jpg',
+    imageAlt: 'A sample side-by-side quote comparison from The Insurance Center showing yearly cost and savings for two options',
+    screenshot: '/projects/tic-proposals.jpg',
+    imageClass: 'object-cover object-left-top',
+    proof: 'Built so an agent can produce a branded comparison in about 5 minutes',
+    status: 'in-progress',
+  },
+  {
     group: 'business',
     title: 'SearchLight Digital',
     description:
@@ -89,16 +118,18 @@ const projects: Project[] = [
   },
   {
     group: 'app',
-    title: 'Apple Watch Whoop Replacement',
+    title: 'Jett OS',
     description:
-      'A personal health algorithm that turns Apple Watch data into Whoop-style recovery and strain scores — without the subscription.',
+      'My personal operating system: a home-screen app for recovery, tasks, ideas, people and everything else I track.',
     longDescription:
-      'Whoop\'s insights are genuinely useful, but the data is already sitting in my Apple Watch. This system pulls health metrics directly from Apple Health — HRV, resting heart rate, sleep stages, SpO2, and more — and runs them through a custom algorithm that calculates daily recovery scores, strain scores, and sleep performance. The output mirrors what Whoop delivers but is built on data I already own, costs nothing to run, and can be tuned to how my body actually responds.',
-    tags: ['Python', 'Apple Health', 'Automation', 'Health Tech'],
-    image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&q=80',
-    imageAlt: 'Health metrics and wearable data dashboard',
-    proof: 'Recovery, strain, and sleep scores from data already on the watch',
-    status: 'in-progress',
+      'It started as an Apple Watch replacement for Whoop. A Shortcut sends my health data up each morning and Claude turns it into a recovery score. It grew from there into the app I run my days from: tasks, ideas, people to follow up with, wins, a searchable vault, a daily briefing, school, golf and Liverpool. It has its own MCP server, so Claude can add tasks, save ideas and answer questions from it directly.',
+    tags: ['Next.js', 'PWA', 'Claude API', 'MCP'],
+    image: '/projects/jett-os.png',
+    imageAlt: 'The Jett OS app icon',
+    imageClass: 'object-contain p-10',
+    imageBg: '#0a0b0f',
+    proof: 'Claude reads and writes to it through its own MCP server',
+    status: 'live',
   },
   {
     group: 'app',
@@ -150,6 +181,20 @@ const projects: Project[] = [
   },
   {
     group: 'game',
+    title: 'Mini Chess',
+    description:
+      'Chess on a 5×5 board against a bot you can set to 400, 1000 or 2000 Elo, or full strength.',
+    longDescription:
+      'Gardner Minichess: one of every piece, one row of pawns, and no room to hide. The engine is written from scratch in JavaScript and runs in a Web Worker, with alpha-beta search, a transposition table and iterative deepening. The weaker levels add noise and the occasional blunder so they play like people at that rating. After the game, a review grades every move from Best to Blunder, graphs the evaluation, and estimates the rating you played at.',
+    tags: ['Game', 'Chess', 'AI', 'JavaScript'],
+    image: '/projects/mini-chess.jpg',
+    imageAlt: 'Mini Chess: a 5×5 wooden chess board mid-game',
+    proof: 'Custom engine searches 13 moves deep in under 1.5 seconds',
+    play: '/play/mini-chess',
+    status: 'live',
+  },
+  {
+    group: 'game',
     title: 'Table Talk',
     description:
       'Order five Premier League clubs by a hidden stat — founding year, ground size, titles won. One shot a day.',
@@ -159,19 +204,6 @@ const projects: Project[] = [
     image: '/projects/table-talk.jpg',
     imageAlt: 'The Table Talk ranking game',
     play: '/play/table-talk',
-    status: 'live',
-  },
-  {
-    group: 'game',
-    title: 'Gut Check',
-    description:
-      'A daily five-round test of marketing instinct. Which headline actually won? Which line did a machine write?',
-    longDescription:
-      'Each round puts a marketing choice in front of you — two headlines, a button, a subject line — and asks you to pick the winner, or spot the line a machine wrote, before the answer is revealed. New rounds every day.',
-    tags: ['Marketing', 'Daily', 'Next.js'],
-    image: '/projects/gut-check.jpg',
-    imageAlt: 'The Gut Check daily marketing quiz',
-    play: '/play/gut-check',
     status: 'live',
   },
   {

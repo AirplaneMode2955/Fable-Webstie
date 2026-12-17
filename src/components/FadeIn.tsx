@@ -12,10 +12,13 @@ interface FadeInProps {
 export default function FadeIn({ children, delay = 0, className = '' }: FadeInProps) {
   const reduce = useReducedMotion();
 
+  // The server renders before the reduced-motion preference is known, so the
+  // first paint uses the full variants. The reduced ones reset every property
+  // that paint set, or the blur and offset stay stuck.
   const variants = reduce
     ? {
-        hidden: { opacity: 0 },
-        visible: { opacity: 1 },
+        hidden: { opacity: 0, y: 0, scale: 1, filter: 'blur(0px)' },
+        visible: { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' },
       }
     : {
         hidden: { opacity: 0, y: 56, scale: 0.97, filter: 'blur(12px)' },

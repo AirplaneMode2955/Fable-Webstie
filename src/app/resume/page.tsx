@@ -51,11 +51,11 @@ const experience: {
       },
       {
         lead: 'SEO, GEO, and web.',
-        text: 'Led the redesign and ongoing management of theinsurancecenter.com: information architecture, on-page and technical SEO, blog program, structured data, agent pages, and GEO work for visibility in ChatGPT, Perplexity, and Google AI Overviews. Organic search sessions grew 203% (139 to 421/month) and the new site\'s Search Console impressions grew 15.1x from launch month to September 2026 (1,860 to 28,106/month).',
+        text: 'Led the redesign and ongoing management of theinsurancecenter.com: information architecture, on-page and technical SEO, blog program, structured data, agent pages, and GEO work for visibility in ChatGPT, Perplexity, and Google AI Overviews. Organic search sessions grew 203% (139 to 421/month) and the new site\'s Search Console impressions grew 27.2x from launch month to November 2026 (1,860 to 50,648/month).',
       },
       {
         lead: 'Video and social.',
-        text: "Built a video editing workflow that took the agency's YouTube channel from 31.9K views in 2025 to 395.2K in 2026 (through Oct 26), about 12x, and watch time from 128 to 7,900 hours. Run organic social across platforms.",
+        text: "Built a video editing workflow that took the agency's YouTube channel from 31.9K views in 2025 to 419.7K in 2026 (through Dec 15), about 13x, and watch time from 128 to 8,100 hours. Run organic social across platforms.",
       },
       {
         lead: 'Sales-facing marketing.',
