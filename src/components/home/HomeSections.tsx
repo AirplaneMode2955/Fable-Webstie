@@ -115,7 +115,7 @@ const background = [
     org: 'The Insurance Center',
     title: 'Director of Marketing',
     meta: 'Farr West, UT · Jun 2024 – Present · Director since Apr 2025',
-    items: ['Lead SEO, GEO and AI implementation', 'Licensed Insurance Agent (P&C)', 'YouTube views up 12× in 2026'],
+    items: ['Lead SEO, GEO and AI implementation', 'Licensed Insurance Agent (P&C)', 'YouTube views up 13× in 2026'],
     from: -70,
   },
   {

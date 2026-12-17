@@ -74,9 +74,9 @@ export const caseStudies: CaseStudy[] = [
       {
         label: 'Search Console impressions — new site',
         before: '1,860 / mo',
-        after: '28,106 / mo',
-        change: '15.1×',
-        source: 'Google Search Console · April 2026 launch month → September 2026',
+        after: '50,648 / mo',
+        change: '27.2×',
+        source: 'Google Search Console · April 2026 launch month → November 2026',
       },
       {
         label: 'SEO/GEO content pages built',
@@ -138,7 +138,7 @@ export const caseStudies: CaseStudy[] = [
     searchlight:
       "This is the same SEO and GEO practice I’m building into SearchLight Digital, my own agency (pre-launch). It’s kept separate from my work at The Insurance Center.",
     disclosures: [
-      'Data integrity: while pulling this data I caught a tracking anomaly — two GA4 properties spiking almost identically in a way Search Console didn’t support. I excluded it instead of reporting it as growth. It was still there when I re-checked in late October: GA4 organic sessions for August through October 2026 read roughly 1,500, 4,600, and 3,400 against 146, 178, and 154 Search Console clicks. That is why the session figures above stop at July 2026. Every number above is what held up after that.',
+      'Data integrity: while pulling this data I caught a tracking anomaly — two GA4 properties spiking almost identically in a way Search Console didn’t support. I excluded it instead of reporting it as growth. It was still there when I re-checked in late October: GA4 organic sessions for August through October 2026 read roughly 1,500, 4,600, and 3,400 against 146, 178, and 154 Search Console clicks. It was still there in November 2026: about 2,100 GA4 organic sessions against 227 Search Console clicks. That is why the session figures above stop at July 2026. Every number above is what held up after that.',
       'The blog engine figures cover the 59 content URLs in the site’s sitemap group for blog and content pages (Search Console and GA4, Jul 9 – Oct 6, 2026). That group includes a few service and location pages and event recaps, so not every page in it came out of the automated workflow.',
       "One thread of this work connects to an active prospect — an ongoing business relationship I don’t identify here.",
     ],
@@ -235,30 +235,30 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     slug: 'youtube-growth',
-    title: 'Growing a Business YouTube Channel About 12× in a Year',
+    title: 'Growing a Business YouTube Channel About 13× in a Year',
     tagline:
-      "A video editing workflow took the agency's YouTube channel from 31.9K views in 2025 to 395.2K in 2026.",
+      "A video editing workflow took the agency's YouTube channel from 31.9K views in 2025 to 419.7K in 2026.",
     client: 'The Insurance Center — an independent insurance agency in Northern Utah',
     role: 'Director of Marketing',
     period: '2025 – 2026',
     tags: ['YouTube', 'Video', 'Social', 'Workflow'],
     overview: [
       "Video is one of the channels I own at The Insurance Center, alongside paid search, SEO and GEO, social, lifecycle email, and reputation.",
-      'I built a video editing workflow, and the channel grew from 31.9K views in 2025 to 395.2K in 2026 (through Oct 26), about 12×. Watch time went from 128 to 7,900 hours.',
+      'I built a video editing workflow, and the channel grew from 31.9K views in 2025 to 419.7K in 2026 (through Dec 15), about 13×. Watch time went from 128 to 8,100 hours.',
     ],
     metrics: [
       {
         label: 'Channel views',
         before: '31.9K (2025)',
-        after: '395.2K (2026)',
-        change: '≈12×',
-        source: 'YouTube Analytics · 2025 vs. 2026 through Oct 26',
+        after: '419.7K (2026)',
+        change: '≈13×',
+        source: 'YouTube Analytics · 2025 vs. 2026 through Dec 15',
       },
       {
         label: 'Watch time',
         before: '128 hrs',
-        after: '7,900 hrs',
-        change: '≈62×',
+        after: '8,100 hrs',
+        change: '≈63×',
         source: 'YouTube Analytics · same periods',
       },
     ],
@@ -266,12 +266,12 @@ export const caseStudies: CaseStudy[] = [
       {
         heading: 'What changed',
         paragraphs: [
-          'The video editing workflow is what changed. Views went from 31.9K to 395.2K and watch time from 128 to 7,900 hours, and I run organic social across platforms alongside it.',
+          'The video editing workflow is what changed. Views went from 31.9K to 419.7K and watch time from 128 to 8,100 hours, and I run organic social across platforms alongside it.',
         ],
       },
     ],
     disclosures: [
-      'The 2026 figures run through October 26, 2026, so the year is not complete. Both years are measured on the same channel.',
+      'The 2026 figures run through December 15, 2026, so the year is not complete. Both years are measured on the same channel.',
     ],
   },
 ];
