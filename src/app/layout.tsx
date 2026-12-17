@@ -11,6 +11,7 @@ import SmoothScroll from '@/components/shell/SmoothScroll';
 import ScrollProgress from '@/components/shell/ScrollProgress';
 import Cursor from '@/components/shell/Cursor';
 import Preloader from '@/components/shell/Preloader';
+import EasterEggs from '@/components/shell/EasterEggs';
 
 const newsreader = Newsreader({
   subsets: ['latin'],
@@ -116,6 +117,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </SmoothScroll>
         <Cursor />
         <ChatBot />
+        <EasterEggs />
         <Analytics />
         <GoogleAnalytics gaId="G-K3YWDXK69Y" />
       </body>

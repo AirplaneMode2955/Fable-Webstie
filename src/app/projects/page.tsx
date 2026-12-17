@@ -33,6 +33,8 @@ type Project = {
   screenshot?: string;
   /** In-site path for something playable, e.g. /play/play-me-chess. */
   play?: string;
+  /** Button text for `play`. Defaults to "Play it". */
+  playLabel?: string;
   /** Slug of a matching write-up under /case-studies. */
   caseStudy?: string;
   github?: string;
@@ -114,6 +116,22 @@ const projects: Project[] = [
     imageAlt: 'SearchLight Digital home page: "Get Found In Google" over a spotlight beam',
     link: 'https://searchlight-digital-v2.vercel.app/',
     screenshot: '/projects/searchlight.jpg',
+    status: 'live',
+  },
+  {
+    group: 'app',
+    title: 'Chess Stats Dashboard',
+    description:
+      'Every Chess.com game I\'ve played, pulled live: rating history, openings, how games end, and the rivals I can\'t beat.',
+    longDescription:
+      'The page reads Chess.com\'s public API straight from the browser, with no server in between. Finished months are cached on the visitor\'s device, so a return visit only pulls the current month. Every chart is hand-built SVG with hover tooltips and a table view, and the colors were checked for color-blind readers. Filter by time control and date range to see whether I really am worse at blitz after 10pm.',
+    tags: ['Next.js', 'TypeScript', 'Data Viz', 'Chess.com API'],
+    image: '/projects/chess-stats.jpg',
+    imageAlt: 'Chess Stats dashboard: current ratings, record, and rating history by time control',
+    screenshot: '/projects/chess-stats.jpg',
+    imageClass: 'object-cover object-left-top',
+    play: '/chess',
+    playLabel: 'Open the dashboard',
     status: 'live',
   },
   {
@@ -393,7 +411,7 @@ export default function ProjectsPage() {
                                       href={project.play}
                                       className="inline-flex items-center gap-2 bg-primary text-on-primary px-5 py-2.5 rounded-md font-label uppercase tracking-[0.18em] text-xs transition-all duration-200 hover:shadow-premium"
                                     >
-                                      Play it
+                                      {project.playLabel ?? 'Play it'}
                                       <span className="material-symbols-outlined text-sm">arrow_forward</span>
                                     </Link>
                                   )}

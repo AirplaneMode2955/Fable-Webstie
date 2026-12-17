@@ -11,6 +11,7 @@ const footerLinks = [
   { href: '/case-studies', label: 'Case Studies' },
   { href: '/projects', label: 'Projects' },
   { href: '/play', label: 'Play' },
+  { href: '/chess', label: 'Chess Stats' },
   { href: '/content', label: 'Content' },
   { href: '/podcast', label: 'Podcast' },
   { href: '/contact', label: 'Contact' },
@@ -84,7 +85,7 @@ export default function Footer() {
         <p className="font-label text-xs text-on-surface/30 tracking-luxe uppercase">
           © {new Date().getFullYear()} Jett Iverson. All rights reserved.
         </p>
-        <p className="font-label text-xs text-on-surface/30 tracking-luxe uppercase">Built in Utah · Figure it out</p>
+        <p data-egg="tap" className="font-label text-xs text-on-surface/30 tracking-luxe uppercase select-none">Built in Utah · Figure it out</p>
       </div>
     </footer>
   );
