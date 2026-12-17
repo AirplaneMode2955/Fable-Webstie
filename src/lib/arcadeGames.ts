@@ -38,6 +38,15 @@ export const arcadeGames: ArcadeGame[] = [
     mode: 'hosted',
   },
   {
+    slug: 'mini-chess',
+    title: 'Mini Chess',
+    blurb:
+      'Chess cut down to a 5×5 board: one of every piece, one row of pawns, no room to hide. Play a bot at 400, 1000 or 2000 Elo, or the full-strength engine.',
+    tags: ['Game', 'Chess', 'AI'],
+    year: '2026',
+    mode: 'hosted',
+  },
+  {
     slug: 'utah-golf-tinder',
     title: 'Utah Golf Tinder',
     blurb:

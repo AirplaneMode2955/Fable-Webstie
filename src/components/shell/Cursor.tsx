@@ -4,8 +4,8 @@ import { motion, useMotionValue, useSpring } from 'framer-motion';
 import { useEffect, useState } from 'react';
 
 /**
- * Desktop-only pointer dressing: a soft sage glow that trails the cursor and a
- * ring that swells over anything clickable. The real cursor stays visible.
+ * Desktop-only pointer dressing: a ring that follows the cursor and swells over
+ * anything clickable. The real cursor stays visible.
  */
 export default function Cursor() {
   const [enabled, setEnabled] = useState(false);
@@ -15,8 +15,6 @@ export default function Cursor() {
   const y = useMotionValue(-400);
   const ringX = useSpring(x, { stiffness: 380, damping: 30, mass: 0.5 });
   const ringY = useSpring(y, { stiffness: 380, damping: 30, mass: 0.5 });
-  const glowX = useSpring(x, { stiffness: 60, damping: 20 });
-  const glowY = useSpring(y, { stiffness: 60, damping: 20 });
 
   useEffect(() => {
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -45,14 +43,6 @@ export default function Cursor() {
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[55] overflow-hidden">
-      <motion.div
-        className="absolute -left-[260px] -top-[260px] h-[520px] w-[520px] rounded-full mix-blend-screen"
-        style={{
-          x: glowX,
-          y: glowY,
-          background: 'radial-gradient(circle, rgba(144,166,138,0.13) 0%, rgba(144,166,138,0.05) 35%, transparent 65%)',
-        }}
-      />
       <motion.div
         className="absolute -left-4 -top-4 h-8 w-8 rounded-full border border-primary/60"
         style={{ x: ringX, y: ringY }}
