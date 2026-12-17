@@ -74,6 +74,35 @@ const projects: Project[] = [
     status: 'live',
   },
   {
+    group: 'tic',
+    title: 'TIC Sign',
+    description:
+      'An in-house e-signing app built so the agency can stop paying for DocuSign.',
+    longDescription:
+      'An agent uploads a PDF from Epic, places signature, initials and date boxes, and copies a signing link to the client. The client signs on any phone with no account. The app stamps the signatures into the PDF and adds a certificate page with who signed, when, from where and a document hash. Every PDF is encrypted before it is stored, links expire after 30 days, and agents can save box layouts for forms they send often. It runs on Vercel, so it works from any office with no one\'s laptop on.',
+    tags: ['Next.js', 'TypeScript', 'PDF', 'E-Signature'],
+    image: '/projects/tic-sign.jpg',
+    imageAlt: 'TIC Sign: placing signature, initials and date boxes on a sample auto application',
+    screenshot: '/projects/tic-sign.jpg',
+    proof: 'Replaces a paid DocuSign seat with a tool the agency owns',
+    status: 'in-progress',
+  },
+  {
+    group: 'tic',
+    title: 'TIC Proposal Generator',
+    description:
+      'Side-by-side quote comparisons that turn typed-in quotes into a branded, print-ready proposal.',
+    longDescription:
+      'Part of the in-house app I am building to replace AgencyZoom. An agent picks a template (personal, commercial, renewal or health), types in what the client has now and up to three quoted options, and gets a branded proposal: plain-English descriptions of each coverage, green where an option gives more and red where it gives less, a yearly total, and the savings against today. It saves with the lead so it can be edited and reprinted. The same app handles lead intake and rotation, follow-up tasks, e-signing and email.',
+    tags: ['Next.js', 'TypeScript', 'SQLite', 'Sales Tools'],
+    image: '/projects/tic-proposals.jpg',
+    imageAlt: 'A sample side-by-side quote comparison from The Insurance Center showing yearly cost and savings for two options',
+    screenshot: '/projects/tic-proposals.jpg',
+    imageClass: 'object-cover object-left-top',
+    proof: 'Built so an agent can produce a branded comparison in about 5 minutes',
+    status: 'in-progress',
+  },
+  {
     group: 'business',
     title: 'SearchLight Digital',
     description:
@@ -85,6 +114,21 @@ const projects: Project[] = [
     imageAlt: 'SearchLight Digital home page: "Get Found In Google" over a spotlight beam',
     link: 'https://searchlight-digital-v2.vercel.app/',
     screenshot: '/projects/searchlight.jpg',
+    status: 'live',
+  },
+  {
+    group: 'app',
+    title: 'Jett OS',
+    description:
+      'My personal operating system: a home-screen app for recovery, tasks, ideas, people and everything else I track.',
+    longDescription:
+      'It started as an Apple Watch replacement for Whoop. A Shortcut sends my health data up each morning and Claude turns it into a recovery score. It grew from there into the app I run my days from: tasks, ideas, people to follow up with, wins, a searchable vault, a daily briefing, school, golf and Liverpool. It has its own MCP server, so Claude can add tasks, save ideas and answer questions from it directly.',
+    tags: ['Next.js', 'PWA', 'Claude API', 'MCP'],
+    image: '/projects/jett-os.png',
+    imageAlt: 'The Jett OS app icon',
+    imageClass: 'object-contain p-10',
+    imageBg: '#0a0b0f',
+    proof: 'Claude reads and writes to it through its own MCP server',
     status: 'live',
   },
   {
