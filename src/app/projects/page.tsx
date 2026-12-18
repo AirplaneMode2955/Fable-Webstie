@@ -215,13 +215,13 @@ const projects: Project[] = [
     group: 'game',
     title: 'Gauntlet',
     description:
-      'Mini Chess as a roguelike: win a round, pick 1 of 3 upgrades, and face a stronger bot that learns an upgrade of its own.',
+      '5×5 chess as a run: start with a king and a pawn, earn a real piece with every win, and face a bot that grows its army too.',
     longDescription:
-      'Each run starts with a plain 5×5 army against a beginner bot. Every win offers three upgrades, like a bishop that also jumps like a knight, pawns that capture straight ahead, or an extra takeback each game. Every round the bot climbs from about 400 Elo to the full engine and learns a random upgrade of its own. A draw replays the round and a loss ends the run. The upgrades are real rule changes in the engine, in move generation, check detection and evaluation, so the bot plays with its upgrades and against yours.',
+      'Round 1 is your king and pawn against the bot\'s king and two pawns. Every win offers three pieces, from pawns up to a rare queen, and you choose the square it starts on for the rest of the run. The bot adds a piece of its own each round, searching every square to find where it hurts you most, and it always starts a pawn or more ahead in material. Its play climbs from about 400 Elo to 2200 over 8 rounds. A draw replays the round, a loss ends the run, and clearing round 8 beats the Gauntlet.',
     tags: ['Game', 'Chess', 'Roguelike', 'AI', 'JavaScript'],
     image: '/projects/gauntlet.jpg',
-    imageAlt: 'Gauntlet: picking an upgrade card after clearing a round',
-    proof: '10 piece upgrades, bot scales from ~400 Elo to the full engine over 8 rounds',
+    imageAlt: 'Gauntlet: the round 4 setup, an earned army against the bot',
+    proof: 'Start with 2 pieces, finish with up to 9; bot climbs from ~400 to ~2200 Elo over 8 rounds',
     play: '/play/gauntlet',
     status: 'live',
   },

@@ -50,7 +50,7 @@ export const arcadeGames: ArcadeGame[] = [
     slug: 'gauntlet',
     title: 'Gauntlet',
     blurb:
-      'Mini Chess as a roguelike run. Win a round, pick an upgrade for your army, and face a stronger bot that learns one too. One loss ends it.',
+      '5×5 chess where you start with a king and a pawn. Every win earns a real piece, but the bot grows too and plays stronger each round. One loss ends it.',
     tags: ['Game', 'Chess', 'Roguelike', 'AI'],
     year: '2026',
     mode: 'hosted',

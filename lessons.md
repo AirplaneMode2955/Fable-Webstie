@@ -2,3 +2,4 @@
 - jettiverson.com deploys from this repo (Fable-Webstie), not Website-V2; check which Vercel project owns the domain before editing.
 - For the About golfer, match a right-hander filmed from the target: back to the viewer's left, finish to the right, and the club goes behind his head at the top and finish, never through it.
 - For game variants, judge ideas by fun: every turn needs a new decision or a dramatic swing; static board obstacles alone feel like plain chess with clutter.
+- Keep chess variants grounded in real chess pieces and rules; progression should come from earning normal pieces, not inventing fantasy hybrids.

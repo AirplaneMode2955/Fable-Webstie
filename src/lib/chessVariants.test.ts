@@ -74,41 +74,61 @@ describe('Fairway Chess (5×5 with drafted hazards)', () => {
   });
 });
 
-describe('Gauntlet (5×5 with upgrades)', () => {
+describe('Gauntlet (5×5, build your army)', () => {
   const G = loadEngine('gauntlet', 'Gauntlet');
-  const U = G.UP;
-  function at(up: [number, number], pieces: Record<string, number>) {
-    const p = new G.Position(up);
-    p.b.fill(0);
-    for (const [k, v] of Object.entries(pieces)) p.b[sq(k)] = v;
-    return p;
-  }
-  const targets = (p: any, from: string) =>
-    p.legal().filter((m: number) => (m & 31) === sq(from)).map((m: number) => G.sqName((m >> 5) & 31)).sort();
+  const { P, N, B, R, Q, K } = G;
+  const board = (pieces: Record<string, number>) => {
+    const b = new Array(25).fill(0);
+    for (const [k, v] of Object.entries(pieces)) b[sq(k)] = v;
+    return b;
+  };
 
-  it('plays plain Gardner chess with no upgrades', () => {
-    expect(GARDNER.map((_, i) => perft(new G.Position(), i + 1))).toEqual(GARDNER);
+  it('plays standard chess rules (Gardner perft)', () => {
+    const gardner = board({ a1: R, b1: N, c1: B, d1: Q, e1: K, a2: P, b2: P, c2: P, d2: P, e2: P,
+      a4: -P, b4: -P, c4: -P, d4: -P, e4: -P, a5: -R, b5: -N, c5: -B, d5: -Q, e5: -K });
+    expect(GARDNER.map((_, i) => perft(new G.Position(gardner), i + 1))).toEqual(GARDNER);
   });
 
-  it('piece upgrades add the promised moves', () => {
-    expect(targets(at([U.KLEAP, 0], { a1: 6, e5: -6 }), 'a1')).toEqual(['a2', 'b1', 'b2', 'b3', 'c2']);
-    expect(targets(at([U.DRAGON, 0], { c3: 4, a1: 6, e5: -6 }), 'c3')).toContain('b2');
-    expect(targets(at([U.SIDESTEP | U.SPEAR | U.BACKSTEP, 0], { c3: 1, c4: -2, a1: 6, e5: -6 }), 'c3')).toEqual(['b3', 'c2', 'c4', 'd3']);
+  it('round 1 is king and pawn against king and two pawns', () => {
+    expect(G.material(G.START, 1)).toBe(1);
+    expect(G.material(G.START, -1)).toBe(2);
+    expect(new G.Position().legal().length).toBeGreaterThan(0);
   });
 
-  it('upgraded pieces give check with their new moves', () => {
-    expect(at([0, U.ARCH], { a1: 6, b3: -3, e5: -6 }).inCheck(1)).toBe(true);
-    expect(at([0, 0], { a1: 6, b3: -3, e5: -6 }).inCheck(1)).toBe(false);
+  it('you place pieces on your back two rows, pawns on the second row only', () => {
+    const rook = G.placeSquares(G.START, R, 1).map(G.sqName);
+    expect(rook.every((n: string) => n[1] === '1' || n[1] === '2')).toBe(true);
+    expect(rook).not.toContain('c1');
+    expect(G.placeSquares(G.START, P, 1).map(G.sqName).every((n: string) => n[1] === '2')).toBe(true);
   });
 
-  it('setup upgrades change the starting army', () => {
-    const b = Array.from(new G.Position([U.CAVALRY | U.CROWN, 0]).b);
-    expect(b.slice(0, 10)).toEqual([5, 2, 3, 5, 6, 1, 2, 1, 2, 1]);
+  it('a placement can never start a king in check', () => {
+    // a rook on c1 would see straight up to the bot king once the c-pawn is gone
+    const b = board({ a1: K, c5: -K });
+    expect(G.placeSquares(b, R, 1).map(G.sqName)).not.toContain('c1');
+    expect(G.setupOk(board({ a1: K, c5: -K, c2: R }))).toBe(false);
+  });
+
+  it('the bot adds a piece each round and stays ahead in material', () => {
+    let b: number[] = Array.from(G.START as number[]);
+    for (let round = 2; round <= G.ROUNDS; round++) {
+      const offer = G.offerPieces(b, round);
+      expect(offer.length).toBeGreaterThan(0);
+      const t = offer[0];
+      b[G.placeSquares(b, t, 1)[0]] = t;
+      const before = b.filter((x: number) => x < 0).length;
+      const grown = G.botGrow(b, round);
+      b = grown.board;
+      expect(grown.added || grown.upgraded).toBeTruthy();
+      if (grown.added) expect(b.filter((x: number) => x < 0).length).toBe(before + 1);
+      expect(G.material(b, -1)).toBeGreaterThan(G.material(b, 1));
+      expect(G.setupOk(b)).toBe(true);
+    }
   });
 
   it('the bot returns a legal move in the early rounds', () => {
     for (const round of [1, 2, 3, 4]) {
-      const p = new G.Position([U.ARCH, U.AMAZON | U.SPEAR]);
+      const p = new G.Position();
       expect(p.legal()).toContain(G.chooseMove(p, G.botFor(round)).move);
     }
   });
