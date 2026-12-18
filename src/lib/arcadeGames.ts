@@ -47,10 +47,19 @@ export const arcadeGames: ArcadeGame[] = [
     mode: 'hosted',
   },
   {
+    slug: 'gauntlet',
+    title: 'Gauntlet',
+    blurb:
+      'Mini Chess as a roguelike run. Win a round, pick an upgrade for your army, and face a stronger bot that learns one too. One loss ends it.',
+    tags: ['Game', 'Chess', 'Roguelike', 'AI'],
+    year: '2026',
+    mode: 'hosted',
+  },
+  {
     slug: 'fairway-chess',
     title: 'Fairway Chess',
     blurb:
-      'My own chess variant: a golf course over the board. You can fly over water but never land in it, and sand stops anything rolling through. 18 holes, four bot levels.',
+      'My own 5×5 chess variant. Before the first move you and the bot draft water hazards and bunkers onto the board, even right under each other’s pieces.',
     tags: ['Game', 'Chess', 'Golf', 'AI'],
     year: '2026',
     mode: 'hosted',

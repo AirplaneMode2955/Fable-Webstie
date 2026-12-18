@@ -213,15 +213,29 @@ const projects: Project[] = [
   },
   {
     group: 'game',
+    title: 'Gauntlet',
+    description:
+      'Mini Chess as a roguelike: win a round, pick 1 of 3 upgrades, and face a stronger bot that learns an upgrade of its own.',
+    longDescription:
+      'Each run starts with a plain 5×5 army against a beginner bot. Every win offers three upgrades, like a bishop that also jumps like a knight, pawns that capture straight ahead, or an extra takeback each game. Every round the bot climbs from about 400 Elo to the full engine and learns a random upgrade of its own. A draw replays the round and a loss ends the run. The upgrades are real rule changes in the engine, in move generation, check detection and evaluation, so the bot plays with its upgrades and against yours.',
+    tags: ['Game', 'Chess', 'Roguelike', 'AI', 'JavaScript'],
+    image: '/projects/gauntlet.jpg',
+    imageAlt: 'Gauntlet: picking an upgrade card after clearing a round',
+    proof: '10 piece upgrades, bot scales from ~400 Elo to the full engine over 8 rounds',
+    play: '/play/gauntlet',
+    status: 'live',
+  },
+  {
+    group: 'game',
     title: 'Fairway Chess',
     description:
-      'A chess variant I designed: full-board chess with water hazards and bunkers, across 18 holes, against a four-level bot.',
+      'A 5×5 chess variant I designed: before the first move, you and the bot draft water hazards and bunkers onto the board.',
     longDescription:
-      'Regular chess with a golf course over the middle of the board. You can fly over water but never land in it. Sand stops anything moving through it, and a bishop, rook or queen stuck in a bunker only moves one square. Each of the 18 holes is a seeded layout, mirrored so both sides play the same course. The engine is a new 8×8 build of the Mini Chess engine: it checks out against standard perft counts, then adds the hazard rules to move generation, check detection and evaluation, so the bot steers clear of bunkers and plays around water. It has the same four levels and post-game review, plus a scorecard showing the strongest bot you have beaten on each hole.',
+      'Each side places one water hazard and two bunkers before the game starts, and a bunker can go right under an enemy piece. Water can be flown over but never landed on. Sand stops anything moving through it, and a bishop, rook or queen in a bunker only moves one square until it climbs out. The bot drafts by testing every legal square with a short search, so it really will bury your queen. Built on the Mini Chess engine, with the same four levels and post-game review.',
     tags: ['Game', 'Chess', 'Golf', 'AI', 'JavaScript'],
     image: '/projects/fairway-chess.jpg',
-    imageAlt: 'Fairway Chess: a wooden chess board with water and sand squares',
-    proof: 'Original variant, 18 hole layouts, engine verified against standard perft counts',
+    imageAlt: 'Fairway Chess: a 5×5 wooden board with water and sand squares',
+    proof: 'Original variant; the bot drafts hazards by searching every placement',
     play: '/play/fairway-chess',
     status: 'live',
   },

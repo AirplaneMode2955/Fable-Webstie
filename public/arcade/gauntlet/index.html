@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0f150f" />
+<title>Gauntlet — 5×5 chess where both sides upgrade</title>
+<!--
+  Gauntlet: Gardner 5x5 chess as a roguelike run. Win a round, pick 1 of 3 upgrades (new piece moves,
+  extra takebacks or hints); the bot gets stronger each round and learns an upgrade of its own.
+  One loss ends the run. Built on the Mini Chess engine with per-side upgrade rules; runs in a Blob Worker.
+-->
+<style>
+  :root{
+    --bg:#0f150f; --panel:#18201a; --panel-2:#1f291f; --line:rgba(255,255,255,.08);
+    --ink:#e7ece6; --dim:#9aa79a; --gold:#c9a96e; --good:#7fd493; --bad:#e2725b;
+    --wood-light:#c07a4c; --wood-dark:#4a3121; --frame:#2f1e12;
+    --piece-light:#f0dcb8; --piece-dark:#3a2010;
+    --sel:#f2c879; --hint:rgba(242,200,121,.6);
+    --last:rgba(242,200,121,.34); --check:rgba(214,72,54,.6);
+    --tip:#8fc3ff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--ink);
+    font-family:'Manrope','Segoe UI',system-ui,-apple-system,Arial,sans-serif;}
+  body{display:flex;flex-direction:column;align-items:center;padding:16px 12px 28px;}
+  h1,h2,h3{font-family:'Newsreader','Iowan Old Style',Georgia,serif;font-style:italic;font-weight:600;margin:0;}
+  .wrap{width:100%;max-width:520px;}
+  /* keep the whole game (bars + board + controls) on screen in the desktop iframe */
+  #game{width:100%;max-width:max(300px, calc(100vh - 250px));margin:0 auto;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;}
+  .muted{color:var(--dim);}
+  .kicker{font-family:'Manrope',sans-serif;font-style:normal;font-size:11px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--gold);}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:12px;
+    background:var(--panel-2);color:var(--ink);padding:11px 16px;transition:transform .08s,border-color .15s,background .15s;}
+  button:hover{border-color:var(--gold);}
+  button:active{transform:translateY(1px);}
+  button.primary{background:var(--gold);color:#20180c;border-color:var(--gold);font-weight:700;}
+  button.ghost{background:transparent;}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+  .seg{display:flex;gap:6px;flex-wrap:wrap;}
+  .seg button{flex:1;min-width:70px;padding:9px 8px;font-size:13px;}
+  .seg button small{display:block;font-size:10px;font-weight:500;opacity:.75;margin-top:2px;}
+  .seg button[aria-pressed="true"]{background:var(--gold);color:#20180c;border-color:var(--gold);font-weight:700;}
+  .row{display:flex;align-items:center;gap:12px;}
+  .spread{justify-content:space-between;}
+  .mt{margin-top:14px;} .mt-s{margin-top:8px;} .mt-l{margin-top:22px;}
+
+  .scout li{margin:6px 0;line-height:1.45;font-size:14px;}
+  .scout b{color:var(--ink);} .scout{padding-left:18px;margin:10px 0 0;}
+  .levelNote{font-size:12px;color:var(--dim);margin-top:8px;min-height:17px;}
+
+  /* mini board badge in the setup header */
+  .badge{width:56px;height:56px;border-radius:12px;flex:none;display:grid;grid-template-columns:repeat(5,1fr);
+    border:3px solid var(--frame);overflow:hidden;box-shadow:0 6px 14px rgba(0,0,0,.4);}
+  .badge i{display:block;}
+  .badge i:nth-child(odd){background:var(--wood-light);} .badge i:nth-child(even){background:var(--wood-dark);}
+
+  /* player bars */
+  .pbar{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--panel);
+    border:1px solid var(--line);border-radius:14px;}
+  .avatar{width:44px;height:44px;border-radius:50%;background:var(--panel-2);flex:none;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;color:var(--dim);font-weight:700;font-size:12px;}
+  .avatar.bot{font-size:26px;color:var(--gold);line-height:1;}
+  .pbar .nm{font-weight:700;font-size:14px;}
+  .pbar .sub{font-size:12px;color:var(--dim);min-height:16px;}
+  .pbar.turn{border-color:rgba(201,169,110,.45);}
+  .think{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);
+    margin-right:6px;animation:pulse 1s infinite ease-in-out;vertical-align:middle;}
+  @keyframes pulse{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+  .cap{font-size:13px;color:var(--dim);min-height:18px;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;}
+  .capIcon{font-size:15px;line-height:1;margin-left:-2px;}
+  .capIcon svg{width:.82em;height:.82em;display:block;fill:currentColor;}
+  .capIcon.w{color:var(--piece-light);}
+  .capIcon.b{color:var(--piece-dark);text-shadow:1px 0 0 rgba(245,228,190,.85),-1px 0 0 rgba(245,228,190,.85),0 1px 0 rgba(245,228,190,.85),0 -1px 0 rgba(245,228,190,.85);}
+  .capIcon.b svg{filter:drop-shadow(1px 0 0 rgba(245,228,190,.85)) drop-shadow(-1px 0 0 rgba(245,228,190,.85)) drop-shadow(0 1px 0 rgba(245,228,190,.85)) drop-shadow(0 -1px 0 rgba(245,228,190,.85));}
+  .capAdv{font-size:11px;color:var(--gold);font-weight:700;margin-left:5px;}
+
+  /* board — wooden, 5x5 */
+  #boardWrap{margin:12px 0;touch-action:none;position:relative;}
+  #board{width:100%;aspect-ratio:1/1;display:grid;grid-template-columns:repeat(5,1fr);
+    grid-template-rows:repeat(5,1fr);overflow:hidden;user-select:none;-webkit-user-select:none;
+    border:12px solid var(--frame);border-radius:8px;background:var(--frame);
+    box-shadow:0 18px 40px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.04), inset 0 0 22px rgba(0,0,0,.55);}
+  .sq{position:relative;display:flex;align-items:center;justify-content:center;}
+  .sq.l{background-color:var(--wood-light);
+    background-image:repeating-linear-gradient(var(--g,88deg), rgba(60,20,0,.10) 0 1px, transparent 1px 3px,
+      rgba(70,25,0,.07) 3px 4px, transparent 4px 9px), linear-gradient(115deg, rgba(255,225,190,.14), rgba(80,35,10,.14));}
+  .sq.d{background-color:var(--wood-dark);
+    background-image:repeating-linear-gradient(var(--g,88deg), rgba(0,0,0,.16) 0 1px, transparent 1px 3px,
+      rgba(0,0,0,.10) 3px 4px, transparent 4px 10px), linear-gradient(115deg, rgba(255,220,180,.07), rgba(0,0,0,.22));}
+  #board .sq:nth-child(2n){--g:2deg;} #board .sq:nth-child(2n+1){--g:92deg;}
+  .sq.sel::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--sel);}
+  .sq.tip::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--tip);}
+  .sq.last::before{content:"";position:absolute;inset:0;background:var(--last);mix-blend-mode:screen;}
+  .sq.chk::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,var(--check),transparent 70%);}
+  .sq .dot{position:absolute;width:24%;height:24%;border-radius:50%;background:var(--hint);box-shadow:0 0 6px rgba(242,200,121,.5);z-index:3;}
+  .sq .ring{position:absolute;inset:8%;border-radius:50%;box-shadow:inset 0 0 0 4px var(--hint);z-index:3;}
+  .coord{position:absolute;font-size:10px;font-weight:700;opacity:.55;pointer-events:none;z-index:1;}
+  .coord.r{top:3px;left:4px;} .coord.f{bottom:2px;right:5px;}
+  .sq.l .coord{color:#3b1d0b;} .sq.d .coord{color:#e8c9a4;}
+  .pc{font-size:min(14vw,66px);line-height:1;cursor:grab;position:relative;z-index:2;
+    display:flex;align-items:center;justify-content:center;}
+  .pc svg{width:.82em;height:.82em;display:block;}
+  .pc.w{color:var(--piece-light);
+    text-shadow:0 1px 0 rgba(255,255,255,.55), 0 -1px 0 rgba(120,70,30,.55), 1px 2px 1px rgba(60,25,0,.5), 0 3px 5px rgba(0,0,0,.4);}
+  .pc.w svg{filter:drop-shadow(0 1px 0 rgba(255,255,255,.55)) drop-shadow(0 -1px 0 rgba(120,70,30,.55))
+      drop-shadow(1px 2px 1px rgba(60,25,0,.5)) drop-shadow(0 3px 5px rgba(0,0,0,.4));}
+  .pc.b{color:var(--piece-dark);
+    text-shadow:1.5px 0 0 rgba(245,228,190,.95), -1.5px 0 0 rgba(245,228,190,.95), 0 1.5px 0 rgba(245,228,190,.95), 0 -1.5px 0 rgba(245,228,190,.95),
+      1px 1px 0 rgba(245,228,190,.8), -1px 1px 0 rgba(245,228,190,.8), 1px -1px 0 rgba(245,228,190,.8), -1px -1px 0 rgba(245,228,190,.8), 0 4px 6px rgba(0,0,0,.6);}
+  .pc.b svg{filter:drop-shadow(1.5px 0 0 rgba(245,228,190,.95)) drop-shadow(-1.5px 0 0 rgba(245,228,190,.95))
+      drop-shadow(0 1.5px 0 rgba(245,228,190,.95)) drop-shadow(0 -1.5px 0 rgba(245,228,190,.95)) drop-shadow(0 4px 6px rgba(0,0,0,.6));}
+  .pc.drag{opacity:.35;}
+  #ghost{position:fixed;line-height:1;pointer-events:none;z-index:99;transform:translate(-50%,-50%) scale(1.1);display:none;}
+  .fly{position:absolute;z-index:20;pointer-events:none;transition:transform .17s ease-out;}
+
+  .controls{display:flex;gap:8px;margin-top:10px;}
+  .controls button{flex:1;font-size:13px;padding:11px 6px;}
+  .movelist{margin-top:12px;max-height:96px;overflow-y:auto;font-size:12px;color:var(--dim);
+    line-height:1.7;font-variant-numeric:tabular-nums;}
+  .movelist b{color:var(--ink);}
+
+  #promo{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50;}
+  #promo .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;gap:8px;}
+  #promo button{padding:6px 12px;background:var(--wood-light);}
+  #promo .pc{font-size:40px;}
+
+  .recGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;}
+  .rec{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;font-size:11px;color:var(--dim);}
+  .rec b{display:block;color:var(--ink);font-size:13px;margin-bottom:2px;}
+  .rec.on{border-color:var(--gold);}
+
+
+  /* game review */
+  .revTop{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:10px;}
+  .revRating{font-family:'Newsreader',Georgia,serif;font-style:italic;font-weight:600;font-size:52px;line-height:1;color:var(--gold);}
+  .accs{display:flex;gap:8px;}
+  .acc{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-align:center;min-width:76px;}
+  .acc b{display:block;font-size:20px;font-variant-numeric:tabular-nums;}
+  .acc span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);}
+  .acc.you{border-color:rgba(201,169,110,.5);}
+  .progress{height:6px;border-radius:6px;background:var(--panel-2);overflow:hidden;margin-top:12px;}
+  .progress i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s;}
+  #revGraph{margin-top:14px;border-radius:10px;overflow:hidden;border:1px solid var(--line);cursor:pointer;}
+  #revGraph svg{display:block;width:100%;height:64px;}
+  .clsTable{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;}
+  .clsTable th{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600;padding:0 0 6px;}
+  .clsTable td{padding:5px 0;border-top:1px solid var(--line);}
+  .clsTable td:first-child,.clsTable td:last-child,.clsTable th:first-child,.clsTable th:last-child{width:56px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;}
+  .cls{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:18px;padding:0 4px;border-radius:9px;
+    background:var(--c);color:#14100a;font-size:10px;font-weight:800;margin-right:8px;vertical-align:middle;}
+  .key{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin-top:6px;padding:9px 10px;font-size:13px;background:var(--panel-2);}
+  .key .muted{margin-left:auto;font-size:12px;}
+  #rboard{width:100%;aspect-ratio:1/1;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);overflow:hidden;
+    user-select:none;border:12px solid var(--frame);border-radius:8px;background:var(--frame);margin-top:14px;
+    box-shadow:0 18px 40px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.04), inset 0 0 22px rgba(0,0,0,.55);}
+  #rboard .sq:nth-child(2n){--g:2deg;} #rboard .sq:nth-child(2n+1){--g:92deg;}
+  #rboard .pc{cursor:default;font-size:min(12vw,56px);}
+  .tag{position:absolute;top:3px;right:3px;z-index:4;min-width:20px;height:18px;padding:0 4px;border-radius:9px;background:var(--c);
+    color:#14100a;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,.4);}
+  .revNav{display:flex;gap:6px;align-items:center;margin-top:10px;}
+  .revNav button{flex:1;padding:9px 0;font-size:15px;}
+  .revNav span{flex:1.2;text-align:center;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;}
+  #revNote{margin-top:10px;font-size:14px;line-height:1.5;min-height:64px;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;}
+  .hidden{display:none !important;}
+  .end h2{font-size:28px;} .end .big{font-size:15px;margin-top:6px;}
+  a{color:var(--gold);}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel-2);
+    border:1px solid var(--gold);color:var(--ink);padding:10px 16px;border-radius:12px;font-size:13px;
+    opacity:0;transition:opacity .2s;pointer-events:none;z-index:80;}
+  .toast.show{opacity:1;}
+  .iconBtn{background:transparent;border:none;padding:4px;font-size:12px;color:var(--dim);}
+  .iconBtn:hover{color:var(--gold);}
+  @media (prefers-reduced-motion: reduce){ .fly{transition:none;} .think{animation:none;opacity:1;} }
+
+  /* ---------- Gauntlet additions ---------- */
+  .chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .chip{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:12px;padding:7px 10px;font-size:13px;font-weight:700;max-width:100%;}
+  .chip small{flex-basis:100%;font-weight:400;font-size:11px;color:var(--dim);}
+  .chip.me{border-color:rgba(201,169,110,.45);}
+  .chip.bot{border-color:rgba(226,114,91,.4);}
+  .chip.new{box-shadow:0 0 0 2px rgba(226,114,91,.55);animation:pop .5s ease-out;}
+  .chip em{font-style:normal;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--bad);}
+  .chips.sm{margin-top:4px;}
+  .chips.sm .chip{padding:4px 8px;font-size:11px;}
+  .chips.sm .chip small{display:none;}
+  .pg{font-style:normal;font-size:18px;line-height:1;display:inline-flex;}
+  .pg svg{width:.9em;height:.9em;display:block;}
+  .pg.w{color:var(--piece-light);} .pg.b{color:var(--bad);}
+  .upRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .upRow .kicker{font-size:10px;}
+  .pip{position:absolute;top:-2px;right:-4px;width:10px;height:10px;border-radius:50%;border:1.5px solid #20180c;}
+  .pip.me{background:var(--gold);} .pip.them{background:var(--bad);}
+  .cards{display:grid;gap:10px;}
+  .ucard{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;column-gap:12px;text-align:left;padding:14px;
+    border-radius:16px;background:var(--panel-2);border:1px solid rgba(201,169,110,.3);position:relative;
+    animation:deal .35s ease-out backwards;}
+  .ucard:nth-child(2){animation-delay:.08s;} .ucard:nth-child(3){animation-delay:.16s;}
+  .ucard:hover{border-color:var(--gold);transform:translateY(-2px);}
+  .ucard .pg{grid-row:span 2;font-size:36px;align-self:center;justify-content:center;}
+  .ucard b{font-family:'Newsreader',Georgia,serif;font-style:italic;font-size:20px;}
+  .ucard span:not(.pg){font-size:13px;color:var(--dim);margin-top:2px;}
+  .ucard em{position:absolute;top:10px;right:12px;font-style:normal;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);}
+  @keyframes deal{from{opacity:0;transform:translateY(14px) scale(.97);}to{opacity:1;transform:none;}}
+  @keyframes pop{0%{transform:scale(.9);}60%{transform:scale(1.06);}100%{transform:scale(1);}}
+  .toast.big{top:40%;bottom:auto;font-size:18px;padding:16px 22px;font-family:'Newsreader',Georgia,serif;font-style:italic;}
+  @media (prefers-reduced-motion: reduce){ .ucard,.chip.new{animation:none;} .ucard:hover{transform:none;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ HOME ============ -->
+  <section id="home" class="card">
+    <div class="kicker">Arcade · Gauntlet</div>
+    <h1 style="font-size:32px;margin-top:4px;">How far can you get?</h1>
+    <p class="muted mt-s" style="font-size:14px;line-height:1.5;">
+      5×5 chess as a run. Beat the bot, pick an upgrade for your army, and go again. The bot gets
+      stronger every round and learns an upgrade of its own. One loss ends the run.
+    </p>
+    <ul class="scout">
+      <li><b>Win a round:</b> choose 1 of 3 upgrades, like a bishop that also jumps like a knight or pawns that capture straight ahead.</li>
+      <li><b>Draw:</b> replay the round. <b>Lose:</b> the run is over.</li>
+      <li>You always play White. Upgrades last for the whole run, for you and for the bot.</li>
+    </ul>
+    <button class="primary mt-l" id="newRunBtn" style="width:100%;">Start a run</button>
+    <div id="contRow" class="hidden" style="margin-top:8px;">
+      <button id="contBtn" style="width:100%;">Continue run</button>
+    </div>
+    <div class="recGrid mt-l" style="grid-template-columns:repeat(3,1fr);">
+      <div class="rec"><b id="bestRound">—</b>Best round</div>
+      <div class="rec"><b id="runsPlayed">0</b>Runs</div>
+      <div class="rec"><b id="roundsWon">0</b>Rounds won</div>
+    </div>
+    <p class="muted mt" style="font-size:12px;line-height:1.5;">Plain 5×5 without upgrades? <a href="/play/mini-chess" target="_top">Mini Chess</a>.</p>
+  </section>
+
+  <!-- ============ ROUND INTRO ============ -->
+  <section id="intro" class="card hidden">
+    <div class="kicker" id="introKicker">Round</div>
+    <h2 class="mt-s" id="introTitle" style="font-size:34px;">Round 1</h2>
+    <p class="muted" id="introBlurb" style="font-size:14px;margin:6px 0 0;"></p>
+    <div class="mt-l">
+      <div class="kicker">The bot</div>
+      <div class="chips mt-s" id="introBot"></div>
+    </div>
+    <div class="mt">
+      <div class="kicker">Your army</div>
+      <div class="chips mt-s" id="introMe"></div>
+    </div>
+    <button class="primary mt-l" id="playRoundBtn" style="width:100%;">Play round 1</button>
+    <div class="row spread" style="margin-top:8px;">
+      <button class="iconBtn" id="introHome">← Home</button>
+      <button class="iconBtn" id="introAbandon">Abandon run</button>
+    </div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="game" class="hidden">
+    <div class="pbar" id="oppBar">
+      <div class="avatar bot" aria-hidden="true">♞</div>
+      <div style="flex:1;min-width:0;">
+        <div class="nm"><span id="oppRound">Round 1</span> <span class="muted" style="font-weight:400;font-size:12px;" id="oppElo"></span></div>
+        <div class="sub" id="oppSay">&nbsp;</div>
+      </div>
+      <div class="cap" id="oppCap">&nbsp;</div>
+    </div>
+
+    <div id="boardWrap"><div id="board" aria-label="Gauntlet board"></div></div>
+
+    <div class="pbar" id="meBar">
+      <div class="avatar">YOU</div>
+      <div style="flex:1;">
+        <div class="nm" id="youName">You · White</div>
+        <div class="sub" id="youTurn">&nbsp;</div>
+      </div>
+      <div class="cap" id="youCap">&nbsp;</div>
+    </div>
+
+    <div class="controls">
+      <button class="ghost" id="undoBtn">Takeback</button>
+      <button class="ghost" id="hintBtn">Hint</button>
+      <button class="ghost" id="flipBtn">Flip</button>
+      <button class="ghost" id="resignBtn">Resign</button>
+    </div>
+    <div class="upRow mt">
+      <div><span class="kicker" style="color:var(--bad);">Bot</span><div class="chips sm" id="gameBot"></div></div>
+      <div><span class="kicker">You</span><div class="chips sm" id="gameMe"></div></div>
+    </div>
+    <div class="row spread" style="margin-top:6px;">
+      <button class="iconBtn" id="menuBtn">← Home</button>
+      <button class="iconBtn" id="soundBtn">Sound: on</button>
+    </div>
+    <div class="movelist" id="moves"></div>
+  </section>
+
+  <!-- ============ REWARD ============ -->
+  <section id="reward" class="card hidden">
+    <div class="kicker" id="rewardKicker">Round cleared</div>
+    <h2 class="mt-s" style="font-size:30px;" id="rewardTitle">Pick an upgrade.</h2>
+    <p class="muted" id="rewardBlurb" style="font-size:14px;margin:6px 0 0;"></p>
+    <div class="cards mt-l" id="cards"></div>
+    <button class="iconBtn mt" id="rewardView">View the final board</button>
+  </section>
+
+  <!-- ============ RUN OVER ============ -->
+  <section id="over" class="card end hidden">
+    <div class="kicker">Run over</div>
+    <h2 id="overTitle" class="mt-s">—</h2>
+    <p class="big muted" id="overBlurb"></p>
+    <div class="mt">
+      <div class="kicker">Your build</div>
+      <div class="chips mt-s" id="overMe"></div>
+    </div>
+    <div class="mt">
+      <div class="kicker" style="color:var(--bad);">The bot that beat you</div>
+      <div class="chips mt-s" id="overBot"></div>
+    </div>
+    <div class="controls mt-l">
+      <button class="primary" id="againBtn" style="flex:2;">New run</button>
+      <button id="shareBtn" style="flex:1;">Share</button>
+    </div>
+    <div class="controls">
+      <button class="ghost" id="overView">View board</button>
+      <button class="ghost" id="overHome">Home</button>
+    </div>
+  </section>
+
+</div>
+
+<div id="promo"><div class="box"></div></div>
+<div id="ghost"></div>
+<div class="toast" id="toast"></div>
+<div class="toast big" id="banner"></div>
+<script id="engine">
+/* Gauntlet (Gardner 5x5 with upgrades) — rules + engine.
+ * Each side carries an upgrade bitmask that changes how its pieces move (see UP below).
+ * Shared by the page (rules) and the web worker (rules + search).
+ * Squares: 0..24, sq = rank*5 + file, rank 0 = rank "1" (White's back rank).
+ * Pieces: 1 P, 2 N, 3 B, 4 R, 5 Q, 6 K. White positive, Black negative.
+ * Move int: from | to<<5 | promo<<10
+ */
+(function (root) {
+  'use strict';
+  const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6;
+  const FILES = 'abcde';
+  const LETTER = ['', '', 'N', 'B', 'R', 'Q', 'K'];
+  const VALUE = [0, 100, 310, 300, 480, 900, 0];
+  // Upgrades (per side, bitmask)
+  const UP = {
+    ARCH: 1,      // bishop also jumps like a knight
+    DRAGON: 2,    // rook also steps one square diagonally
+    CENTAUR: 4,   // knight also steps one square in any direction
+    AMAZON: 8,    // queen also jumps like a knight
+    KLEAP: 16,    // king also jumps like a knight
+    SIDESTEP: 32, // pawns can step sideways (no capture)
+    SPEAR: 64,    // pawns can also capture straight ahead
+    BACKSTEP: 128,// pawns can step straight back (no capture)
+    CAVALRY: 256, // b- and d-pawns start as knights
+    CROWN: 512,   // the a-file rook starts as a queen
+  };
+  // what each upgrade is worth to the evaluation, on top of the piece's own value
+  const UP_VALUE = { 1: [B, 230], 2: [R, 140], 4: [N, 190], 8: [Q, 260], 16: [K, 0] };
+
+  const rk = s => (s / 5) | 0, fl = s => s % 5;
+  const on = (r, f) => r >= 0 && r < 5 && f >= 0 && f < 5;
+
+  // ---------- precomputed tables ----------
+  const KNIGHT = [], KING = [], RAYS = [], DIAG1 = []; // RAYS[sq][dir] -> squares; dirs 0-3 orthogonal, 4-7 diagonal
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  for (let s = 0; s < 25; s++) {
+    const r = rk(s), f = fl(s);
+    KNIGHT[s] = [[2, 1], [2, -1], [-2, 1], [-2, -1], [1, 2], [1, -2], [-1, 2], [-1, -2]]
+      .filter(([a, b]) => on(r + a, f + b)).map(([a, b]) => (r + a) * 5 + f + b);
+    KING[s] = DIRS.filter(([a, b]) => on(r + a, f + b)).map(([a, b]) => (r + a) * 5 + f + b);
+    DIAG1[s] = DIRS.slice(4).filter(([a, b]) => on(r + a, f + b)).map(([a, b]) => (r + a) * 5 + f + b);
+    RAYS[s] = DIRS.map(([a, b]) => {
+      const out = []; let rr = r + a, ff = f + b;
+      while (on(rr, ff)) { out.push(rr * 5 + ff); rr += a; ff += b; }
+      return out;
+    });
+  }
+
+  // ---------- zobrist (two 32-bit halves) ----------
+  let seed = 0x9e3779b9;
+  const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed | 0; };
+  const ZLO = [], ZHI = [];
+  for (let i = 0; i < 13 * 25; i++) { ZLO.push(rnd()); ZHI.push(rnd()); }
+  const ZSIDE_LO = rnd(), ZSIDE_HI = rnd();
+  const zi = (p, s) => (p + 6) * 25 + s;
+
+  const START = [R, N, B, Q, K, P, P, P, P, P, 0, 0, 0, 0, 0, -P, -P, -P, -P, -P, -R, -N, -B, -Q, -K];
+
+  class Position {
+    constructor(up) {
+      this.up = up ? [up[0] | 0, up[1] | 0] : [0, 0]; // [white, black]
+      this.b = new Int8Array(START);
+      const [uw, ub] = this.up;
+      if (uw & UP.CAVALRY) { this.b[6] = N; this.b[8] = N; }
+      if (ub & UP.CAVALRY) { this.b[16] = -N; this.b[18] = -N; }
+      if (uw & UP.CROWN) this.b[0] = Q;
+      if (ub & UP.CROWN) this.b[20] = -Q;
+      // per-side piece values with upgrades folded in
+      this.val = [0, 1].map(i => {
+        const v = VALUE.slice(), m = this.up[i];
+        for (const bit in UP_VALUE) if (m & bit) v[UP_VALUE[bit][0]] += UP_VALUE[bit][1];
+        v[P] += ((m & UP.SIDESTEP) ? 15 : 0) + ((m & UP.SPEAR) ? 25 : 0) + ((m & UP.BACKSTEP) ? 10 : 0);
+        return v;
+      });
+      this.side = 1;
+      this.hlo = 0; this.hhi = 0;
+      for (let s = 0; s < 25; s++) if (this.b[s]) { this.hlo ^= ZLO[zi(this.b[s], s)]; this.hhi ^= ZHI[zi(this.b[s], s)]; }
+      this.half = 0;
+      this.hist = [];   // stack of {m, cap, half, hlo, hhi}
+      this.keys = [this.hlo + ':' + this.hhi];
+      this.loHist = [this.hlo]; this.hiHist = [this.hhi];
+    }
+
+    kingSq(side) { const k = K * side; for (let s = 0; s < 25; s++) if (this.b[s] === k) return s; return -1; }
+
+    attacked(s, by) {
+      const b = this.b, r = rk(s), f = fl(s), m = this.up[by > 0 ? 0 : 1];
+      // pawns: a white pawn attacks upward, so it sits one rank below
+      const pr = r - by;
+      if (pr >= 0 && pr < 5) {
+        if (f > 0 && b[pr * 5 + f - 1] === P * by) return true;
+        if (f < 4 && b[pr * 5 + f + 1] === P * by) return true;
+        if ((m & UP.SPEAR) && b[pr * 5 + f] === P * by) return true;
+      }
+      for (const t of KNIGHT[s]) {
+        const q = b[t] * by;
+        if (q === N || (q === B && (m & UP.ARCH)) || (q === Q && (m & UP.AMAZON)) || (q === K && (m & UP.KLEAP))) return true;
+      }
+      for (const t of KING[s]) { const q = b[t] * by; if (q === K || (q === N && (m & UP.CENTAUR))) return true; }
+      if (m & UP.DRAGON) for (const t of DIAG1[s]) if (b[t] === R * by) return true;
+      const rays = RAYS[s];
+      for (let d = 0; d < 8; d++) {
+        const ray = rays[d];
+        for (let i = 0; i < ray.length; i++) {
+          const p = b[ray[i]];
+          if (!p) continue;
+          if (p * by > 0) {
+            const t = p * by;
+            if (t === Q || (d < 4 ? t === R : t === B)) return true;
+          }
+          break;
+        }
+      }
+      return false;
+    }
+
+    inCheck(side = this.side) { return this.attacked(this.kingSq(side), -side); }
+
+    // pseudo-legal moves
+    gen(capsOnly) {
+      const b = this.b, us = this.side, out = [], m = this.up[us > 0 ? 0 : 1];
+      const step = (s, list) => {
+        for (const t of list) {
+          const q = b[t] * us;
+          if (q > 0 || (capsOnly && !q)) continue;
+          out.push(s | t << 5);
+        }
+      };
+      for (let s = 0; s < 25; s++) {
+        const p = b[s] * us;
+        if (p <= 0) continue;
+        if (p === P) {
+          const r = rk(s), f = fl(s), nr = r + us;
+          if (nr < 0 || nr > 4) continue;
+          const last = nr === 0 || nr === 4;
+          const push = (to) => {
+            if (last) { out.push(s | to << 5 | Q << 10, s | to << 5 | N << 10, s | to << 5 | R << 10, s | to << 5 | B << 10); }
+            else out.push(s | to << 5);
+          };
+          const fwd = nr * 5 + f;
+          if (!b[fwd] && (!capsOnly || last)) push(fwd);
+          if (f > 0 && b[fwd - 1] * us < 0) push(fwd - 1);
+          if (f < 4 && b[fwd + 1] * us < 0) push(fwd + 1);
+          if ((m & UP.SPEAR) && b[fwd] * us < 0) push(fwd);
+          if (!capsOnly) {
+            if (m & UP.SIDESTEP) { if (f > 0 && !b[s - 1]) out.push(s | (s - 1) << 5); if (f < 4 && !b[s + 1]) out.push(s | (s + 1) << 5); }
+            if (m & UP.BACKSTEP) { const br = r - us; if (br >= 0 && br < 5 && !b[br * 5 + f]) out.push(s | (br * 5 + f) << 5); }
+          }
+        } else if (p === N || p === K) {
+          step(s, p === N ? KNIGHT[s] : KING[s]);
+          if (p === N && (m & UP.CENTAUR)) step(s, KING[s]);
+          if (p === K && (m & UP.KLEAP)) step(s, KNIGHT[s]);
+        } else {
+          if (p === B && (m & UP.ARCH)) step(s, KNIGHT[s]);
+          if (p === Q && (m & UP.AMAZON)) step(s, KNIGHT[s]);
+          if (p === R && (m & UP.DRAGON)) step(s, DIAG1[s]);
+          const d0 = p === B ? 4 : 0, d1 = p === R ? 4 : 8;
+          for (let d = d0; d < d1; d++) {
+            const ray = RAYS[s][d];
+            for (let i = 0; i < ray.length; i++) {
+              const t = ray[i], q = b[t] * us;
+              if (q > 0) break;
+              if (q < 0) { out.push(s | t << 5); break; }
+              if (!capsOnly) out.push(s | t << 5);
+            }
+          }
+        }
+      }
+      return out;
+    }
+
+    make(m) {
+      const b = this.b, from = m & 31, to = (m >> 5) & 31, promo = (m >> 10) & 7;
+      const p = b[from], cap = b[to];
+      this.hist.push({ m, cap, half: this.half, hlo: this.hlo, hhi: this.hhi });
+      let lo = this.hlo, hi = this.hhi;
+      lo ^= ZLO[zi(p, from)]; hi ^= ZHI[zi(p, from)];
+      if (cap) { lo ^= ZLO[zi(cap, to)]; hi ^= ZHI[zi(cap, to)]; }
+      const np = promo ? promo * this.side : p;
+      lo ^= ZLO[zi(np, to)]; hi ^= ZHI[zi(np, to)];
+      lo ^= ZSIDE_LO; hi ^= ZSIDE_HI;
+      b[to] = np; b[from] = 0;
+      this.half = (cap || p === P || p === -P) ? 0 : this.half + 1;
+      this.side = -this.side;
+      this.hlo = lo; this.hhi = hi;
+      this.loHist.push(lo); this.hiHist.push(hi);
+    }
+
+    unmake() {
+      const u = this.hist.pop();
+      const m = u.m, from = m & 31, to = (m >> 5) & 31, promo = (m >> 10) & 7;
+      this.side = -this.side;
+      this.b[from] = promo ? P * this.side : this.b[to];
+      this.b[to] = u.cap;
+      this.half = u.half; this.hlo = u.hlo; this.hhi = u.hhi;
+      this.loHist.pop(); this.hiHist.pop();
+    }
+
+    legal() {
+      const out = [], us = this.side;
+      for (const m of this.gen(false)) {
+        this.make(m);
+        if (!this.attacked(this.kingSq(us), -us)) out.push(m);
+        this.unmake();
+      }
+      return out;
+    }
+
+    repCount() {
+      const n = this.loHist.length, lo = this.hlo, hi = this.hhi;
+      let c = 0;
+      for (let i = n - 1, k = 0; i >= 0 && k <= this.half; i--, k++)
+        if (this.loHist[i] === lo && this.hiHist[i] === hi) c++;
+      return c;
+    }
+
+    insufficient() {
+      const minors = [];
+      for (let s = 0; s < 25; s++) {
+        const t = Math.abs(this.b[s]);
+        if (t === P || t === R || t === Q) return false;
+        if (t === N || t === B) minors.push(t);
+      }
+      return minors.length === 0 || (minors.length === 1 && !(this.up[0] | this.up[1]));
+    }
+
+    // {over, result: '1-0'|'0-1'|'1/2-1/2', reason}
+    status() {
+      const moves = this.legal();
+      if (!moves.length) {
+        if (this.inCheck()) return { over: true, result: this.side === 1 ? '0-1' : '1-0', reason: 'Checkmate' };
+        return { over: true, result: '1/2-1/2', reason: 'Stalemate' };
+      }
+      if (this.repCount() >= 3) return { over: true, result: '1/2-1/2', reason: 'Threefold repetition' };
+      if (this.half >= 100) return { over: true, result: '1/2-1/2', reason: '50-move rule' };
+      if (this.insufficient()) return { over: true, result: '1/2-1/2', reason: 'Insufficient material' };
+      return { over: false, moves };
+    }
+
+    san(m, legalList) {
+      const from = m & 31, to = (m >> 5) & 31, promo = (m >> 10) & 7;
+      const p = Math.abs(this.b[from]);
+      const cap = this.b[to] !== 0;
+      let s = '';
+      if (p === P) {
+        if (cap) s += FILES[fl(from)] + 'x';
+        s += sqName(to);
+        if (promo) s += '=' + LETTER[promo];
+      } else {
+        s += LETTER[p];
+        const others = (legalList || this.legal()).filter(o => o !== m && ((o >> 5) & 31) === to && Math.abs(this.b[o & 31]) === p && (o & 31) !== from);
+        if (others.length) {
+          const sameFile = others.some(o => fl(o & 31) === fl(from));
+          const sameRank = others.some(o => rk(o & 31) === rk(from));
+          if (!sameFile) s += FILES[fl(from)];
+          else if (!sameRank) s += (rk(from) + 1);
+          else s += sqName(from);
+        }
+        if (cap) s += 'x';
+        s += sqName(to);
+      }
+      this.make(m);
+      const replies = this.legal();
+      if (this.inCheck()) s += replies.length ? '+' : '#';
+      this.unmake();
+      return s;
+    }
+  }
+
+  const sqName = s => FILES[fl(s)] + (rk(s) + 1);
+
+  // ======================= ENGINE =======================
+  // piece-square tables from White's view, index = sq (rank 0 = White's back rank)
+  const PST = [];
+  PST[P] = [
+    0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0,
+    8, 14, 22, 14, 8,
+    40, 50, 60, 50, 40,
+    0, 0, 0, 0, 0];
+  PST[N] = [
+    -30, -15, -10, -15, -30,
+    -15, 5, 10, 5, -15,
+    -10, 12, 20, 12, -10,
+    -15, 8, 12, 8, -15,
+    -30, -15, -10, -15, -30];
+  PST[B] = [
+    -10, -5, -5, -5, -10,
+    -5, 8, 6, 8, -5,
+    -5, 6, 12, 6, -5,
+    -5, 6, 6, 6, -5,
+    -10, -5, -5, -5, -10];
+  PST[R] = [
+    0, 2, 5, 2, 0,
+    -2, 0, 2, 0, -2,
+    -2, 0, 2, 0, -2,
+    5, 8, 8, 8, 5,
+    0, 0, 2, 0, 0];
+  PST[Q] = [
+    -10, -5, 0, -5, -10,
+    -5, 2, 5, 2, -5,
+    0, 5, 8, 5, 0,
+    -5, 4, 5, 4, -5,
+    -10, -5, 0, -5, -10];
+  PST[K] = [
+    5, 10, 0, 10, 5,
+    -5, -5, -10, -5, -5,
+    -20, -25, -30, -25, -20,
+    -30, -35, -40, -35, -30,
+    -40, -40, -40, -40, -40];
+  const PST_KEND = [
+    -20, -10, -5, -10, -20,
+    -10, 5, 10, 5, -10,
+    -5, 10, 20, 10, -5,
+    -10, 5, 10, 5, -10,
+    -20, -10, -5, -10, -20];
+  const mirror = s => (4 - rk(s)) * 5 + fl(s);
+
+  function evaluate(pos) {
+    const b = pos.b;
+    let score = 0, nonPawn = 0, wb = 0, bb = 0;
+    let wk = -1, bk = -1;
+    for (let s = 0; s < 25; s++) {
+      const p = b[s];
+      if (!p) continue;
+      const t = p > 0 ? p : -p;
+      if (t === K) { if (p > 0) wk = s; else bk = s; continue; }
+      if (t !== P) nonPawn += VALUE[t];
+      const V = pos.val[p > 0 ? 0 : 1];
+      if (t === B) { if (p > 0) wb++; else bb++; }
+      if (p > 0) score += V[t] + PST[t][s];
+      else score -= V[t] + PST[t][mirror(s)];
+      // doubled / supported pawns
+      if (t === P) {
+        const dir = p > 0 ? 1 : -1, f = fl(s), r = rk(s);
+        const behind = r - dir;
+        if (behind >= 0 && behind < 5) {
+          if ((f > 0 && b[behind * 5 + f - 1] === p) || (f < 4 && b[behind * 5 + f + 1] === p)) score += 8 * dir;
+        }
+      }
+    }
+    if (wb >= 2) score += 25;
+    if (bb >= 2) score -= 25;
+    const endgame = nonPawn <= 1300;
+    if (wk >= 0) score += endgame ? PST_KEND[wk] : PST[K][wk];
+    if (bk >= 0) score -= endgame ? PST_KEND[bk] : PST[K][mirror(bk)];
+    return (score * pos.side) + 8; // small tempo bonus
+  }
+
+  const MATE = 30000, INF = 32000;
+  const TT_BITS = 20, TT_SIZE = 1 << TT_BITS, TT_MASK = TT_SIZE - 1;
+  let ttKey, ttMove, ttScore, ttDepth, ttFlag;
+  function ttInit() {
+    ttKey = new Int32Array(TT_SIZE); ttMove = new Int32Array(TT_SIZE);
+    ttScore = new Int16Array(TT_SIZE); ttDepth = new Int8Array(TT_SIZE); ttFlag = new Int8Array(TT_SIZE);
+  }
+
+  class Searcher {
+    constructor(pos) {
+      if (!ttKey) ttInit();
+      this.pos = pos;
+      this.nodes = 0; this.stop = false; this.deadline = Infinity;
+      this.killers = []; for (let i = 0; i < 128; i++) this.killers.push([0, 0]);
+      this.history = new Int32Array(1024);
+    }
+
+    timeUp() {
+      if ((this.nodes & 2047) === 0 && Date.now() > this.deadline) this.stop = true;
+      return this.stop;
+    }
+
+    order(moves, ttm, ply) {
+      const b = this.pos.b, k = this.killers[ply] || [0, 0];
+      const sc = moves.map(m => {
+        if (m === ttm) return 1e7;
+        const from = m & 31, to = (m >> 5) & 31, promo = (m >> 10) & 7;
+        const cap = b[to];
+        if (cap) return 1e6 + VALUE[Math.abs(cap)] * 10 - VALUE[Math.abs(b[from])] / 10 + (promo ? VALUE[promo] : 0);
+        if (promo) return 9e5 + VALUE[promo];
+        if (m === k[0]) return 8e5;
+        if (m === k[1]) return 7e5;
+        return this.history[m & 1023];
+      });
+      const idx = moves.map((_, i) => i).sort((a, c) => sc[c] - sc[a]);
+      return idx.map(i => moves[i]);
+    }
+
+    qsearch(alpha, beta, ply) {
+      this.nodes++;
+      if (this.timeUp()) return 0;
+      const pos = this.pos;
+      const inChk = pos.inCheck();
+      let best;
+      if (!inChk) {
+        best = evaluate(pos);
+        if (best >= beta) return best;
+        if (best > alpha) alpha = best;
+      } else best = -MATE + ply;
+      const moves = this.order(pos.gen(!inChk), 0, ply);
+      const us = pos.side;
+      let any = false;
+      for (const m of moves) {
+        pos.make(m);
+        if (pos.attacked(pos.kingSq(us), -us)) { pos.unmake(); continue; }
+        any = true;
+        const s = -this.qsearch(-beta, -alpha, ply + 1);
+        pos.unmake();
+        if (this.stop) return 0;
+        if (s > best) { best = s; if (s > alpha) { alpha = s; if (s >= beta) break; } }
+      }
+      if (inChk && !any) return -MATE + ply;
+      return best;
+    }
+
+    negamax(depth, alpha, beta, ply) {
+      const pos = this.pos;
+      if (ply > 0) {
+        if (pos.half >= 100) return 0;
+        // repetition (any earlier occurrence inside the reversible window)
+        const n = pos.loHist.length;
+        for (let i = n - 3, k = 2; i >= 0 && k <= pos.half; i -= 2, k += 2)
+          if (pos.loHist[i] === pos.hlo && pos.hiHist[i] === pos.hhi) return 0;
+      }
+      const inChk = pos.inCheck();
+      if (inChk) depth++;
+      if (depth <= 0) return this.qsearch(alpha, beta, ply);
+      this.nodes++;
+      if (this.timeUp()) return 0;
+
+      const slot = pos.hlo & TT_MASK;
+      let ttm = 0;
+      if (ttKey[slot] === pos.hhi) {
+        ttm = ttMove[slot];
+        if (ply > 0 && ttDepth[slot] >= depth) {
+          let s = ttScore[slot];
+          if (s > MATE - 200) s -= ply; else if (s < -MATE + 200) s += ply;
+          const f = ttFlag[slot];
+          if (f === 0 || (f === 1 && s >= beta) || (f === 2 && s <= alpha)) return s;
+        }
+      }
+
+      const us = pos.side, alpha0 = alpha;
+      const moves = this.order(pos.gen(false), ttm, ply);
+      let best = -INF, bestM = 0, legalCount = 0;
+      for (const m of moves) {
+        const isCap = pos.b[(m >> 5) & 31] !== 0 || ((m >> 10) & 7);
+        pos.make(m);
+        if (pos.attacked(pos.kingSq(us), -us)) { pos.unmake(); continue; }
+        legalCount++;
+        let s;
+        if (legalCount === 1) s = -this.negamax(depth - 1, -beta, -alpha, ply + 1);
+        else {
+          let red = 0;
+          if (depth >= 3 && legalCount > 3 && !isCap && !inChk) red = legalCount > 8 ? 2 : 1;
+          s = -this.negamax(depth - 1 - red, -alpha - 1, -alpha, ply + 1);
+          if (s > alpha && (red || s < beta)) s = -this.negamax(depth - 1, -beta, -alpha, ply + 1);
+        }
+        pos.unmake();
+        if (this.stop) return 0;
+        if (s > best) {
+          best = s; bestM = m;
+          if (s > alpha) {
+            alpha = s;
+            if (s >= beta) {
+              if (!isCap && ply < 128) {
+                const k = this.killers[ply];
+                if (k[0] !== m) { k[1] = k[0]; k[0] = m; }
+                this.history[m & 1023] += depth * depth;
+              }
+              break;
+            }
+          }
+        }
+      }
+      if (!legalCount) return inChk ? -MATE + ply : 0;
+
+      let st = best;
+      if (st > MATE - 200) st += ply; else if (st < -MATE + 200) st -= ply;
+      ttKey[slot] = pos.hhi; ttMove[slot] = bestM; ttScore[slot] = st; ttDepth[slot] = depth;
+      ttFlag[slot] = best <= alpha0 ? 2 : best >= beta ? 1 : 0;
+      return best;
+    }
+
+    // Full-strength iterative deepening. Returns {move, score, depth}
+    think(timeMs, maxDepth) {
+      const pos = this.pos;
+      this.deadline = Date.now() + timeMs;
+      const root = pos.legal();
+      if (!root.length) return { move: 0, score: 0, depth: 0 };
+      let best = { move: root[0], score: 0, depth: 0 };
+      for (let d = 1; d <= maxDepth; d++) {
+        const start = Date.now();
+        let alpha = -INF, beta = INF, bm = 0, bs = -INF;
+        const slot = pos.hlo & TT_MASK;
+        const ttm = ttKey[slot] === pos.hhi ? ttMove[slot] : best.move;
+        for (const m of this.order(root, ttm, 0)) {
+          pos.make(m);
+          let s;
+          if (!bm) s = -this.negamax(d - 1, -beta, -alpha, 1);
+          else {
+            s = -this.negamax(d - 1, -alpha - 1, -alpha, 1);
+            if (s > alpha && !this.stop) s = -this.negamax(d - 1, -beta, -alpha, 1);
+          }
+          pos.unmake();
+          if (this.stop) break;
+          if (s > bs) { bs = s; bm = m; if (s > alpha) alpha = s; }
+        }
+        if (this.stop) { if (bm && bs > best.score && d > 1) best = { move: bm, score: bs, depth: d - 1 }; break; }
+        best = { move: bm, score: bs, depth: d };
+        ttKey[slot] = pos.hhi; ttMove[slot] = bm;
+        if (Math.abs(bs) > MATE - 200) break; // forced mate found
+        const spent = Date.now() - start;
+        if (Date.now() + spent * 3 > this.deadline) break; // next ply won't finish
+      }
+      return best;
+    }
+
+    // Score every root move at a fixed depth (for the weaker, human-like levels)
+    scoreRoot(depth) {
+      const pos = this.pos, out = [];
+      this.deadline = Date.now() + 4000;
+      for (const m of pos.legal()) {
+        pos.make(m);
+        const s = depth <= 1 ? -this.qsearch(-INF, INF, 1) : -this.negamax(depth - 1, -INF, INF, 1);
+        pos.unmake();
+        out.push({ move: m, score: s });
+      }
+      return out;
+    }
+  }
+
+  // ---------- difficulty levels ----------
+  const LEVELS = {
+    400: { label: '400', desc: 'Beginner. Hangs pieces, misses threats.', depth: 1, noise: 220, blunder: 0.3, quiet: true },
+    1000: { label: '1000', desc: 'Casual club player. Sees simple tactics.', depth: 2, noise: 70, blunder: 0.07 },
+    2000: { label: '2000', desc: 'Strong player. Calculates a few moves deep.', depth: 4, noise: 18, blunder: 0 },
+    max: { label: 'Max', desc: 'Full-strength engine. Good luck.', time: 2500, maxDepth: 60 },
+  };
+
+  const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+  function chooseMove(pos, levelKey, overrideTime) {
+    const L = typeof levelKey === 'object' ? levelKey : (LEVELS[levelKey] || LEVELS.max);
+    const s = new Searcher(pos);
+    if (L.time || overrideTime) return s.think(overrideTime || L.time, L.maxDepth || 60);
+    const legal = pos.legal();
+    if (!legal.length) return { move: 0 };
+    // random "blunder" move, scaled by level
+    if (Math.random() < L.blunder) {
+      const m = legal[(Math.random() * legal.length) | 0];
+      return { move: m, score: 0, depth: 0 };
+    }
+    // depth-1 "quiet" mode: material greed only, no look at recaptures
+    let scored;
+    if (L.quiet) {
+      scored = legal.map(m => { pos.make(m); const sc = -evaluate(pos); const mate = pos.legal().length === 0 && pos.inCheck(); pos.unmake(); return { move: m, score: mate ? MATE : sc }; });
+    } else scored = s.scoreRoot(L.depth);
+    let best = null, bv = -Infinity;
+    for (const x of scored) {
+      const v = x.score + gauss() * L.noise;
+      if (v > bv) { bv = v; best = x; }
+    }
+    return { move: best.move, score: best.score, depth: L.depth };
+  }
+
+  // Bot strength by round: starts beginner-level and climbs to the full engine.
+  const ROUND_BOT = [
+    null,
+    { elo: 400, depth: 1, noise: 220, blunder: 0.3, quiet: true },
+    { elo: 700, depth: 1, noise: 120, blunder: 0.15 },
+    { elo: 1000, depth: 2, noise: 70, blunder: 0.07 },
+    { elo: 1400, depth: 3, noise: 40, blunder: 0.03 },
+    { elo: 1800, depth: 4, noise: 22, blunder: 0 },
+    { elo: 2100, time: 500, maxDepth: 60 },
+    { elo: 2400, time: 1200, maxDepth: 60 },
+    { elo: 2700, time: 2500, maxDepth: 60 },
+  ];
+  const botFor = round => ROUND_BOT[Math.max(1, Math.min(ROUND_BOT.length - 1, round))];
+
+  function fromMoves(up, list) {
+    const p = new Position(up);
+    for (const m of list) p.make(m);
+    return p;
+  }
+
+  const api = { Position, P, N, B, R, Q, K, UP, FILES, LETTER, VALUE, sqName, rk, fl, LEVELS, chooseMove, fromMoves, MATE, evaluate, botFor, ROUND_BOT };
+  root.Gauntlet = api;
+})(typeof self !== 'undefined' ? self : this);
+</script>
+<script>
+"use strict";
+(() => {
+  const C = window.Gauntlet, U = C.UP;
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('gt5_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('gt5_' + k, JSON.stringify(v)); } catch {} },
+    del(k) { try { localStorage.removeItem('gt5_' + k); } catch {} },
+  };
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- upgrades ----------
+  // bit: engine upgrade; meta cards (takeback, hint) only exist for you and stack.
+  const CARDS = {
+    ARCH:     { bit: U.ARCH,     piece: 3, name: 'Archbishop',  text: 'Your bishop can also jump like a knight.' },
+    DRAGON:   { bit: U.DRAGON,   piece: 4, name: 'Dragon Rook', text: 'Your rook can also step one square diagonally.' },
+    CENTAUR:  { bit: U.CENTAUR,  piece: 2, name: 'Centaur',     text: 'Your knight can also step one square in any direction.' },
+    AMAZON:   { bit: U.AMAZON,   piece: 5, name: 'Amazon',      text: 'Your queen can also jump like a knight.' },
+    KLEAP:    { bit: U.KLEAP,    piece: 6, name: 'Leaping King', text: 'Your king can also jump like a knight.' },
+    SIDESTEP: { bit: U.SIDESTEP, piece: 1, name: 'Sidestep',    text: 'Your pawns can step one square sideways.' },
+    SPEAR:    { bit: U.SPEAR,    piece: 1, name: 'Spear Pawns', text: 'Your pawns can also capture straight ahead.' },
+    BACKSTEP: { bit: U.BACKSTEP, piece: 1, name: 'Retreat',     text: 'Your pawns can step one square back.' },
+    CAVALRY:  { bit: U.CAVALRY,  piece: 2, name: 'Cavalry',     text: 'Your b- and d-pawns start as knights.' },
+    CROWN:    { bit: U.CROWN,    piece: 5, name: 'Second Queen', text: 'Your rook starts as a queen.', from: 4 },
+    TAKEBACK: { meta: 'takebacks', piece: 0, name: 'Takeback',  text: '+1 takeback in every game.' },
+    HINT:     { meta: 'hints',     piece: 0, name: 'Coach',     text: '+1 engine hint in every game.' },
+  };
+  const ARMY = Object.keys(CARDS).filter(k => CARDS[k].bit);
+  const botText = t => t.replace(/Your/g, 'Its').replace(/your/g, 'its');
+  const maskOf = keys => keys.reduce((m, k) => m | (CARDS[k].bit || 0), 0);
+  const pick = (arr, n) => { const a = arr.slice(), out = []; while (a.length && out.length < n) out.push(a.splice((Math.random() * a.length) | 0, 1)[0]); return out; };
+
+  // ---------- state ----------
+  // run: { round, me: [cardKeys], bot: [cardKeys], newBot, game: {moves, sans, done, outcome, reason, tb, hints}, offer }
+  let run = store.get('run', null);
+  let pos = null, legal = [], over = null, selected = -1, tip = null;
+  let thinking = false, reqId = 0, hintReq = 0;
+  let soundOn = store.get('sound', true);
+  const G = () => run.game;
+  const ups = () => [maskOf(run.me), maskOf(run.bot)];
+  const metaCount = k => run.me.filter(x => CARDS[x].meta === k).length;
+
+  // ---------- engine worker ----------
+  const engineSrc = document.getElementById('engine').textContent;
+  const workerSrc = engineSrc + `
+    self.onmessage = (e) => {
+      const { id, up, moves, round, time } = e.data;
+      const pos = Gauntlet.fromMoves(up, moves);
+      const t0 = Date.now();
+      const lvl = time ? 'max' : Gauntlet.botFor(round);
+      const res = Gauntlet.chooseMove(pos, lvl, time);
+      const minDelay = time || (lvl.time) ? 0 : 350 + Math.random() * 450;
+      setTimeout(() => self.postMessage({ id, move: res.move }), Math.max(0, minDelay - (Date.now() - t0)));
+    };`;
+  const workerUrl = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' }));
+  let worker = makeWorker();
+  function makeWorker() { const w = new Worker(workerUrl); w.onmessage = onEngine; return w; }
+
+  // ---------- pieces ----------
+  const GLYPH = { 2: '♞', 3: '♝', 4: '♜', 5: '♛', 6: '♚' };
+  const PAWN_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor">'
+    + '<circle cx="50" cy="30" r="15"/>'
+    + '<path d="M50,45 C39,45 33,57 31,67 C29,75 25,79 23,83 L77,83 C75,79 71,75 69,67 C67,57 61,45 50,45 Z"/>'
+    + '<rect x="17" y="83" width="66" height="11" rx="5.5"/></g></svg>';
+  const glyphHTML = t => t === 1 ? PAWN_SVG : t === 0 ? '✦' : GLYPH[t];
+  // which piece types carry a movement upgrade, per side
+  function upgradedTypes(keys) {
+    const s = new Set();
+    for (const k of keys) { const c = CARDS[k]; if (c.bit && c.bit !== U.CAVALRY && c.bit !== U.CROWN) s.add(c.piece); }
+    return s;
+  }
+  let upW = new Set(), upB = new Set();
+  const pieceEl = (p, mark) => {
+    const el = document.createElement('div');
+    el.className = 'pc ' + (p > 0 ? 'w' : 'b');
+    el.innerHTML = glyphHTML(Math.abs(p));
+    if (mark && (p > 0 ? upW : upB).has(Math.abs(p))) el.insertAdjacentHTML('beforeend', `<span class="pip ${p > 0 ? 'me' : 'them'}"></span>`);
+    return el;
+  };
+  function chipsHTML(keys, who, newKey) {
+    if (!keys.length) return `<span class="muted" style="font-size:13px;">${who === 'bot' ? 'No upgrades yet.' : 'Plain army. Win a round to upgrade.'}</span>`;
+    const counts = {}; for (const k of keys) counts[k] = (counts[k] || 0) + 1;
+    return Object.keys(counts).map(k => {
+      const c = CARDS[k], n = counts[k];
+      const txt = who === 'bot' ? botText(c.text) : c.text;
+      return `<span class="chip ${who}${k === newKey ? ' new' : ''}" title="${txt}"><i class="pg ${who === 'bot' ? 'b' : 'w'}">${glyphHTML(c.piece)}</i>${c.name}${n > 1 ? ' ×' + n : ''}${k === newKey ? ' <em>new</em>' : ''}<small>${txt}</small></span>`;
+    }).join('');
+  }
+
+  // ---------- screens ----------
+  const SCREENS = ['home', 'intro', 'game', 'reward', 'over'];
+  const show = id => { for (const s of SCREENS) $(s).classList.toggle('hidden', s !== id); window.scrollTo(0, 0); };
+
+  function openHome() {
+    cancelThinking();
+    const st = store.get('stats', { best: 0, runs: 0, won: 0 });
+    $('bestRound').textContent = st.best ? 'Round ' + st.best : '—';
+    $('runsPlayed').textContent = st.runs;
+    $('roundsWon').textContent = st.won;
+    $('contRow').classList.toggle('hidden', !run);
+    if (run) $('contBtn').textContent = `Continue run · Round ${run.round}`;
+    $('newRunBtn').textContent = run ? 'Start a new run' : 'Start a run';
+    show('home');
+  }
+
+  function newRun() {
+    cancelThinking();
+    const st = store.get('stats', { best: 0, runs: 0, won: 0 });
+    st.runs++; st.best = Math.max(st.best, 1); store.set('stats', st);
+    run = { round: 1, me: [], bot: [], newBot: null, game: null, offer: null };
+    save(); openIntro();
+  }
+  function save() { if (run) store.set('run', run); else store.del('run'); }
+
+  function openIntro() {
+    const b = C.botFor(run.round);
+    $('introKicker').textContent = run.round === 1 ? 'A new run' : `Round ${run.round - 1} cleared`;
+    $('introTitle').textContent = `Round ${run.round}`;
+    $('introBlurb').textContent = `The bot plays at about ${b.elo} Elo` + (run.newBot ? ` and just learned ${CARDS[run.newBot].name}.` : '.')
+      + (run.round >= 8 ? ' This is the full engine. Everything from here is a bonus.' : '');
+    $('introBot').innerHTML = chipsHTML(run.bot, 'bot', run.newBot);
+    $('introMe').innerHTML = chipsHTML(run.me, 'me');
+    $('playRoundBtn').textContent = run.game && !run.game.done ? `Resume round ${run.round}` : `Play round ${run.round}`;
+    show('intro');
+  }
+
+  function startRound() {
+    if (!run.game || run.game.done) run.game = { moves: [], sans: [], done: false, tb: metaCount('takebacks'), hints: metaCount('hints'), flip: false };
+    save();
+    load(); show('game'); render(); maybeBot();
+  }
+  function load() {
+    upW = upgradedTypes(run.me); upB = upgradedTypes(run.bot);
+    pos = C.fromMoves(ups(), G().moves);
+    selected = -1; tip = null;
+    refresh();
+  }
+  function refresh() {
+    const st = pos.status();
+    over = st.over ? st : null;
+    legal = st.over ? [] : st.moves;
+  }
+
+  function play(m, animate) {
+    const san = pos.san(m, legal);
+    const done = () => {
+      pos.make(m);
+      G().moves.push(m); G().sans.push(san);
+      selected = -1; tip = null;
+      refresh();
+      sound(san.includes('x'), /[+#]/.test(san));
+      if (over) finish(); else save();
+      render();
+      if (over) setTimeout(afterGame, 900); else maybeBot();
+    };
+    animate ? fly(m, done) : done();
+  }
+
+  function finish(resigned) {
+    const g = G();
+    if (g.done) return;
+    g.done = true;
+    let r = 'd';
+    if (resigned) r = 'l';
+    else if (over.result !== '1/2-1/2') r = over.result === '1-0' ? 'w' : 'l';
+    g.outcome = r;
+    g.reason = resigned ? 'Resigned' : over.reason;
+    const st = store.get('stats', { best: 0, runs: 0, won: 0 });
+    if (r === 'w') { st.won++; st.best = Math.max(st.best, run.round + 1); }
+    store.set('stats', st);
+    if (r === 'w') run.offer = offerCards();
+    save();
+  }
+
+  function afterGame() {
+    const g = G();
+    if (g.outcome === 'w') openReward();
+    else if (g.outcome === 'd') {
+      banner(`Draw. Replay round ${run.round}.`);
+      run.game = null; save();
+      setTimeout(openIntro, reduced() ? 0 : 900);
+    } else openOver();
+  }
+
+  // ---------- rewards ----------
+  function offerCards() {
+    const army = ARMY.filter(k => !run.me.includes(k) && (!CARDS[k].from || run.round + 1 >= CARDS[k].from));
+    const picks = pick(army, 2);
+    picks.push(Math.random() < .5 ? 'TAKEBACK' : 'HINT');
+    if (picks.length < 3) picks.push(picks.includes('HINT') ? 'TAKEBACK' : 'HINT');
+    return pick(picks, picks.length); // shuffle
+  }
+  function openReward() {
+    const g = G();
+    $('rewardKicker').textContent = `Round ${run.round} cleared · ${g.reason} in ${Math.ceil(g.moves.length / 2)} moves`;
+    $('rewardBlurb').textContent = `Next up: round ${run.round + 1}, a bot at about ${C.botFor(run.round + 1).elo} Elo that learns one more upgrade.`;
+    $('cards').innerHTML = run.offer.map(k => {
+      const c = CARDS[k];
+      return `<button class="ucard" data-k="${k}"><span class="pg w">${glyphHTML(c.piece)}</span><b>${c.name}</b><span>${c.text}</span>${c.meta ? '<em>stacks</em>' : ''}</button>`;
+    }).join('');
+    for (const b of $('cards').querySelectorAll('.ucard')) b.onclick = () => takeCard(b.dataset.k);
+    show('reward');
+  }
+  function takeCard(k) {
+    run.me.push(k);
+    run.round++;
+    // the bot learns something too
+    const pool = ARMY.filter(x => !run.bot.includes(x) && (!CARDS[x].from || run.round >= CARDS[x].from));
+    run.newBot = pool.length ? pick(pool, 1)[0] : null;
+    if (run.newBot) run.bot.push(run.newBot);
+    run.game = null; run.offer = null;
+    save(); openIntro();
+  }
+
+  function openOver() {
+    const g = G();
+    const cleared = run.round - 1;
+    $('overTitle').textContent = cleared ? `You cleared ${cleared} round${cleared === 1 ? '' : 's'}.` : 'Out in round 1.';
+    const st = store.get('stats', { best: 0 });
+    $('overBlurb').textContent = `${g.reason === 'Resigned' ? 'Resigned' : g.reason} in round ${run.round}.`
+      + (cleared && run.round >= st.best ? ' That is your best run.' : st.best > 1 ? ` Your best is round ${st.best}.` : '');
+    $('overMe').innerHTML = chipsHTML(run.me, 'me');
+    $('overBot').innerHTML = chipsHTML(run.bot, 'bot');
+    run.dead = true; save();
+    show('over');
+  }
+  async function share() {
+    const cleared = run.round - 1;
+    const build = run.me.filter(k => CARDS[k].bit).map(k => CARDS[k].name).join(', ');
+    const text = `I cleared ${cleared} round${cleared === 1 ? '' : 's'} of the Gauntlet on jettiverson.com ♞`
+      + (build ? ` Build: ${build}.` : '') + ' 5×5 chess where you and the bot both upgrade.';
+    const url = 'https://jettiverson.com/play/gauntlet';
+    try {
+      if (navigator.share) { await navigator.share({ text, url }); return; }
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      toast('Copied to clipboard');
+    } catch { /* dismissed */ }
+  }
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+  function banner(msg) {
+    const t = $('banner'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(banner._t); banner._t = setTimeout(() => t.classList.remove('show'), 1600);
+  }
+
+  // ---------- bot ----------
+  function maybeBot() {
+    if (over || G().done || pos.side === 1) return;
+    thinking = true;
+    worker.postMessage({ id: ++reqId, up: ups(), moves: G().moves, round: run.round });
+    render();
+  }
+  function onEngine(e) {
+    const { id, move } = e.data;
+    if (id !== reqId) return;
+    thinking = false;
+    if (id === hintReq) {
+      hintReq = 0;
+      if (move) tip = { from: move & 31, to: (move >> 5) & 31 };
+      render(); return;
+    }
+    if (!move || over || pos.side === 1) { render(); return; }
+    play(move, true);
+  }
+  function cancelThinking() {
+    if (thinking) { worker.terminate(); worker = makeWorker(); }
+    thinking = false; hintReq = 0; reqId++;
+  }
+
+  function undo() {
+    const g = G();
+    if (g.done || g.tb <= 0 || !g.moves.length) return;
+    cancelThinking();
+    // back to before your last move
+    do { pos.unmake(); g.moves.pop(); g.sans.pop(); } while (g.moves.length && g.moves.length % 2 !== 0);
+    g.tb--;
+    selected = -1; tip = null;
+    refresh(); save(); render();
+  }
+  function hint() {
+    const g = G();
+    if (over || g.done || thinking || pos.side !== 1 || g.hints <= 0) return;
+    g.hints--; save();
+    thinking = true; hintReq = ++reqId;
+    worker.postMessage({ id: hintReq, up: ups(), moves: g.moves, round: run.round, time: 1200 });
+    render();
+  }
+  function resign() {
+    if (G().done) return;
+    if (!resign.armed) {
+      resign.armed = true; $('resignBtn').textContent = 'Tap to confirm';
+      setTimeout(() => { resign.armed = false; if (run && run.game && !run.game.done) $('resignBtn').textContent = 'Resign'; }, 2500);
+      return;
+    }
+    resign.armed = false;
+    cancelThinking();
+    over = { over: true, result: '0-1', reason: 'Resigned' };
+    finish(true);
+    render(); openOver();
+  }
+
+  // ---------- rendering ----------
+  const boardEl = $('board');
+  const flipped = () => !!(run && run.game && run.game.flip);
+  const vToSq = v => { const r = (v / 5) | 0, c = v % 5; return flipped() ? r * 5 + (4 - c) : (4 - r) * 5 + c; };
+  const sqToV = s => { for (let v = 0; v < 25; v++) if (vToSq(v) === s) return v; return -1; };
+  const cells = [];
+  for (let v = 0; v < 25; v++) { const d = document.createElement('div'); boardEl.appendChild(d); cells.push(d); }
+
+  function render() {
+    const g = G();
+    const last = g.moves.length ? g.moves[g.moves.length - 1] : null;
+    const chk = !g.done && pos.inCheck() ? pos.kingSq(pos.side) : -1;
+    const targets = selected >= 0 ? legal.filter(m => (m & 31) === selected) : [];
+    for (let v = 0; v < 25; v++) {
+      const s = vToSq(v), el = cells[v], r = C.rk(s), f = C.fl(s);
+      el.dataset.sq = s;
+      let cls = 'sq ' + ((r + f) % 2 === 0 ? 'd' : 'l');
+      if (last !== null && ((last & 31) === s || ((last >> 5) & 31) === s)) cls += ' last';
+      if (s === selected) cls += ' sel';
+      if (tip && (tip.from === s || tip.to === s)) cls += ' tip';
+      if (s === chk) cls += ' chk';
+      el.className = cls;
+      el.innerHTML = '';
+      if (v % 5 === 0) el.insertAdjacentHTML('beforeend', `<span class="coord r">${r + 1}</span>`);
+      if (v >= 20) el.insertAdjacentHTML('beforeend', `<span class="coord f">${'abcde'[f]}</span>`);
+      const p = pos.b[s];
+      if (p) el.appendChild(pieceEl(p, true));
+      if (targets.some(m => ((m >> 5) & 31) === s)) {
+        const d = document.createElement('div'); d.className = p ? 'ring' : 'dot'; el.appendChild(d);
+      }
+    }
+    const b = C.botFor(run.round);
+    $('oppRound').textContent = `Round ${run.round} bot`;
+    $('oppElo').textContent = `~${b.elo} Elo`;
+    const myTurn = !g.done && pos.side === 1;
+    $('oppSay').innerHTML = thinking && !hintReq ? '<span class="think"></span>thinking' : '&nbsp;';
+    $('youTurn').innerHTML = g.done ? (g.outcome === 'w' ? '<b style="color:var(--good)">round cleared</b>' : g.outcome === 'd' ? 'draw' : '<b style="color:var(--bad)">run over</b>')
+      : hintReq ? '<span class="think"></span>coach is looking' : myTurn ? (pos.inCheck() ? '<b style="color:var(--bad)">check!</b> your move' : 'your move') : '&nbsp;';
+    $('meBar').classList.toggle('turn', myTurn);
+    $('oppBar').classList.toggle('turn', !myTurn && !g.done);
+    $('undoBtn').textContent = `Takeback · ${g.tb}`;
+    $('undoBtn').disabled = g.done || g.tb <= 0 || !g.moves.length;
+    $('hintBtn').textContent = `Hint · ${g.hints}`;
+    $('hintBtn').disabled = g.done || thinking || !myTurn || g.hints <= 0;
+    $('resignBtn').disabled = g.done;
+    $('soundBtn').textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
+    $('gameBot').innerHTML = chipsHTML(run.bot, 'bot');
+    $('gameMe').innerHTML = chipsHTML(run.me, 'me');
+    renderCaptures();
+    renderMoves();
+  }
+
+  const VAL = { 1: 1, 2: 3, 3: 3, 4: 5, 5: 9 };
+  function startCounts(keys) {
+    const c = { 1: 5, 2: 1, 3: 1, 4: 1, 5: 1 };
+    if (keys.includes('CAVALRY')) { c[1] -= 2; c[2] += 2; }
+    if (keys.includes('CROWN')) { c[4] -= 1; c[5] += 1; }
+    return c;
+  }
+  function renderCaptures() {
+    const have = { 1: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, '-1': { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } };
+    for (const p of pos.b) if (p && Math.abs(p) !== 6) have[p > 0 ? 1 : -1][Math.abs(p)]++;
+    const mat = side => [1, 2, 3, 4, 5].reduce((a, t) => a + have[side][t] * VAL[t], 0);
+    const start = { 1: startCounts(run.me), '-1': startCounts(run.bot) };
+    const row = (el, victim, adv) => {
+      let html = '';
+      for (const t of [5, 4, 3, 2, 1]) for (let i = 0; i < Math.max(0, start[victim][t] - have[victim][t]); i++)
+        html += `<span class="capIcon ${victim > 0 ? 'w' : 'b'}">${glyphHTML(t)}</span>`;
+      if (adv > 0) html += `<span class="capAdv">+${adv}</span>`;
+      el.innerHTML = html || '&nbsp;';
+    };
+    const diff = mat(1) - mat(-1);
+    row($('youCap'), -1, diff);
+    row($('oppCap'), 1, -diff);
+  }
+  function renderMoves() {
+    const g = G();
+    let html = '';
+    for (let i = 0; i < g.sans.length; i += 2)
+      html += `${i ? ' &nbsp; ' : ''}<b>${i / 2 + 1}.</b> ${g.sans[i]} ${g.sans[i + 1] || ''}`;
+    const el = $('moves');
+    el.innerHTML = html;
+    el.scrollTop = el.scrollHeight;
+  }
+
+  // ---------- input: tap or drag ----------
+  const canMove = () => run && run.game && !run.game.done && !thinking && pos.side === 1;
+  const movesTo = (from, to) => legal.filter(m => (m & 31) === from && ((m >> 5) & 31) === to);
+  let drag = null;
+  const ghost = $('ghost');
+
+  boardEl.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.sq'); if (!el || !canMove()) return;
+    const s = +el.dataset.sq;
+    if (selected >= 0 && s !== selected && movesTo(selected, s).length) { tryMove(selected, s, true); return; }
+    if (pos.b[s] > 0) {
+      const was = selected === s;
+      selected = s; tip = null; render();
+      drag = { from: s, x: e.clientX, y: e.clientY, moved: false, was };
+      boardEl.setPointerCapture(e.pointerId);
+    } else if (selected >= 0) { selected = -1; render(); }
+  });
+  boardEl.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (!drag.moved) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+      drag.moved = true;
+      const src = cells[sqToV(drag.from)].querySelector('.pc');
+      ghost.innerHTML = ''; ghost.appendChild(pieceEl(pos.b[drag.from]));
+      ghost.firstChild.style.fontSize = getComputedStyle(src).fontSize;
+      ghost.style.display = 'block';
+      src.classList.add('drag');
+    }
+    ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
+  });
+  boardEl.addEventListener('pointerup', e => {
+    if (!drag) return;
+    const d = drag; drag = null; ghost.style.display = 'none';
+    if (d.moved) {
+      const t = document.elementFromPoint(e.clientX, e.clientY);
+      const el = t && t.closest && t.closest('.sq');
+      const s = el ? +el.dataset.sq : -1;
+      if (s >= 0 && s !== d.from && movesTo(d.from, s).length) { tryMove(d.from, s, false); return; }
+      render();
+    } else if (d.was) { selected = -1; render(); }
+  });
+  boardEl.addEventListener('pointercancel', () => { drag = null; ghost.style.display = 'none'; render(); });
+
+  function tryMove(from, to, animate) {
+    const ms = movesTo(from, to);
+    if (ms.length === 1) { play(ms[0], animate); return; }
+    const box = document.querySelector('#promo .box'); box.innerHTML = '';
+    for (const t of [5, 4, 3, 2]) {
+      const b = document.createElement('button');
+      b.appendChild(pieceEl(t));
+      b.onclick = () => { $('promo').style.display = 'none'; play(ms.find(m => ((m >> 10) & 7) === t), animate); };
+      box.appendChild(b);
+    }
+    $('promo').style.display = 'flex';
+  }
+  $('promo').addEventListener('click', e => { if (e.target.id === 'promo') { $('promo').style.display = 'none'; selected = -1; render(); } });
+
+  function fly(m, done) {
+    const fv = sqToV(m & 31), tv = sqToV((m >> 5) & 31);
+    const src = cells[fv].querySelector('.pc');
+    if (!src || reduced()) { done(); return; }
+    const wrap = $('boardWrap'), wr = wrap.getBoundingClientRect();
+    const a = cells[fv].getBoundingClientRect(), b = cells[tv].getBoundingClientRect();
+    const f = src.cloneNode(true); f.classList.add('fly');
+    f.style.left = (a.left - wr.left) + 'px'; f.style.top = (a.top - wr.top) + 'px';
+    f.style.width = a.width + 'px'; f.style.height = a.height + 'px';
+    wrap.appendChild(f); src.style.visibility = 'hidden';
+    requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transform = `translate(${b.left - a.left}px, ${b.top - a.top}px)`; }));
+    setTimeout(() => { f.remove(); done(); }, 180);
+  }
+
+  let actx = null;
+  function sound(capture, check) {
+    if (!soundOn) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(check ? 520 : capture ? 190 : 260, t);
+      o.frequency.exponentialRampToValueAtTime(capture ? 90 : 140, t + .08);
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(capture ? .32 : .2, t + .004);
+      g.gain.exponentialRampToValueAtTime(.0001, t + .11);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .12);
+    } catch {}
+  }
+
+  // ---------- wiring ----------
+  $('newRunBtn').onclick = newRun;
+  $('contBtn').onclick = () => { if (run.dead) openOver(); else if (run.offer) openReward(); else openIntro(); };
+  $('playRoundBtn').onclick = startRound;
+  $('introHome').onclick = openHome;
+  $('introAbandon').onclick = () => {
+    const b = $('introAbandon');
+    if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to abandon'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Abandon run'; }, 2500); return; }
+    delete b.dataset.armed; b.textContent = 'Abandon run';
+    run = null; save(); openHome();
+  };
+  $('undoBtn').onclick = undo;
+  $('hintBtn').onclick = hint;
+  $('flipBtn').onclick = () => { G().flip = !G().flip; save(); render(); };
+  $('resignBtn').onclick = resign;
+  $('menuBtn').onclick = openHome;
+  $('soundBtn').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); render(); };
+  $('shareBtn').onclick = share;
+  $('againBtn').onclick = newRun;
+  $('overHome').onclick = () => { run = null; save(); openHome(); };
+  $('overView').onclick = () => { show('game'); render(); $('menuBtn').textContent = '← Back to results'; $('menuBtn').onclick = () => { $('menuBtn').textContent = '← Home'; $('menuBtn').onclick = openHome; openOver(); }; };
+  $('rewardView').onclick = () => { show('game'); render(); $('menuBtn').textContent = '← Pick your upgrade'; $('menuBtn').onclick = () => { $('menuBtn').textContent = '← Home'; $('menuBtn').onclick = openHome; openReward(); }; };
+
+  // ---------- boot ----------
+  if (run && run.dead) { run = null; save(); }
+  if (run && run.game && !run.game.done) { load(); openIntro(); }
+  else openHome();
+})();
+</script>
+</body>
+</html>

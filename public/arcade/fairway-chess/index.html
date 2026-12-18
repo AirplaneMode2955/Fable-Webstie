@@ -4,13 +4,14 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#0f150f" />
-<title>Fairway Chess — chess with water and bunkers</title>
+<title>Fairway Chess — 5×5 chess with water and bunkers</title>
 <!--
-  Fairway Chess: full 8x8 chess with golf hazards laid over the middle of the board.
-  Water can be flown over but never landed on; sand stops anything moving through it, and a bishop,
-  rook or queen sitting in sand only moves one square. 18 seeded "holes", mirrored so both sides
-  face the same course. Self-contained: rules + alpha-beta engine are inlined and run in a Blob Worker.
-  Styling matches /arcade/mini-chess so the chess games read as a set.
+  Fairway Chess: Gardner 5x5 chess with golf hazards. Before the first move each side drafts 1 water
+  (on the empty middle rank) and 2 bunkers (any square without a king, so you can bury an enemy piece).
+  Water can be flown over but never landed on; sand stops anything moving through it, and a bishop, rook
+  or queen sitting in sand only moves one square. Built on the Mini Chess engine and UI.
+  Self-contained: rules + alpha-beta engine are inlined below; the engine runs in a Blob Worker.
+  Styling matches /arcade/play-me-chess so the two chess games read as a set.
 -->
 <style>
   :root{
@@ -21,16 +22,15 @@
     --sel:#f2c879; --hint:rgba(242,200,121,.6);
     --last:rgba(242,200,121,.34); --check:rgba(214,72,54,.6);
     --tip:#8fc3ff;
-    --water:#2b6f8f; --water-2:#3f8fb0; --sand:#d8bd84; --sand-2:#b99a5e;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--ink);
     font-family:'Manrope','Segoe UI',system-ui,-apple-system,Arial,sans-serif;}
   body{display:flex;flex-direction:column;align-items:center;padding:16px 12px 28px;}
   h1,h2,h3{font-family:'Newsreader','Iowan Old Style',Georgia,serif;font-style:italic;font-weight:600;margin:0;}
-  .wrap{width:100%;max-width:560px;}
+  .wrap{width:100%;max-width:520px;}
   /* keep the whole game (bars + board + controls) on screen in the desktop iframe */
-  #game{width:100%;max-width:max(300px, calc(100vh - 290px));margin:0 auto;}
+  #game{width:100%;max-width:max(300px, calc(100vh - 250px));margin:0 auto;}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;}
   .muted{color:var(--dim);}
   .kicker{font-family:'Manrope',sans-serif;font-style:normal;font-size:11px;letter-spacing:.18em;
@@ -53,94 +53,85 @@
   .scout li{margin:6px 0;line-height:1.45;font-size:14px;}
   .scout b{color:var(--ink);} .scout{padding-left:18px;margin:10px 0 0;}
   .levelNote{font-size:12px;color:var(--dim);margin-top:8px;min-height:17px;}
-  .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px;}
-  .sw.water{background:var(--water);} .sw.sand{background:var(--sand);}
 
-  /* hole picker */
-  .holePick{display:flex;align-items:center;gap:12px;margin-top:10px;background:var(--panel-2);border:1px solid var(--line);
-    border-radius:14px;padding:10px;}
-  .holePick .arrow{padding:8px 12px;font-size:15px;background:transparent;}
-  .holeInfo{flex:1;min-width:0;}
-  .holeInfo .nm{font-family:'Newsreader',Georgia,serif;font-style:italic;font-weight:600;font-size:20px;line-height:1.1;}
-  .holeInfo .sub{font-size:12px;color:var(--dim);margin-top:3px;}
-  .mini{width:84px;height:84px;flex:none;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);
-    border:3px solid var(--frame);border-radius:6px;overflow:hidden;box-shadow:0 6px 14px rgba(0,0,0,.4);}
-  .mini i{display:block;}
-  .mini i.l{background:var(--wood-light);} .mini i.d{background:var(--wood-dark);}
-  .mini i.w{background:var(--water-2);} .mini i.s{background:var(--sand);}
-
-  /* scorecard */
-  .card18{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-top:10px;}
-  .hc{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:5px 0 4px;text-align:center;font-size:10px;
-    color:var(--dim);cursor:pointer;line-height:1.25;}
-  .hc b{display:block;font-size:12px;color:var(--ink);}
-  .hc.won{border-color:rgba(127,212,147,.55);background:rgba(127,212,147,.1);}
-  .hc.won span{color:var(--good);font-weight:700;}
-  .hc.drew span{color:var(--gold);font-weight:700;}
-  .hc.cur{outline:2px solid var(--gold);outline-offset:1px;}
+  /* mini board badge in the setup header */
+  .badge{width:56px;height:56px;border-radius:12px;flex:none;display:grid;grid-template-columns:repeat(5,1fr);
+    border:3px solid var(--frame);overflow:hidden;box-shadow:0 6px 14px rgba(0,0,0,.4);}
+  .badge i{display:block;}
+  .badge i:nth-child(odd){background:var(--wood-light);} .badge i:nth-child(even){background:var(--wood-dark);}
+  .badge.fw i:nth-child(12),.badge.fw i:nth-child(14){background:#3f8fb0;} .badge.fw i:nth-child(4),.badge.fw i:nth-child(22){background:#d8bd84;}
 
   /* player bars */
-  .pbar{display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--panel);
+  .pbar{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--panel);
     border:1px solid var(--line);border-radius:14px;}
-  .avatar{width:40px;height:40px;border-radius:50%;background:var(--panel-2);flex:none;border:1px solid var(--line);
+  .avatar{width:44px;height:44px;border-radius:50%;background:var(--panel-2);flex:none;border:1px solid var(--line);
     display:flex;align-items:center;justify-content:center;color:var(--dim);font-weight:700;font-size:12px;}
-  .avatar.bot{font-size:22px;color:var(--gold);line-height:1;}
+  .avatar.bot{font-size:26px;color:var(--gold);line-height:1;}
   .pbar .nm{font-weight:700;font-size:14px;}
   .pbar .sub{font-size:12px;color:var(--dim);min-height:16px;}
   .pbar.turn{border-color:rgba(201,169,110,.45);}
   .think{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);
     margin-right:6px;animation:pulse 1s infinite ease-in-out;vertical-align:middle;}
   @keyframes pulse{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
-  .cap{font-size:13px;color:var(--dim);min-height:18px;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;max-width:45%;}
-  .capIcon{font-size:14px;line-height:1;margin-left:-3px;}
+  .cap{font-size:13px;color:var(--dim);min-height:18px;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;}
+  .capIcon{font-size:15px;line-height:1;margin-left:-2px;}
   .capIcon svg{width:.82em;height:.82em;display:block;fill:currentColor;}
   .capIcon.w{color:var(--piece-light);}
   .capIcon.b{color:var(--piece-dark);text-shadow:1px 0 0 rgba(245,228,190,.85),-1px 0 0 rgba(245,228,190,.85),0 1px 0 rgba(245,228,190,.85),0 -1px 0 rgba(245,228,190,.85);}
   .capIcon.b svg{filter:drop-shadow(1px 0 0 rgba(245,228,190,.85)) drop-shadow(-1px 0 0 rgba(245,228,190,.85)) drop-shadow(0 1px 0 rgba(245,228,190,.85)) drop-shadow(0 -1px 0 rgba(245,228,190,.85));}
   .capAdv{font-size:11px;color:var(--gold);font-weight:700;margin-left:5px;}
-  .holeLine{display:flex;justify-content:space-between;align-items:baseline;margin:10px 2px 0;font-size:12px;color:var(--dim);}
-  .holeLine b{font-family:'Newsreader',Georgia,serif;font-style:italic;font-size:16px;color:var(--ink);font-weight:600;}
 
-  /* board — wooden, 8x8, with hazards */
-  #boardWrap{margin:8px 0;touch-action:none;position:relative;}
-  .board{width:100%;aspect-ratio:1/1;display:grid;grid-template-columns:repeat(8,1fr);
-    grid-template-rows:repeat(8,1fr);overflow:hidden;user-select:none;-webkit-user-select:none;
-    border:10px solid var(--frame);border-radius:8px;background:var(--frame);
+  /* board — wooden, 5x5 */
+  #boardWrap{margin:12px 0;touch-action:none;position:relative;}
+  #board{width:100%;aspect-ratio:1/1;display:grid;grid-template-columns:repeat(5,1fr);
+    grid-template-rows:repeat(5,1fr);overflow:hidden;user-select:none;-webkit-user-select:none;
+    border:12px solid var(--frame);border-radius:8px;background:var(--frame);
     box-shadow:0 18px 40px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.04), inset 0 0 22px rgba(0,0,0,.55);}
-  .sq{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  .sq{position:relative;display:flex;align-items:center;justify-content:center;}
   .sq.l{background-color:var(--wood-light);
     background-image:repeating-linear-gradient(var(--g,88deg), rgba(60,20,0,.10) 0 1px, transparent 1px 3px,
       rgba(70,25,0,.07) 3px 4px, transparent 4px 9px), linear-gradient(115deg, rgba(255,225,190,.14), rgba(80,35,10,.14));}
   .sq.d{background-color:var(--wood-dark);
     background-image:repeating-linear-gradient(var(--g,88deg), rgba(0,0,0,.16) 0 1px, transparent 1px 3px,
       rgba(0,0,0,.10) 3px 4px, transparent 4px 10px), linear-gradient(115deg, rgba(255,220,180,.07), rgba(0,0,0,.22));}
-  .board .sq:nth-child(2n){--g:2deg;} .board .sq:nth-child(2n+1){--g:92deg;}
-  /* water: rippling blue, can't be landed on */
-  .sq.water{background-color:var(--water);
+  #board .sq:nth-child(2n){--g:2deg;} #board .sq:nth-child(2n+1){--g:92deg;}
+  .sq.water{background-color:#2b6f8f;
     background-image:radial-gradient(ellipse 60% 22% at 30% 35%, rgba(255,255,255,.22), transparent 70%),
       radial-gradient(ellipse 55% 18% at 70% 70%, rgba(255,255,255,.16), transparent 70%),
       repeating-linear-gradient(170deg, rgba(255,255,255,.07) 0 2px, transparent 2px 9px),
-      linear-gradient(160deg, var(--water-2), var(--water));
+      linear-gradient(160deg, #3f8fb0, #2b6f8f);
     background-size:100% 100%, 100% 100%, 100% 200%, 100% 100%;
     animation:ripple 6s linear infinite; box-shadow:inset 0 0 0 1px rgba(0,0,0,.25), inset 0 3px 8px rgba(0,0,0,.25);}
   @keyframes ripple{to{background-position:0 0, 0 0, 0 100%, 0 0;}}
-  /* sand: stippled bunker */
-  .sq.sand{background-color:var(--sand);
+  .sq.sand{background-color:#d8bd84;
     background-image:radial-gradient(rgba(120,85,30,.35) 1px, transparent 1.3px),
       radial-gradient(rgba(255,245,215,.45) 1px, transparent 1.3px),
       radial-gradient(ellipse at 50% 40%, rgba(255,240,205,.5), transparent 75%);
     background-size:7px 7px, 9px 9px, 100% 100%; background-position:0 0, 3px 4px, 0 0;
     box-shadow:inset 0 0 0 1px rgba(90,60,20,.3), inset 0 -4px 8px rgba(120,85,30,.25);}
+  .sq.water .coord{color:#d6eefa !important;} .sq.sand .coord{color:#5a3e14 !important;}
+  .sq.sand .pc{transform:translateY(5%);}
+  .sq.drop{animation:drop .45s cubic-bezier(.2,1.4,.4,1);}
+  .sq.water.drop{animation:drop .45s cubic-bezier(.2,1.4,.4,1), ripple 6s linear infinite;}
+  @keyframes drop{from{transform:scale(.55);filter:brightness(1.6);}to{transform:scale(1);filter:none;}}
+  .sq .spot{position:absolute;inset:18%;border-radius:10px;border:2px dashed rgba(242,200,121,.75);z-index:3;pointer-events:none;}
+  .sq .spot.w{border-color:rgba(143,195,255,.9);}
+  .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px;}
+  .sw.water{background:#2b6f8f;} .sw.sand{background:#d8bd84;}
+  .draftBar{display:flex;gap:6px;justify-content:center;margin-top:8px;font-size:12px;color:var(--dim);flex-wrap:wrap;}
+  .draftBar span{padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);}
+  .draftBar span.on{border-color:var(--gold);color:var(--ink);}
+  .draftBar span.done{opacity:.45;text-decoration:line-through;}
   .sq.sel::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--sel);}
   .sq.tip::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--tip);}
   .sq.last::before{content:"";position:absolute;inset:0;background:var(--last);mix-blend-mode:screen;}
   .sq.chk::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,var(--check),transparent 70%);}
-  .sq .dot{position:absolute;width:26%;height:26%;border-radius:50%;background:var(--hint);box-shadow:0 0 6px rgba(242,200,121,.5);z-index:3;}
-  .sq .ring{position:absolute;inset:6%;border-radius:50%;box-shadow:inset 0 0 0 3px var(--hint);z-index:3;}
-  .coord{position:absolute;font-size:9px;font-weight:700;opacity:.55;pointer-events:none;z-index:1;}
-  .coord.r{top:2px;left:3px;} .coord.f{bottom:1px;right:3px;}
-  .sq.l .coord{color:#3b1d0b;} .sq.d .coord{color:#e8c9a4;} .sq.water .coord{color:#d6eefa;} .sq.sand .coord{color:#5a3e14;}
-  .pc{font-size:min(9vw,46px);line-height:1;cursor:grab;position:relative;z-index:2;
+  .sq .dot{position:absolute;width:24%;height:24%;border-radius:50%;background:var(--hint);box-shadow:0 0 6px rgba(242,200,121,.5);z-index:3;}
+  .sq .ring{position:absolute;inset:8%;border-radius:50%;box-shadow:inset 0 0 0 4px var(--hint);z-index:3;}
+  .coord{position:absolute;font-size:10px;font-weight:700;opacity:.55;pointer-events:none;z-index:1;}
+  .coord.r{top:3px;left:4px;} .coord.f{bottom:2px;right:5px;}
+  .sq.l .coord{color:#3b1d0b;} .sq.d .coord{color:#e8c9a4;}
+  .pc{font-size:min(14vw,66px);line-height:1;cursor:grab;position:relative;z-index:2;
     display:flex;align-items:center;justify-content:center;}
   .pc svg{width:.82em;height:.82em;display:block;}
   .pc.w{color:var(--piece-light);
@@ -152,23 +143,13 @@
       1px 1px 0 rgba(245,228,190,.8), -1px 1px 0 rgba(245,228,190,.8), 1px -1px 0 rgba(245,228,190,.8), -1px -1px 0 rgba(245,228,190,.8), 0 4px 6px rgba(0,0,0,.6);}
   .pc.b svg{filter:drop-shadow(1.5px 0 0 rgba(245,228,190,.95)) drop-shadow(-1.5px 0 0 rgba(245,228,190,.95))
       drop-shadow(0 1.5px 0 rgba(245,228,190,.95)) drop-shadow(0 -1.5px 0 rgba(245,228,190,.95)) drop-shadow(0 4px 6px rgba(0,0,0,.6));}
-  .sq.sand .pc{transform:translateY(6%);} /* settled into the bunker */
   .pc.drag{opacity:.35;}
   #ghost{position:fixed;line-height:1;pointer-events:none;z-index:99;transform:translate(-50%,-50%) scale(1.1);display:none;}
   .fly{position:absolute;z-index:20;pointer-events:none;transition:transform .17s ease-out;}
-  /* sand puff when a piece lands in a bunker */
-  .dust{position:absolute;inset:0;z-index:4;pointer-events:none;}
-  .dust i{position:absolute;left:50%;top:62%;width:16%;height:16%;border-radius:50%;background:rgba(240,220,170,.9);
-    animation:dust .55s ease-out forwards;}
-  .dust i:nth-child(1){--dx:-150%;--dy:-90%;} .dust i:nth-child(2){--dx:110%;--dy:-110%;}
-  .dust i:nth-child(3){--dx:-60%;--dy:-170%;} .dust i:nth-child(4){--dx:160%;--dy:-40%;} .dust i:nth-child(5){--dx:-190%;--dy:-20%;}
-  @keyframes dust{from{transform:translate(-50%,-50%) scale(.6);opacity:.95;}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.4);opacity:0;}}
 
-  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--dim);margin:2px 2px 0;line-height:1.4;}
-  .legend > span{flex:1;min-width:180px;}
   .controls{display:flex;gap:8px;margin-top:10px;}
   .controls button{flex:1;font-size:13px;padding:11px 6px;}
-  .movelist{margin-top:10px;max-height:84px;overflow-y:auto;font-size:12px;color:var(--dim);
+  .movelist{margin-top:12px;max-height:96px;overflow-y:auto;font-size:12px;color:var(--dim);
     line-height:1.7;font-variant-numeric:tabular-nums;}
   .movelist b{color:var(--ink);}
 
@@ -181,6 +162,7 @@
   .rec{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;font-size:11px;color:var(--dim);}
   .rec b{display:block;color:var(--ink);font-size:13px;margin-bottom:2px;}
   .rec.on{border-color:var(--gold);}
+
 
   /* game review */
   .revTop{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:10px;}
@@ -202,10 +184,13 @@
     background:var(--c);color:#14100a;font-size:10px;font-weight:800;margin-right:8px;vertical-align:middle;}
   .key{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin-top:6px;padding:9px 10px;font-size:13px;background:var(--panel-2);}
   .key .muted{margin-left:auto;font-size:12px;}
-  #rboard{margin-top:14px;}
-  #rboard .pc{cursor:default;font-size:min(8vw,40px);}
-  .tag{position:absolute;top:2px;right:2px;z-index:4;min-width:18px;height:16px;padding:0 3px;border-radius:8px;background:var(--c);
-    color:#14100a;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,.4);}
+  #rboard{width:100%;aspect-ratio:1/1;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);overflow:hidden;
+    user-select:none;border:12px solid var(--frame);border-radius:8px;background:var(--frame);margin-top:14px;
+    box-shadow:0 18px 40px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.04), inset 0 0 22px rgba(0,0,0,.55);}
+  #rboard .sq:nth-child(2n){--g:2deg;} #rboard .sq:nth-child(2n+1){--g:92deg;}
+  #rboard .pc{cursor:default;font-size:min(12vw,56px);}
+  .tag{position:absolute;top:3px;right:3px;z-index:4;min-width:20px;height:18px;padding:0 4px;border-radius:9px;background:var(--c);
+    color:#14100a;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,.4);}
   .revNav{display:flex;gap:6px;align-items:center;margin-top:10px;}
   .revNav button{flex:1;padding:9px 0;font-size:15px;}
   .revNav span{flex:1.2;text-align:center;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;}
@@ -219,10 +204,7 @@
   .toast.show{opacity:1;}
   .iconBtn{background:transparent;border:none;padding:4px;font-size:12px;color:var(--dim);}
   .iconBtn:hover{color:var(--gold);}
-  @media (prefers-reduced-motion: reduce){
-    .fly{transition:none;} .think{animation:none;opacity:1;}
-    .sq.water{animation:none;} .dust{display:none;}
-  }
+  @media (prefers-reduced-motion: reduce){ .fly{transition:none;} .think{animation:none;opacity:1;} .sq.water,.sq.drop,.sq.water.drop{animation:none;} }
 </style>
 </head>
 <body>
@@ -230,36 +212,26 @@
 
   <!-- ============ SETUP ============ -->
   <section id="setup" class="card">
-    <div>
-      <div class="kicker">Arcade · Fairway Chess</div>
-      <h1 style="font-size:30px;margin-top:4px;">Chess, with hazards</h1>
+    <div class="row spread">
+      <div>
+        <div class="kicker">Arcade · Fairway Chess</div>
+        <h1 style="font-size:30px;margin-top:4px;">Build the course, then play it</h1>
+      </div>
+      <div class="badge fw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </div>
     <p class="muted mt-s" style="font-size:14px;line-height:1.5;">
-      Regular chess on a full board, with a golf course laid over the middle. You can hit over water but
-      never land in it, and bunkers stop anything rolling through. There are 18 holes, each with its own layout,
-      mirrored so both sides play the same course.
+      5×5 chess with golf hazards that you place yourself. Before the first move, you and the bot take turns
+      dropping them on the board. Put sand under the enemy queen, or water right in front of a pawn.
     </p>
     <ul class="scout">
-      <li><span class="sw water"></span><b>Water:</b> no piece can land on it. Bishops, rooks, queens and a pawn's
-        two-square first move fly straight over it.</li>
-      <li><span class="sw sand"></span><b>Sand:</b> any piece can land in it, but nothing passes through it.
-        A bishop, rook or queen that starts its move in sand can only go <b>one square</b>.</li>
-      <li>Knights jump everything, as usual. Everything else is normal chess: castling, en passant, promotion, checkmate.</li>
+      <li><b>The draft:</b> each side places <span class="sw water"></span><b>1 water</b> on the empty middle rank and
+        <span class="sw sand"></span><b>2 bunkers</b> on any square without a king, even under an enemy piece. Black places first.</li>
+      <li><b>Water:</b> nothing can land on it, but bishops, rooks and queens fly straight over it.</li>
+      <li><b>Sand:</b> pieces can land in it, but nothing passes through it. A bishop, rook or queen in sand only moves <b>one square</b>, until it gets out.</li>
+      <li>Everything else is <b>Mini Chess</b>: no castling or two-square pawn push, pawns promote on the last rank.</li>
     </ul>
 
     <div class="mt-l">
-      <div class="kicker">Hole</div>
-      <div class="holePick">
-        <button class="arrow" id="holePrev" aria-label="Previous hole">◀</button>
-        <div class="mini" id="holeMini" aria-hidden="true"></div>
-        <div class="holeInfo">
-          <div class="nm" id="holeName">—</div>
-          <div class="sub" id="holeSub">&nbsp;</div>
-        </div>
-        <button class="arrow" id="holeNext" aria-label="Next hole">▶</button>
-      </div>
-    </div>
-    <div class="mt">
       <div class="kicker">Play as</div>
       <div class="seg mt-s" id="colorSeg">
         <button data-v="w" aria-pressed="true">White</button>
@@ -277,17 +249,12 @@
       </div>
       <div class="levelNote" id="levelNote"></div>
     </div>
-    <button class="primary mt-l" id="playBtn" style="width:100%;">Tee off</button>
+    <button class="primary mt-l" id="playBtn" style="width:100%;">Play</button>
     <div id="resumeRow" class="hidden" style="margin-top:8px;">
       <button class="ghost" id="resumeBtn" style="width:100%;">Resume your game</button>
     </div>
 
     <div class="mt-l">
-      <div class="kicker">Your scorecard</div>
-      <div class="card18" id="card18"></div>
-      <p class="muted" style="font-size:11px;margin:6px 0 0;">Each hole shows the strongest bot you've beaten there. Tap a hole to pick it.</p>
-    </div>
-    <div class="mt">
       <div class="kicker">Your record</div>
       <div class="recGrid" id="recGrid"></div>
     </div>
@@ -296,7 +263,7 @@
   <!-- ============ GAME ============ -->
   <section id="game" class="hidden">
     <div class="pbar" id="oppBar">
-      <div class="avatar bot" aria-hidden="true">⛳</div>
+      <div class="avatar bot" aria-hidden="true">♞</div>
       <div style="flex:1;min-width:0;">
         <div class="nm">Fairway Bot <span class="muted" style="font-weight:400;font-size:12px;" id="oppElo"></span></div>
         <div class="sub" id="oppSay">&nbsp;</div>
@@ -304,7 +271,8 @@
       <div class="cap" id="oppCap">&nbsp;</div>
     </div>
 
-    <div id="boardWrap"><div id="board" class="board" aria-label="Fairway chess board"></div></div>
+    <div id="boardWrap"><div id="board" aria-label="Fairway chess board"></div></div>
+    <div class="draftBar hidden" id="draftBar"></div>
 
     <div class="pbar" id="meBar">
       <div class="avatar">YOU</div>
@@ -315,12 +283,6 @@
       <div class="cap" id="youCap">&nbsp;</div>
     </div>
 
-    <div class="holeLine"><b id="gameHole">—</b><span id="gameHoleSub"></span></div>
-    <div class="legend">
-      <span><span class="sw water"></span>Water: fly over it, never land in it.</span>
-      <span><span class="sw sand"></span>Sand: stops anything passing through. Sliders in it move one square.</span>
-    </div>
-
     <div class="controls">
       <button class="ghost" id="undoBtn">Undo</button>
       <button class="ghost" id="hintBtn">Hint</button>
@@ -328,7 +290,7 @@
       <button class="ghost" id="resignBtn">Resign</button>
     </div>
     <div class="row spread" style="margin-top:6px;">
-      <button class="iconBtn" id="menuBtn">← Change hole or level</button>
+      <button class="iconBtn" id="menuBtn">← Change level</button>
       <button class="iconBtn" id="soundBtn">Sound: on</button>
     </div>
     <div class="movelist" id="moves"></div>
@@ -341,22 +303,22 @@
     <p class="big muted" id="endBlurb"></p>
     <div class="controls mt-l">
       <button class="primary" id="reviewBtn" style="flex:2;">Game review</button>
-      <button id="nextHoleBtn" style="flex:1;">Next hole →</button>
+      <button id="rematchBtn" style="flex:1;">Rematch</button>
     </div>
     <div class="controls">
-      <button class="ghost" id="rematchBtn">Replay hole</button>
       <button class="ghost" id="shareBtn">Share</button>
       <button class="ghost" id="viewBtn">View board</button>
-      <button class="ghost" id="levelBtn">Menu</button>
+      <button class="ghost" id="levelBtn">Change level</button>
     </div>
     <div class="mt-l">
-      <div class="kicker">Your scorecard</div>
-      <div class="card18" id="card18b"></div>
+      <div class="kicker">Your record</div>
+      <div class="recGrid" id="recGrid2"></div>
     </div>
     <p class="muted mt" style="font-size:12px;line-height:1.5;">
       Elo labels are rough. The lower levels look a move or two ahead and make human-style mistakes;
-      Max searches about 2.5 seconds a move. Want it without the hazards? <a href="/play/play-me-chess" target="_top">Play me in real chess</a>,
-      or try <a href="/play/mini-chess" target="_top">Mini Chess</a>.
+      Max searches about 2.5 seconds a move and drafts its hazards by testing every square.
+      Want it without hazards? <a href="/play/mini-chess" target="_top">Mini Chess</a>. Want upgrades instead?
+      <a href="/play/gauntlet" target="_top">Gauntlet</a>.
     </p>
   </section>
 
@@ -393,7 +355,7 @@
         <div class="kicker">Key moments</div>
         <div id="revKeys"></div>
       </div>
-      <div id="rboard" class="board" aria-label="Review board"></div>
+      <div id="rboard" aria-label="Review board"></div>
       <div class="revNav">
         <button class="ghost" id="revStart" aria-label="First move">⏮</button>
         <button class="ghost" id="revPrev" aria-label="Previous move">◀</button>
@@ -415,40 +377,38 @@
 <div id="ghost"></div>
 <div class="toast" id="toast"></div>
 <script id="engine">
-/* Fairway Chess — rules + engine.
- * Shared by the page (rules) and the web workers (rules + search).
- * Squares: 0..63, sq = rank*8 + file, rank 0 = White's back rank.
+/* Fairway Chess (Gardner 5x5 with drafted hazards) — rules + engine.
+ * Hazards (H[sq]): 0 none, 1 water, 2 sand. Fixed once the draft is done.
+ *   Water: nothing can land on it, but bishops, rooks and queens fly over it.
+ *   Sand:  you can land in it, but nothing passes through it, and a bishop, rook or queen
+ *          that starts its move in sand only goes one square.
+ * Shared by the page (rules) and the web worker (rules + search).
+ * Squares: 0..24, sq = rank*5 + file, rank 0 = rank "1" (White's back rank).
  * Pieces: 1 P, 2 N, 3 B, 4 R, 5 Q, 6 K. White positive, Black negative.
- * Hazards (fixed for a game, never move): 0 fairway, 1 water, 2 sand.
- *   Water: nothing can land on it, but sliders and pawns' two-step push fly over it.
- *   Sand:  you can land in it, but nothing moves through it (sliders stop, no two-step push across),
- *          and a bishop, rook or queen that starts its move in sand can only go one square.
- * Move int: from | to<<6 | promo<<12 | flag<<15   (flag 1 two-step, 2 en passant, 3 O-O, 4 O-O-O)
+ * Move int: from | to<<5 | promo<<10
  */
 (function (root) {
   'use strict';
   const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6;
-  const WATER = 1, SAND = 2;
-  const FILES = 'abcdefgh';
+  const FILES = 'abcde';
   const LETTER = ['', '', 'N', 'B', 'R', 'Q', 'K'];
-  const VALUE = [0, 100, 320, 330, 500, 900, 0];
-  const F_DOUBLE = 1, F_EP = 2, F_OO = 3, F_OOO = 4;
+  const VALUE = [0, 100, 310, 300, 480, 900, 0];
+  const WATER = 1, SAND = 2;
 
-  const rk = s => s >> 3, fl = s => s & 7;
-  const on = (r, f) => r >= 0 && r < 8 && f >= 0 && f < 8;
-  const mFrom = m => m & 63, mTo = m => (m >> 6) & 63, mPromo = m => (m >> 12) & 7, mFlag = m => (m >> 15) & 7;
+  const rk = s => (s / 5) | 0, fl = s => s % 5;
+  const on = (r, f) => r >= 0 && r < 5 && f >= 0 && f < 5;
 
   // ---------- precomputed tables ----------
-  const KNIGHT = [], KING = [], RAYS = []; // RAYS[sq][dir]; dirs 0-3 orthogonal, 4-7 diagonal
+  const KNIGHT = [], KING = [], RAYS = []; // RAYS[sq][dir] -> squares; dirs 0-3 orthogonal, 4-7 diagonal
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-  for (let s = 0; s < 64; s++) {
+  for (let s = 0; s < 25; s++) {
     const r = rk(s), f = fl(s);
     KNIGHT[s] = [[2, 1], [2, -1], [-2, 1], [-2, -1], [1, 2], [1, -2], [-1, 2], [-1, -2]]
-      .filter(([a, b]) => on(r + a, f + b)).map(([a, b]) => (r + a) * 8 + f + b);
-    KING[s] = DIRS.filter(([a, b]) => on(r + a, f + b)).map(([a, b]) => (r + a) * 8 + f + b);
+      .filter(([a, b]) => on(r + a, f + b)).map(([a, b]) => (r + a) * 5 + f + b);
+    KING[s] = DIRS.filter(([a, b]) => on(r + a, f + b)).map(([a, b]) => (r + a) * 5 + f + b);
     RAYS[s] = DIRS.map(([a, b]) => {
       const out = []; let rr = r + a, ff = f + b;
-      while (on(rr, ff)) { out.push(rr * 8 + ff); rr += a; ff += b; }
+      while (on(rr, ff)) { out.push(rr * 5 + ff); rr += a; ff += b; }
       return out;
     });
   }
@@ -457,122 +417,52 @@
   let seed = 0x9e3779b9;
   const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed | 0; };
   const ZLO = [], ZHI = [];
-  for (let i = 0; i < 13 * 64; i++) { ZLO.push(rnd()); ZHI.push(rnd()); }
+  for (let i = 0; i < 13 * 25; i++) { ZLO.push(rnd()); ZHI.push(rnd()); }
   const ZSIDE_LO = rnd(), ZSIDE_HI = rnd();
-  const ZCR_LO = [], ZCR_HI = [], ZEP_LO = [], ZEP_HI = [];
-  for (let i = 0; i < 16; i++) { ZCR_LO.push(rnd()); ZCR_HI.push(rnd()); }
-  for (let i = 0; i < 8; i++) { ZEP_LO.push(rnd()); ZEP_HI.push(rnd()); }
-  const zi = (p, s) => (p + 6) * 64 + s;
+  const ZH_LO = [], ZH_HI = []; // hazards are part of the key, so the TT never mixes layouts
+  for (let i = 0; i < 75; i++) { ZH_LO.push(rnd()); ZH_HI.push(rnd()); }
+  const zi = (p, s) => (p + 6) * 25 + s;
 
-  const BACK = [R, N, B, Q, K, B, N, R];
-  const START = new Int8Array(64);
-  for (let f = 0; f < 8; f++) { START[f] = BACK[f]; START[8 + f] = P; START[48 + f] = -P; START[56 + f] = -BACK[f]; }
-
-  // castling-rights mask: moving from/to these squares clears rights (1 K, 2 Q, 4 k, 8 q)
-  const CR_MASK = new Int8Array(64).fill(15);
-  CR_MASK[4] = 15 & ~3; CR_MASK[0] = 15 & ~2; CR_MASK[7] = 15 & ~1;
-  CR_MASK[60] = 15 & ~12; CR_MASK[56] = 15 & ~8; CR_MASK[63] = 15 & ~4;
-
-  // ---------- holes: hazard layouts ----------
-  // 18 seeded layouts. Hazards sit on ranks 3-4 and are mirrored onto ranks 6-5,
-  // so both armies face the same course.
-  const HOLE_NAMES = ['Opening Drive', 'Twin Ponds', 'The Beach', 'Island Green', 'Dogleg', 'Pot Bunkers',
-    'The Moat', 'Lone Pine', 'Turn', 'Back Nine', 'Carry the Creek', 'Desert Links', 'Lake Effect',
-    'The Narrows', 'Waste Area', 'Stepping Stones', 'Road Hole', 'Clubhouse'];
-  function holeLayout(n) {
-    const H = new Uint8Array(64);
-    if (!(n >= 1 && n <= 18)) return H;
-    let st = (n * 2654435761) >>> 0 || 1;
-    const rand = () => { st ^= st << 13; st >>>= 0; st ^= st >>> 17; st ^= st << 5; st >>>= 0; return st / 4294967296; };
-    const water = 1 + ((n * 7) % 3);          // 1..3 water squares per half
-    const sand = 1 + ((n * 5 + 1) % 3);       // 1..3 sand squares per half
-    const free = []; for (let s = 16; s < 32; s++) free.push(s);
-    const put = (kind, count) => {
-      for (let i = 0; i < count; i++) {
-        let tries = 0, s;
-        do { s = free[(rand() * free.length) | 0]; tries++; }
-        // keep water off the d/e two-step squares in at most one spot so 1.d4/1.e4 isn't always dead
-        while ((H[s] || (kind === WATER && (s === 27 || s === 28) && (H[27] === WATER || H[28] === WATER))) && tries < 50);
-        H[s] = kind; H[(7 - rk(s)) * 8 + fl(s)] = kind;
-      }
-    };
-    put(WATER, water); put(SAND, sand);
-    return H;
-  }
+  const START = [R, N, B, Q, K, P, P, P, P, P, 0, 0, 0, 0, 0, -P, -P, -P, -P, -P, -R, -N, -B, -Q, -K];
 
   class Position {
-    constructor(hole) {
-      this.hole = hole | 0;
-      this.H = holeLayout(this.hole);
+    constructor(H) {
+      this.H = new Uint8Array(25);
+      if (H) for (let i = 0; i < 25; i++) this.H[i] = H[i] | 0;
       this.b = new Int8Array(START);
       this.side = 1;
-      this.cr = 15; this.ep = -1;
-      this.kp = [4, 60]; // [white king, black king]
+      this.hlo = 0; this.hhi = 0;
+      for (let s = 0; s < 25; s++) if (this.H[s]) { this.hlo ^= ZH_LO[this.H[s] * 25 + s]; this.hhi ^= ZH_HI[this.H[s] * 25 + s]; }
+      for (let s = 0; s < 25; s++) if (this.b[s]) { this.hlo ^= ZLO[zi(this.b[s], s)]; this.hhi ^= ZHI[zi(this.b[s], s)]; }
       this.half = 0;
-      this.rehash();
-      this.hist = [];
+      this.hist = [];   // stack of {m, cap, half, hlo, hhi}
+      this.keys = [this.hlo + ':' + this.hhi];
       this.loHist = [this.hlo]; this.hiHist = [this.hhi];
     }
 
-    rehash() {
-      let lo = 0, hi = 0;
-      for (let s = 0; s < 64; s++) if (this.b[s]) { lo ^= ZLO[zi(this.b[s], s)]; hi ^= ZHI[zi(this.b[s], s)]; }
-      if (this.side < 0) { lo ^= ZSIDE_LO; hi ^= ZSIDE_HI; }
-      lo ^= ZCR_LO[this.cr]; hi ^= ZCR_HI[this.cr];
-      if (this.ep >= 0) { lo ^= ZEP_LO[fl(this.ep)]; hi ^= ZEP_HI[fl(this.ep)]; }
-      this.hlo = lo; this.hhi = hi;
-    }
-
-    // test helper: load a FEN (hazards from the hole still apply)
-    static fromFEN(fen, hole) {
-      const p = new Position(hole);
-      const [board, side, cas, ep, half] = fen.trim().split(/\s+/);
-      p.b.fill(0);
-      let r = 7, f = 0;
-      for (const ch of board) {
-        if (ch === '/') { r--; f = 0; continue; }
-        if (ch >= '1' && ch <= '8') { f += +ch; continue; }
-        const t = 'pnbrqk'.indexOf(ch.toLowerCase()) + 1;
-        const v = ch === ch.toUpperCase() ? t : -t;
-        p.b[r * 8 + f] = v;
-        if (v === K) p.kp[0] = r * 8 + f; if (v === -K) p.kp[1] = r * 8 + f;
-        f++;
-      }
-      p.side = side === 'b' ? -1 : 1;
-      p.cr = (cas.includes('K') ? 1 : 0) | (cas.includes('Q') ? 2 : 0) | (cas.includes('k') ? 4 : 0) | (cas.includes('q') ? 8 : 0);
-      p.ep = ep && ep !== '-' ? (FILES.indexOf(ep[0]) + (+ep[1] - 1) * 8) : -1;
-      p.half = half ? +half : 0;
-      p.rehash();
-      p.loHist = [p.hlo]; p.hiHist = [p.hhi];
-      return p;
-    }
-
-    kingSq(side) { return this.kp[side > 0 ? 0 : 1]; }
+    kingSq(side) { const k = K * side; for (let s = 0; s < 25; s++) if (this.b[s] === k) return s; return -1; }
 
     attacked(s, by) {
-      const b = this.b, H = this.H, r = rk(s), f = fl(s);
-      const pr = r - by; // a white pawn attacks upward, so it sits one rank below
-      if (pr >= 0 && pr < 8) {
-        if (f > 0 && b[pr * 8 + f - 1] === P * by) return true;
-        if (f < 7 && b[pr * 8 + f + 1] === P * by) return true;
+      const b = this.b, r = rk(s), f = fl(s);
+      // pawns: a white pawn attacks upward, so it sits one rank below
+      const pr = r - by;
+      if (pr >= 0 && pr < 5) {
+        if (f > 0 && b[pr * 5 + f - 1] === P * by) return true;
+        if (f < 4 && b[pr * 5 + f + 1] === P * by) return true;
       }
-      const kn = KNIGHT[s];
-      for (let i = 0; i < kn.length; i++) if (b[kn[i]] === N * by) return true;
-      const kg = KING[s];
-      for (let i = 0; i < kg.length; i++) if (b[kg[i]] === K * by) return true;
-      const rays = RAYS[s];
+      for (const t of KNIGHT[s]) if (b[t] === N * by) return true;
+      for (const t of KING[s]) if (b[t] === K * by) return true;
+      const rays = RAYS[s], H = this.H;
       for (let d = 0; d < 8; d++) {
         const ray = rays[d];
         for (let i = 0; i < ray.length; i++) {
           const t = ray[i], p = b[t];
-          if (p) {
-            if (p * by > 0) {
-              const ty = p * by;
-              if ((ty === Q || (d < 4 ? ty === R : ty === B)) && (i === 0 || H[t] !== SAND)) return true;
-            }
-            break;
+          if (!p) { if (H[t] === SAND) break; continue; } // nothing travels through a bunker
+          if (p * by > 0) {
+            const ty = p * by;
+            if ((ty === Q || (d < 4 ? ty === R : ty === B)) && (i === 0 || H[t] !== SAND)) return true;
           }
-          if (H[t] === SAND) break; // nothing travels through a bunker
+          break;
         }
       }
       return false;
@@ -580,46 +470,40 @@
 
     inCheck(side = this.side) { return this.attacked(this.kingSq(side), -side); }
 
-    // pseudo-legal moves (own king may be left in check; filtered by legal())
+    // pseudo-legal moves
     gen(capsOnly) {
-      const b = this.b, H = this.H, us = this.side, out = [];
-      for (let s = 0; s < 64; s++) {
+      const b = this.b, us = this.side, out = [], H = this.H;
+      for (let s = 0; s < 25; s++) {
         const p = b[s] * us;
         if (p <= 0) continue;
         if (p === P) {
           const r = rk(s), f = fl(s), nr = r + us;
-          const last = nr === 0 || nr === 7;
-          const push = (to, flag) => {
-            if (last) out.push(s | to << 6 | Q << 12, s | to << 6 | N << 12, s | to << 6 | R << 12, s | to << 6 | B << 12);
-            else out.push(s | to << 6 | (flag || 0) << 15);
+          if (nr < 0 || nr > 4) continue;
+          const last = nr === 0 || nr === 4;
+          const push = (to) => {
+            if (last) { out.push(s | to << 5 | Q << 10, s | to << 5 | N << 10, s | to << 5 | R << 10, s | to << 5 | B << 10); }
+            else out.push(s | to << 5);
           };
-          const fwd = nr * 8 + f;
+          const fwd = nr * 5 + f;
           if (!b[fwd] && H[fwd] !== WATER && (!capsOnly || last)) push(fwd);
-          if (!capsOnly && r === (us > 0 ? 1 : 6) && !b[fwd] && H[fwd] !== SAND) {
-            const two = fwd + 8 * us;
-            if (!b[two] && H[two] !== WATER) push(two, F_DOUBLE);
-          }
-          if (f > 0) { const t = fwd - 1; if (b[t] * us < 0) push(t); else if (t === this.ep) push(t, F_EP); }
-          if (f < 7) { const t = fwd + 1; if (b[t] * us < 0) push(t); else if (t === this.ep) push(t, F_EP); }
+          if (f > 0 && b[fwd - 1] * us < 0) push(fwd - 1);
+          if (f < 4 && b[fwd + 1] * us < 0) push(fwd + 1);
         } else if (p === N || p === K) {
-          const list = p === N ? KNIGHT[s] : KING[s];
-          for (let i = 0; i < list.length; i++) {
-            const t = list[i], q = b[t] * us;
+          for (const t of (p === N ? KNIGHT[s] : KING[s])) {
+            const q = b[t] * us;
             if (q > 0 || H[t] === WATER) continue;
             if (capsOnly && !q) continue;
-            out.push(s | t << 6);
+            out.push(s | t << 5);
           }
-          if (p === K && !capsOnly) this.genCastles(s, out);
         } else {
-          const d0 = p === B ? 4 : 0, d1 = p === R ? 4 : 8;
-          const stuck = H[s] === SAND;
+          const d0 = p === B ? 4 : 0, d1 = p === R ? 4 : 8, stuck = H[s] === SAND;
           for (let d = d0; d < d1; d++) {
             const ray = RAYS[s][d];
             for (let i = 0; i < ray.length; i++) {
               const t = ray[i], q = b[t] * us;
               if (q > 0) break;
-              if (q < 0) { out.push(s | t << 6); break; }
-              if (H[t] !== WATER && !capsOnly) out.push(s | t << 6);
+              if (q < 0) { out.push(s | t << 5); break; }
+              if (H[t] !== WATER && !capsOnly) out.push(s | t << 5);
               if (stuck || H[t] === SAND) break;
             }
           }
@@ -628,74 +512,30 @@
       return out;
     }
 
-    genCastles(s, out) {
-      const b = this.b, us = this.side, them = -us;
-      const base = us > 0 ? 0 : 56;
-      if (s !== base + 4) return;
-      const kBit = us > 0 ? 1 : 4, qBit = us > 0 ? 2 : 8;
-      if ((this.cr & (kBit | qBit)) === 0) return;
-      if (this.attacked(s, them)) return;
-      if ((this.cr & kBit) && b[base + 7] === R * us && !b[base + 5] && !b[base + 6]
-        && !this.attacked(base + 5, them) && !this.attacked(base + 6, them)) out.push(s | (base + 6) << 6 | F_OO << 15);
-      if ((this.cr & qBit) && b[base] === R * us && !b[base + 1] && !b[base + 2] && !b[base + 3]
-        && !this.attacked(base + 3, them) && !this.attacked(base + 2, them)) out.push(s | (base + 2) << 6 | F_OOO << 15);
-    }
-
     make(m) {
-      const b = this.b, from = mFrom(m), to = mTo(m), promo = mPromo(m), flag = mFlag(m), us = this.side;
-      const p = b[from];
-      const capSq = flag === F_EP ? to - 8 * us : to;
-      const cap = b[capSq];
-      this.hist.push({ m, cap, half: this.half, hlo: this.hlo, hhi: this.hhi, cr: this.cr, ep: this.ep });
+      const b = this.b, from = m & 31, to = (m >> 5) & 31, promo = (m >> 10) & 7;
+      const p = b[from], cap = b[to];
+      this.hist.push({ m, cap, half: this.half, hlo: this.hlo, hhi: this.hhi });
       let lo = this.hlo, hi = this.hhi;
-      const x = (pc, sq) => { lo ^= ZLO[zi(pc, sq)]; hi ^= ZHI[zi(pc, sq)]; };
-      x(p, from);
-      if (cap) { x(cap, capSq); b[capSq] = 0; }
-      const np = promo ? promo * us : p;
-      x(np, to);
-      b[to] = np; b[from] = 0;
-      if (flag === F_OO || flag === F_OOO) {
-        const base = us > 0 ? 0 : 56;
-        const rf = flag === F_OO ? base + 7 : base, rt = flag === F_OO ? base + 5 : base + 3;
-        x(b[rf], rf); x(b[rf], rt); b[rt] = b[rf]; b[rf] = 0;
-      }
-      if (p === K * us) this.kp[us > 0 ? 0 : 1] = to;
-      // castling rights + en passant
-      lo ^= ZCR_LO[this.cr]; hi ^= ZCR_HI[this.cr];
-      this.cr &= CR_MASK[from] & CR_MASK[to];
-      lo ^= ZCR_LO[this.cr]; hi ^= ZCR_HI[this.cr];
-      if (this.ep >= 0) { lo ^= ZEP_LO[fl(this.ep)]; hi ^= ZEP_HI[fl(this.ep)]; }
-      this.ep = -1;
-      if (flag === F_DOUBLE) {
-        const mid = from + 8 * us;
-        // only matters if an enemy pawn can actually take, and the square isn't water
-        const f = fl(to);
-        if (this.H[mid] !== WATER && ((f > 0 && b[to - 1] === -P * us) || (f < 7 && b[to + 1] === -P * us))) {
-          this.ep = mid; lo ^= ZEP_LO[fl(mid)]; hi ^= ZEP_HI[fl(mid)];
-        }
-      }
+      lo ^= ZLO[zi(p, from)]; hi ^= ZHI[zi(p, from)];
+      if (cap) { lo ^= ZLO[zi(cap, to)]; hi ^= ZHI[zi(cap, to)]; }
+      const np = promo ? promo * this.side : p;
+      lo ^= ZLO[zi(np, to)]; hi ^= ZHI[zi(np, to)];
       lo ^= ZSIDE_LO; hi ^= ZSIDE_HI;
+      b[to] = np; b[from] = 0;
       this.half = (cap || p === P || p === -P) ? 0 : this.half + 1;
-      this.side = -us;
+      this.side = -this.side;
       this.hlo = lo; this.hhi = hi;
       this.loHist.push(lo); this.hiHist.push(hi);
     }
 
     unmake() {
       const u = this.hist.pop();
-      const m = u.m, from = mFrom(m), to = mTo(m), promo = mPromo(m), flag = mFlag(m);
+      const m = u.m, from = m & 31, to = (m >> 5) & 31, promo = (m >> 10) & 7;
       this.side = -this.side;
-      const us = this.side, b = this.b;
-      const p = promo ? P * us : b[to];
-      b[from] = p; b[to] = 0;
-      if (flag === F_EP) b[to - 8 * us] = u.cap; else b[to] = u.cap;
-      if (flag === F_OO || flag === F_OOO) {
-        const base = us > 0 ? 0 : 56;
-        const rf = flag === F_OO ? base + 7 : base, rt = flag === F_OO ? base + 5 : base + 3;
-        b[rf] = b[rt]; b[rt] = 0;
-      }
-      if (p === K * us) this.kp[us > 0 ? 0 : 1] = from;
-      this.half = u.half; this.hlo = u.hlo; this.hhi = u.hhi; this.cr = u.cr; this.ep = u.ep;
+      this.b[from] = promo ? P * this.side : this.b[to];
+      this.b[to] = u.cap;
+      this.half = u.half; this.hlo = u.hlo; this.hhi = u.hhi;
       this.loHist.pop(); this.hiHist.pop();
     }
 
@@ -709,17 +549,6 @@
       return out;
     }
 
-    perft(d) {
-      if (d === 0) return 1;
-      let n = 0; const us = this.side;
-      for (const m of this.gen(false)) {
-        this.make(m);
-        if (!this.attacked(this.kingSq(us), -us)) n += d === 1 ? 1 : this.perft(d - 1);
-        this.unmake();
-      }
-      return n;
-    }
-
     repCount() {
       const n = this.loHist.length, lo = this.hlo, hi = this.hhi;
       let c = 0;
@@ -729,13 +558,13 @@
     }
 
     insufficient() {
-      let minors = 0;
-      for (let s = 0; s < 64; s++) {
+      const minors = [];
+      for (let s = 0; s < 25; s++) {
         const t = Math.abs(this.b[s]);
         if (t === P || t === R || t === Q) return false;
-        if (t === N || t === B) minors++;
+        if (t === N || t === B) minors.push(t);
       }
-      return minors <= 1;
+      return minors.length <= 1;
     }
 
     // {over, result: '1-0'|'0-1'|'1/2-1/2', reason}
@@ -752,22 +581,20 @@
     }
 
     san(m, legalList) {
-      const from = mFrom(m), to = mTo(m), promo = mPromo(m), flag = mFlag(m);
+      const from = m & 31, to = (m >> 5) & 31, promo = (m >> 10) & 7;
       const p = Math.abs(this.b[from]);
-      const cap = this.b[to] !== 0 || flag === F_EP;
+      const cap = this.b[to] !== 0;
       let s = '';
-      if (flag === F_OO) s = 'O-O';
-      else if (flag === F_OOO) s = 'O-O-O';
-      else if (p === P) {
+      if (p === P) {
         if (cap) s += FILES[fl(from)] + 'x';
         s += sqName(to);
         if (promo) s += '=' + LETTER[promo];
       } else {
         s += LETTER[p];
-        const others = (legalList || this.legal()).filter(o => o !== m && mTo(o) === to && Math.abs(this.b[mFrom(o)]) === p && mFrom(o) !== from);
+        const others = (legalList || this.legal()).filter(o => o !== m && ((o >> 5) & 31) === to && Math.abs(this.b[o & 31]) === p && (o & 31) !== from);
         if (others.length) {
-          const sameFile = others.some(o => fl(mFrom(o)) === fl(from));
-          const sameRank = others.some(o => rk(mFrom(o)) === rk(from));
+          const sameFile = others.some(o => fl(o & 31) === fl(from));
+          const sameRank = others.some(o => rk(o & 31) === rk(from));
           if (!sameFile) s += FILES[fl(from)];
           else if (!sameRank) s += (rk(from) + 1);
           else s += sqName(from);
@@ -786,101 +613,83 @@
   const sqName = s => FILES[fl(s)] + (rk(s) + 1);
 
   // ======================= ENGINE =======================
-  // Classic piece-square tables, written as you'd see the board from White's side (rank 8 on top).
-  const T = rows => { const out = new Int16Array(64); for (let s = 0; s < 64; s++) out[s] = rows[(7 - rk(s)) * 8 + fl(s)]; return out; };
+  // piece-square tables from White's view, index = sq (rank 0 = White's back rank)
   const PST = [];
-  PST[P] = T([
-    0, 0, 0, 0, 0, 0, 0, 0,
-    50, 50, 50, 50, 50, 50, 50, 50,
-    10, 10, 20, 30, 30, 20, 10, 10,
-    5, 5, 10, 25, 25, 10, 5, 5,
-    0, 0, 0, 20, 20, 0, 0, 0,
-    5, -5, -10, 0, 0, -10, -5, 5,
-    5, 10, 10, -20, -20, 10, 10, 5,
-    0, 0, 0, 0, 0, 0, 0, 0]);
-  PST[N] = T([
-    -50, -40, -30, -30, -30, -30, -40, -50,
-    -40, -20, 0, 0, 0, 0, -20, -40,
-    -30, 0, 10, 15, 15, 10, 0, -30,
-    -30, 5, 15, 20, 20, 15, 5, -30,
-    -30, 0, 15, 20, 20, 15, 0, -30,
-    -30, 5, 10, 15, 15, 10, 5, -30,
-    -40, -20, 0, 5, 5, 0, -20, -40,
-    -50, -40, -30, -30, -30, -30, -40, -50]);
-  PST[B] = T([
-    -20, -10, -10, -10, -10, -10, -10, -20,
-    -10, 0, 0, 0, 0, 0, 0, -10,
-    -10, 0, 5, 10, 10, 5, 0, -10,
-    -10, 5, 5, 10, 10, 5, 5, -10,
-    -10, 0, 10, 10, 10, 10, 0, -10,
-    -10, 10, 10, 10, 10, 10, 10, -10,
-    -10, 5, 0, 0, 0, 0, 5, -10,
-    -20, -10, -10, -10, -10, -10, -10, -20]);
-  PST[R] = T([
-    0, 0, 0, 0, 0, 0, 0, 0,
-    5, 10, 10, 10, 10, 10, 10, 5,
-    -5, 0, 0, 0, 0, 0, 0, -5,
-    -5, 0, 0, 0, 0, 0, 0, -5,
-    -5, 0, 0, 0, 0, 0, 0, -5,
-    -5, 0, 0, 0, 0, 0, 0, -5,
-    -5, 0, 0, 0, 0, 0, 0, -5,
-    0, 0, 0, 5, 5, 0, 0, 0]);
-  PST[Q] = T([
-    -20, -10, -10, -5, -5, -10, -10, -20,
-    -10, 0, 0, 0, 0, 0, 0, -10,
-    -10, 0, 5, 5, 5, 5, 0, -10,
-    -5, 0, 5, 5, 5, 5, 0, -5,
-    0, 0, 5, 5, 5, 5, 0, -5,
-    -10, 5, 5, 5, 5, 5, 0, -10,
-    -10, 0, 5, 0, 0, 0, 0, -10,
-    -20, -10, -10, -5, -5, -10, -10, -20]);
-  PST[K] = T([
-    -30, -40, -40, -50, -50, -40, -40, -30,
-    -30, -40, -40, -50, -50, -40, -40, -30,
-    -30, -40, -40, -50, -50, -40, -40, -30,
-    -30, -40, -40, -50, -50, -40, -40, -30,
-    -20, -30, -30, -40, -40, -30, -30, -20,
-    -10, -20, -20, -20, -20, -20, -20, -10,
-    20, 20, 0, 0, 0, 0, 20, 20,
-    20, 30, 10, 0, 0, 10, 30, 20]);
-  const PST_KEND = T([
-    -50, -40, -30, -20, -20, -30, -40, -50,
-    -30, -20, -10, 0, 0, -10, -20, -30,
-    -30, -10, 20, 30, 30, 20, -10, -30,
-    -30, -10, 30, 40, 40, 30, -10, -30,
-    -30, -10, 30, 40, 40, 30, -10, -30,
-    -30, -10, 20, 30, 30, 20, -10, -30,
-    -30, -30, 0, 0, 0, 0, -30, -30,
-    -50, -30, -30, -30, -30, -30, -30, -50]);
-  const mirror = s => (7 - rk(s)) * 8 + fl(s);
-  const SAND_PEN = [0, 0, 0, 22, 28, 40, 0]; // a slider stuck in a bunker is a bad piece
+  PST[P] = [
+    0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0,
+    8, 14, 22, 14, 8,
+    40, 50, 60, 50, 40,
+    0, 0, 0, 0, 0];
+  PST[N] = [
+    -30, -15, -10, -15, -30,
+    -15, 5, 10, 5, -15,
+    -10, 12, 20, 12, -10,
+    -15, 8, 12, 8, -15,
+    -30, -15, -10, -15, -30];
+  PST[B] = [
+    -10, -5, -5, -5, -10,
+    -5, 8, 6, 8, -5,
+    -5, 6, 12, 6, -5,
+    -5, 6, 6, 6, -5,
+    -10, -5, -5, -5, -10];
+  PST[R] = [
+    0, 2, 5, 2, 0,
+    -2, 0, 2, 0, -2,
+    -2, 0, 2, 0, -2,
+    5, 8, 8, 8, 5,
+    0, 0, 2, 0, 0];
+  PST[Q] = [
+    -10, -5, 0, -5, -10,
+    -5, 2, 5, 2, -5,
+    0, 5, 8, 5, 0,
+    -5, 4, 5, 4, -5,
+    -10, -5, 0, -5, -10];
+  PST[K] = [
+    5, 10, 0, 10, 5,
+    -5, -5, -10, -5, -5,
+    -20, -25, -30, -25, -20,
+    -30, -35, -40, -35, -30,
+    -40, -40, -40, -40, -40];
+  const PST_KEND = [
+    -20, -10, -5, -10, -20,
+    -10, 5, 10, 5, -10,
+    -5, 10, 20, 10, -5,
+    -10, 5, 10, 5, -10,
+    -20, -10, -5, -10, -20];
+  const mirror = s => (4 - rk(s)) * 5 + fl(s);
 
+  const SAND_PEN = [0, 0, 0, 30, 45, 70, 0]; // a slider stuck in a bunker is a bad piece
   function evaluate(pos) {
-    const b = pos.b, H = pos.H;
+    const b = pos.b;
     let score = 0, nonPawn = 0, wb = 0, bb = 0;
-    for (let s = 0; s < 64; s++) {
+    let wk = -1, bk = -1;
+    for (let s = 0; s < 25; s++) {
       const p = b[s];
       if (!p) continue;
       const t = p > 0 ? p : -p;
-      if (t === K) continue;
+      if (t === K) { if (p > 0) wk = s; else bk = s; continue; }
       if (t !== P) nonPawn += VALUE[t];
       if (t === B) { if (p > 0) wb++; else bb++; }
       let v = VALUE[t] + PST[t][p > 0 ? s : mirror(s)];
-      if (H[s] === SAND) v -= SAND_PEN[t];
-      else if (t === P) {
-        // a pawn with water straight ahead can never walk forward again
-        const ahead = s + (p > 0 ? 8 : -8);
-        if (ahead >= 0 && ahead < 64 && H[ahead] === WATER) v -= 12;
-      }
+      if (pos.H[s] === SAND) v -= SAND_PEN[t];
+      else if (t === P) { const a = s + (p > 0 ? 5 : -5); if (a >= 0 && a < 25 && pos.H[a] === WATER) v -= 15; }
       score += p > 0 ? v : -v;
+      // doubled / supported pawns
+      if (t === P) {
+        const dir = p > 0 ? 1 : -1, f = fl(s), r = rk(s);
+        const behind = r - dir;
+        if (behind >= 0 && behind < 5) {
+          if ((f > 0 && b[behind * 5 + f - 1] === p) || (f < 4 && b[behind * 5 + f + 1] === p)) score += 8 * dir;
+        }
+      }
     }
-    if (wb >= 2) score += 30;
-    if (bb >= 2) score -= 30;
-    const endgame = nonPawn <= 2000;
-    const wk = pos.kp[0], bk = pos.kp[1];
-    score += endgame ? PST_KEND[wk] : PST[K][wk];
-    score -= endgame ? PST_KEND[mirror(bk)] : PST[K][mirror(bk)];
-    return (score * pos.side) + 10; // small tempo bonus
+    if (wb >= 2) score += 25;
+    if (bb >= 2) score -= 25;
+    const endgame = nonPawn <= 1300;
+    if (wk >= 0) score += endgame ? PST_KEND[wk] : PST[K][wk];
+    if (bk >= 0) score -= endgame ? PST_KEND[bk] : PST[K][mirror(bk)];
+    return (score * pos.side) + 8; // small tempo bonus
   }
 
   const MATE = 30000, INF = 32000;
@@ -890,7 +699,6 @@
     ttKey = new Int32Array(TT_SIZE); ttMove = new Int32Array(TT_SIZE);
     ttScore = new Int16Array(TT_SIZE); ttDepth = new Int8Array(TT_SIZE); ttFlag = new Int8Array(TT_SIZE);
   }
-  const capOf = (b, m) => mFlag(m) === F_EP ? P : Math.abs(b[mTo(m)]);
 
   class Searcher {
     constructor(pos) {
@@ -898,7 +706,7 @@
       this.pos = pos;
       this.nodes = 0; this.stop = false; this.deadline = Infinity;
       this.killers = []; for (let i = 0; i < 128; i++) this.killers.push([0, 0]);
-      this.history = new Int32Array(4096);
+      this.history = new Int32Array(1024);
     }
 
     timeUp() {
@@ -910,12 +718,13 @@
       const b = this.pos.b, k = this.killers[ply] || [0, 0];
       const sc = moves.map(m => {
         if (m === ttm) return 1e7;
-        const promo = mPromo(m), cap = capOf(b, m);
-        if (cap) return 1e6 + VALUE[cap] * 10 - VALUE[Math.abs(b[mFrom(m)])] / 10 + (promo ? VALUE[promo] : 0);
+        const from = m & 31, to = (m >> 5) & 31, promo = (m >> 10) & 7;
+        const cap = b[to];
+        if (cap) return 1e6 + VALUE[Math.abs(cap)] * 10 - VALUE[Math.abs(b[from])] / 10 + (promo ? VALUE[promo] : 0);
         if (promo) return 9e5 + VALUE[promo];
         if (m === k[0]) return 8e5;
         if (m === k[1]) return 7e5;
-        return this.history[m & 4095];
+        return this.history[m & 1023];
       });
       const idx = moves.map((_, i) => i).sort((a, c) => sc[c] - sc[a]);
       return idx.map(i => moves[i]);
@@ -932,7 +741,6 @@
         if (best >= beta) return best;
         if (best > alpha) alpha = best;
       } else best = -MATE + ply;
-      if (ply > 60) return best;
       const moves = this.order(pos.gen(!inChk), 0, ply);
       const us = pos.side;
       let any = false;
@@ -953,12 +761,13 @@
       const pos = this.pos;
       if (ply > 0) {
         if (pos.half >= 100) return 0;
+        // repetition (any earlier occurrence inside the reversible window)
         const n = pos.loHist.length;
         for (let i = n - 3, k = 2; i >= 0 && k <= pos.half; i -= 2, k += 2)
           if (pos.loHist[i] === pos.hlo && pos.hiHist[i] === pos.hhi) return 0;
       }
       const inChk = pos.inCheck();
-      if (inChk && ply < 40) depth++;
+      if (inChk) depth++;
       if (depth <= 0) return this.qsearch(alpha, beta, ply);
       this.nodes++;
       if (this.timeUp()) return 0;
@@ -976,27 +785,10 @@
       }
 
       const us = pos.side, alpha0 = alpha;
-      // null move: if passing still beats beta, this line is already good enough
-      if (!inChk && ply > 0 && depth >= 3 && beta < MATE - 200 && evaluate(pos) >= beta) {
-        let big = 0; for (let s = 0; s < 64; s++) { const t = pos.b[s] * us; if (t > 1 && t < 6) { big = 1; break; } }
-        if (big) {
-          const sv = { ep: pos.ep, hlo: pos.hlo, hhi: pos.hhi };
-          let lo = pos.hlo ^ ZSIDE_LO, hi = pos.hhi ^ ZSIDE_HI;
-          if (pos.ep >= 0) { lo ^= ZEP_LO[fl(pos.ep)]; hi ^= ZEP_HI[fl(pos.ep)]; }
-          pos.ep = -1; pos.side = -us; pos.hlo = lo; pos.hhi = hi; pos.loHist.push(lo); pos.hiHist.push(hi);
-          const savedHalf = pos.half; pos.half = 0;
-          const s = -this.negamax(depth - 3, -beta, -beta + 1, ply + 1);
-          pos.half = savedHalf; pos.loHist.pop(); pos.hiHist.pop();
-          pos.side = us; pos.ep = sv.ep; pos.hlo = sv.hlo; pos.hhi = sv.hhi;
-          if (this.stop) return 0;
-          if (s >= beta) return beta;
-        }
-      }
-
       const moves = this.order(pos.gen(false), ttm, ply);
       let best = -INF, bestM = 0, legalCount = 0;
       for (const m of moves) {
-        const isCap = capOf(pos.b, m) || mPromo(m);
+        const isCap = pos.b[(m >> 5) & 31] !== 0 || ((m >> 10) & 7);
         pos.make(m);
         if (pos.attacked(pos.kingSq(us), -us)) { pos.unmake(); continue; }
         legalCount++;
@@ -1004,7 +796,7 @@
         if (legalCount === 1) s = -this.negamax(depth - 1, -beta, -alpha, ply + 1);
         else {
           let red = 0;
-          if (depth >= 3 && legalCount > 3 && !isCap && !inChk) red = legalCount > 10 ? 2 : 1;
+          if (depth >= 3 && legalCount > 3 && !isCap && !inChk) red = legalCount > 8 ? 2 : 1;
           s = -this.negamax(depth - 1 - red, -alpha - 1, -alpha, ply + 1);
           if (s > alpha && (red || s < beta)) s = -this.negamax(depth - 1, -beta, -alpha, ply + 1);
         }
@@ -1018,7 +810,7 @@
               if (!isCap && ply < 128) {
                 const k = this.killers[ply];
                 if (k[0] !== m) { k[1] = k[0]; k[0] = m; }
-                this.history[m & 4095] += depth * depth;
+                this.history[m & 1023] += depth * depth;
               }
               break;
             }
@@ -1071,6 +863,7 @@
     // Score every root move at a fixed depth (for the weaker, human-like levels)
     scoreRoot(depth) {
       const pos = this.pos, out = [];
+      this.deadline = Date.now() + 4000;
       for (const m of pos.legal()) {
         pos.make(m);
         const s = depth <= 1 ? -this.qsearch(-INF, INF, 1) : -this.negamax(depth - 1, -INF, INF, 1);
@@ -1083,10 +876,10 @@
 
   // ---------- difficulty levels ----------
   const LEVELS = {
-    400: { label: '400', depth: 1, noise: 220, blunder: 0.25, quiet: true },
-    1000: { label: '1000', depth: 2, noise: 60, blunder: 0.05 },
-    2000: { label: '2000', depth: 4, noise: 15, blunder: 0 },
-    max: { label: 'Max', time: 2500, maxDepth: 60 },
+    400: { label: '400', desc: 'Beginner. Hangs pieces, misses threats.', depth: 1, noise: 220, blunder: 0.3, quiet: true },
+    1000: { label: '1000', desc: 'Casual club player. Sees simple tactics.', depth: 2, noise: 70, blunder: 0.07 },
+    2000: { label: '2000', desc: 'Strong player. Calculates a few moves deep.', depth: 4, noise: 18, blunder: 0 },
+    max: { label: 'Max', desc: 'Full-strength engine. Good luck.', time: 2500, maxDepth: 60 },
   };
 
   const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
@@ -1097,13 +890,15 @@
     if (L.time || overrideTime) return s.think(overrideTime || L.time, L.maxDepth || 60);
     const legal = pos.legal();
     if (!legal.length) return { move: 0 };
+    // random "blunder" move, scaled by level
     if (Math.random() < L.blunder) {
       const m = legal[(Math.random() * legal.length) | 0];
       return { move: m, score: 0, depth: 0 };
     }
+    // depth-1 "quiet" mode: material greed only, no look at recaptures
     let scored;
     if (L.quiet) {
-      scored = legal.map(m => { pos.make(m); const sc = -evaluate(pos); const mate = pos.inCheck() && pos.legal().length === 0; pos.unmake(); return { move: m, score: mate ? MATE : sc }; });
+      scored = legal.map(m => { pos.make(m); const sc = -evaluate(pos); const mate = pos.legal().length === 0 && pos.inCheck(); pos.unmake(); return { move: m, score: mate ? MATE : sc }; });
     } else scored = s.scoreRoot(L.depth);
     let best = null, bv = -Infinity;
     for (const x of scored) {
@@ -1113,14 +908,38 @@
     return { move: best.move, score: best.score, depth: L.depth };
   }
 
-  function fromMoves(hole, list) {
-    const p = new Position(hole);
+  // Hazard draft: each side places 1 water (on an empty square) and 2 sand (any square without a king).
+  const DRAFT = [WATER, WATER, SAND, SAND, SAND, SAND]; // by pick number; Black picks first
+  function canPlace(H, kind, s) {
+    if (H[s]) return false;
+    const p = START[s];
+    if (kind === WATER) return p === 0;
+    return p !== K && p !== -K;
+  }
+  // Bot draft: try every legal placement, score it with a shallow search, pick the best for `side`.
+  function draftPick(H, kind, side, levelKey) {
+    const L = LEVELS[levelKey] || LEVELS.max;
+    const noise = L.time ? 0 : L.noise;
+    let best = -1, bv = -Infinity;
+    for (let s = 0; s < 25; s++) {
+      if (!canPlace(H, kind, s)) continue;
+      const h2 = Array.from(H); h2[s] = kind;
+      const pos = new Position(h2);
+      const sr = new Searcher(pos); sr.deadline = Date.now() + 2000;
+      const sc = sr.negamax(2, -INF, INF, 0) * side; // white to move: score from White's side
+      const v = sc + (Math.random() * 2 - 1) * noise;
+      if (v > bv) { bv = v; best = s; }
+    }
+    return best;
+  }
+
+  function fromMoves(H, list) {
+    const p = new Position(H);
     for (const m of list) p.make(m);
     return p;
   }
 
-  const api = { Position, P, N, B, R, Q, K, WATER, SAND, FILES, LETTER, VALUE, sqName, rk, fl, mFrom, mTo, mPromo, mFlag,
-    LEVELS, chooseMove, fromMoves, MATE, evaluate, holeLayout, HOLE_NAMES };
+  const api = { Position, P, N, B, R, Q, K, WATER, SAND, START, FILES, LETTER, VALUE, sqName, rk, fl, LEVELS, chooseMove, fromMoves, MATE, evaluate, DRAFT, canPlace, draftPick };
   root.Fairway = api;
 })(typeof self !== 'undefined' ? self : this);
 </script>
@@ -1130,31 +949,29 @@
   const C = window.Fairway;
   const $ = id => document.getElementById(id);
   const store = {
-    get(k, d) { try { const v = localStorage.getItem('fw8_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    set(k, v) { try { localStorage.setItem('fw8_' + k, JSON.stringify(v)); } catch {} },
+    get(k, d) { try { const v = localStorage.getItem('fw5_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('fw5_' + k, JSON.stringify(v)); } catch {} },
   };
   const LEVELS = ['400', '1000', '2000', 'max'];
   const LEVEL_NAME = { 400: '~400', 1000: '~1000', 2000: '~2000', max: 'Max' };
   const LEVEL_NOTE = {
-    400: 'Hangs pieces and walks into bunkers. A good first round.',
+    400: 'Hangs pieces and drafts its hazards half at random. A good first game.',
     1000: 'Sees one-move tactics, still blunders now and then.',
-    2000: 'Calculates several moves deep and plays the hazards well.',
+    2000: 'Calculates a few moves deep. Rarely gives anything away.',
     max: 'Full-strength search. A draw here is a good result.',
   };
-  const mFrom = C.mFrom, mTo = C.mTo, mPromo = C.mPromo;
-  const holeName = h => `Hole ${h} · ${C.HOLE_NAMES[h - 1]}`;
-  function holeCounts(h) {
-    const H = C.holeLayout(h); let w = 0, s = 0;
-    for (let i = 0; i < 32; i++) { if (H[i] === C.WATER) w++; if (H[i] === C.SAND) s++; }
-    return `${w} water · ${s} sand per side`;
-  }
 
   // ---------- engine worker (same code as the page, run off the main thread) ----------
   const engineSrc = document.getElementById('engine').textContent;
   const workerSrc = engineSrc + `
     self.onmessage = (e) => {
-      const { id, hole, moves, level, time } = e.data;
-      const pos = Fairway.fromMoves(hole, moves);
+      const { id, H, moves, level, time } = e.data;
+      if (e.data.type === 'draft') {
+        const sq = Fairway.draftPick(H, e.data.kind, e.data.side, level);
+        setTimeout(() => self.postMessage({ id, type: 'draft', sq }), 550);
+        return;
+      }
+      const pos = Fairway.fromMoves(H, moves);
       const t0 = Date.now();
       const res = Fairway.chooseMove(pos, level, time);
       const minDelay = level === 'max' || time ? 0 : 350 + Math.random() * 450;
@@ -1165,12 +982,11 @@
   function makeWorker() { const w = new Worker(workerUrl); w.onmessage = onEngine; return w; }
 
   // ---------- state ----------
-  let prefs = Object.assign({ color: 'w', level: '1000', hole: 1 }, store.get('prefs', {}));
-  let S = store.get('game', null); // { hole, moves, sans, level, human, flip, done }
-  let pos = null, legal = [], over = null, selected = -1, tip = null, puffSq = -1;
+  let prefs = store.get('prefs', { color: 'w', level: '1000' });
+  let S = store.get('game', null); // { moves, sans, level, human, flip, done }
+  let pos = null, legal = [], over = null, selected = -1, tip = null;
   let thinking = false, reqId = 0, hintReq = 0;
   let soundOn = store.get('sound', true);
-  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- pieces (same glyph approach as Play Me in Chess) ----------
   const GLYPH = { 2: '♞', 3: '♝', 4: '♜', 5: '♛', 6: '♚' };
@@ -1204,60 +1020,61 @@
   segInit('levelSeg', 'level');
   $('levelNote').textContent = LEVEL_NOTE[prefs.level];
 
-  // ---------- hole picker + scorecard ----------
-  function setHole(h) {
-    prefs.hole = ((h - 1 + 18) % 18) + 1; store.set('prefs', prefs);
-    const H = C.holeLayout(prefs.hole);
-    let html = '';
-    for (let v = 0; v < 64; v++) {
-      const s = (7 - (v >> 3)) * 8 + (v & 7), z = H[s];
-      html += `<i class="${z === C.WATER ? 'w' : z === C.SAND ? 's' : ((v >> 3) + (v & 7)) % 2 ? 'd' : 'l'}"></i>`;
-    }
-    $('holeMini').innerHTML = html;
-    $('holeName').textContent = holeName(prefs.hole);
-    $('holeSub').textContent = holeCounts(prefs.hole);
-    renderCard();
-  }
-  $('holePrev').onclick = () => setHole(prefs.hole - 1);
-  $('holeNext').onclick = () => setHole(prefs.hole + 1);
-
-  function renderCard() {
-    const card = store.get('card', {});
-    const cur = S && !$('end').classList.contains('hidden') ? S.hole : prefs.hole;
-    let html = '';
-    for (let h = 1; h <= 18; h++) {
-      const c = card[h] || {};
-      const won = c.w != null, drew = !won && c.d;
-      html += `<div class="hc${won ? ' won' : drew ? ' drew' : ''}${h === cur ? ' cur' : ''}" data-h="${h}"><b>${h}</b><span>${won ? LEVEL_NAME[LEVELS[c.w]].replace('~', '') : drew ? '½' : '·'}</span></div>`;
-    }
-    for (const id of ['card18', 'card18b']) {
-      $(id).innerHTML = html;
-      for (const el of $(id).querySelectorAll('.hc')) el.onclick = () => { setHole(+el.dataset.h); if (id === 'card18b') openSetup(); };
-    }
-  }
-
   function openSetup() {
     cancelThinking();
     $('resumeRow').classList.toggle('hidden', !(S && !S.done && S.moves.length));
-    show('setup');
-    setHole(prefs.hole);
     renderRecord();
+    show('setup');
   }
 
   // ---------- game flow ----------
   function startGame() {
     cancelThinking();
     const human = prefs.color === 'w' ? 1 : prefs.color === 'b' ? -1 : (Math.random() < .5 ? 1 : -1);
-    S = { hole: prefs.hole, moves: [], sans: [], level: prefs.level, human, flip: false, done: false };
+    S = { H: new Array(25).fill(0), picks: [], moves: [], sans: [], level: prefs.level, human, flip: false, done: false };
     load(); save();
-    show('game'); render(); maybeBot();
+    show('game'); render(); next();
   }
-  function resumeGame() { load(); show('game'); render(); maybeBot(); }
+  function resumeGame() { load(); show('game'); render(); next(); }
+  const next = () => drafting() ? continueDraft() : maybeBot();
+
+  // ---------- hazard draft ----------
+  const drafting = () => S.picks.length < C.DRAFT.length;
+  const drafter = () => (S.picks.length % 2 === 0 ? -1 : 1); // Black places first
+  const draftKind = () => C.DRAFT[S.picks.length];
+  const myDraft = () => drafting() && drafter() === S.human && !thinking;
+  let dropSq = -1;
+  function continueDraft() {
+    if (!drafting()) { render(); maybeBot(); return; }
+    if (drafter() === S.human) { render(); return; }
+    thinking = true;
+    worker.postMessage({ id: ++reqId, type: 'draft', H: S.H, kind: draftKind(), side: -S.human, level: S.level });
+    render();
+  }
+  function place(s) {
+    S.H[s] = draftKind(); S.picks.push(s);
+    pos = C.fromMoves(S.H, []);
+    refresh(); save();
+    dropSq = s; render(); dropSq = -1;
+    sound(false, false, S.H[s]);
+    setTimeout(continueDraft, reduced() ? 0 : 280);
+  }
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function renderDraftBar() {
+    const bar = $('draftBar');
+    bar.classList.toggle('hidden', !drafting());
+    if (!drafting()) return;
+    bar.innerHTML = C.DRAFT.map((k, i) => {
+      const who = (i % 2 === 0 ? -1 : 1) === S.human ? 'You' : 'Bot';
+      return `<span class="${i < S.picks.length ? 'done' : i === S.picks.length ? 'on' : ''}"><span class="sw ${k === C.WATER ? 'water' : 'sand'}"></span>${who}</span>`;
+    }).join('');
+  }
   function load() {
-    pos = C.fromMoves(S.hole, S.moves);
+    if (!S.H) S.H = new Array(25).fill(0);
+    if (!S.picks) S.picks = [];
+    pos = C.fromMoves(S.H, S.moves);
     selected = -1; tip = null;
     refresh();
-    buildCells(boardEl, cells, true);
   }
   function save() { store.set('game', S); }
   function refresh() {
@@ -1272,12 +1089,10 @@
       pos.make(m);
       S.moves.push(m); S.sans.push(san);
       selected = -1; tip = null;
-      puffSq = pos.H[mTo(m)] === C.SAND ? mTo(m) : -1;
       refresh();
-      sound(san.includes('x'), /[+#]/.test(san), puffSq >= 0);
+      sound(san.includes('x'), /[+#]/.test(san));
       if (over) finish(); else save();
       render();
-      puffSq = -1;
       if (over) setTimeout(showEnd, 700); else maybeBot();
     };
     animate ? fly(m, done) : done();
@@ -1295,28 +1110,23 @@
     const x = rec[S.level] || { w: 0, l: 0, d: 0 };
     x[r]++; rec[S.level] = x;
     store.set('record', rec);
-    const card = store.get('card', {});
-    const c = card[S.hole] || {};
-    const li = LEVELS.indexOf(S.level);
-    if (r === 'w') c.w = Math.max(c.w == null ? -1 : c.w, li);
-    if (r === 'd') c.d = true;
-    card[S.hole] = c; store.set('card', card);
     save();
   }
 
   function maybeBot() {
     if (over || S.done || pos.side === S.human) return;
     thinking = true;
-    worker.postMessage({ id: ++reqId, hole: S.hole, moves: S.moves, level: S.level });
+    worker.postMessage({ id: ++reqId, H: S.H, moves: S.moves, level: S.level });
     render();
   }
   function onEngine(e) {
     const { id, move } = e.data;
     if (id !== reqId) return;
     thinking = false;
+    if (e.data.type === 'draft') { if (drafting() && drafter() !== S.human) place(e.data.sq); return; }
     if (id === hintReq) {
       hintReq = 0;
-      if (move) tip = { from: mFrom(move), to: mTo(move) };
+      if (move) tip = { from: move & 31, to: (move >> 5) & 31 };
       render(); return;
     }
     if (!move || over || pos.side === S.human) { render(); return; }
@@ -1331,7 +1141,7 @@
   const humanMoved = () => S.moves.some((_, i) => moverAt(i) === S.human);
 
   function undo() {
-    if (S.done || !humanMoved()) return;
+    if (S.done || drafting() || !humanMoved()) return;
     cancelThinking();
     do { pos.unmake(); S.moves.pop(); S.sans.pop(); }
     while (S.moves.length && moverAt(S.moves.length) !== S.human);
@@ -1340,9 +1150,9 @@
     refresh(); save(); render();
   }
   function hint() {
-    if (over || S.done || thinking || pos.side !== S.human) return;
+    if (over || S.done || thinking || pos.side !== S.human || drafting()) return;
     thinking = true; hintReq = ++reqId;
-    worker.postMessage({ id: hintReq, hole: S.hole, moves: S.moves, level: 'max', time: 1200 });
+    worker.postMessage({ id: hintReq, H: S.H, moves: S.moves, level: 'max', time: 1200 });
     render();
   }
   function resign() {
@@ -1360,65 +1170,59 @@
   }
 
   // ---------- rendering ----------
+  const hzClass = (H, s, r, f) => H[s] === C.WATER ? 'water' : H[s] === C.SAND ? 'sand' : (r + f) % 2 === 0 ? 'd' : 'l';
   const boardEl = $('board');
   const flipped = () => (S.human === -1) !== S.flip;
-  const vToSq = v => { const r = v >> 3, c = v & 7; return flipped() ? r * 8 + (7 - c) : (7 - r) * 8 + c; };
-  const sqToV = s => { for (let v = 0; v < 64; v++) if (vToSq(v) === s) return v; return -1; };
-  const cells = [], rcells = [];
-  function buildCells(el, list) {
-    if (list.length) return;
-    for (let v = 0; v < 64; v++) { const d = document.createElement('div'); el.appendChild(d); list.push(d); }
-  }
-  // base square look shared by the play board and the review board
-  function paintSquare(el, s, v, H) {
-    const r = C.rk(s), f = C.fl(s), z = H[s];
-    let cls = 'sq ' + (z === C.WATER ? 'water' : z === C.SAND ? 'sand' : (r + f) % 2 === 0 ? 'd' : 'l');
-    el.innerHTML = '';
-    if ((v & 7) === 0) el.insertAdjacentHTML('beforeend', `<span class="coord r">${r + 1}</span>`);
-    if (v >= 56) el.insertAdjacentHTML('beforeend', `<span class="coord f">${C.FILES[f]}</span>`);
-    if (z) el.title = z === C.WATER ? 'Water: fly over it, never land in it' : 'Sand: stops movement through it; sliders in it move one square';
-    else el.removeAttribute('title');
-    return cls;
-  }
+  const vToSq = v => { const r = (v / 5) | 0, c = v % 5; return flipped() ? r * 5 + (4 - c) : (4 - r) * 5 + c; };
+  const sqToV = s => { for (let v = 0; v < 25; v++) if (vToSq(v) === s) return v; return -1; };
+  const cells = [];
+  for (let v = 0; v < 25; v++) { const d = document.createElement('div'); boardEl.appendChild(d); cells.push(d); }
 
   function render() {
     const last = S.moves.length ? S.moves[S.moves.length - 1] : null;
     const chk = !S.done && pos.inCheck() ? pos.kingSq(pos.side) : -1;
-    const targets = selected >= 0 ? legal.filter(m => mFrom(m) === selected) : [];
-    for (let v = 0; v < 64; v++) {
-      const s = vToSq(v), el = cells[v];
+    const targets = selected >= 0 ? legal.filter(m => (m & 31) === selected) : [];
+    for (let v = 0; v < 25; v++) {
+      const s = vToSq(v), el = cells[v], r = C.rk(s), f = C.fl(s);
       el.dataset.sq = s;
-      let cls = paintSquare(el, s, v, pos.H);
-      if (last !== null && (mFrom(last) === s || mTo(last) === s)) cls += ' last';
+      let cls = 'sq ' + hzClass(S.H, s, r, f);
+      if (s === dropSq) cls += ' drop';
+      if (last !== null && ((last & 31) === s || ((last >> 5) & 31) === s)) cls += ' last';
       if (s === selected) cls += ' sel';
       if (tip && (tip.from === s || tip.to === s)) cls += ' tip';
       if (s === chk) cls += ' chk';
       el.className = cls;
+      el.innerHTML = '';
+      if (v % 5 === 0) el.insertAdjacentHTML('beforeend', `<span class="coord r">${r + 1}</span>`);
+      if (v >= 20) el.insertAdjacentHTML('beforeend', `<span class="coord f">${'abcde'[f]}</span>`);
       const p = pos.b[s];
       if (p) el.appendChild(pieceEl(p));
-      if (targets.some(m => mTo(m) === s)) {
+      if (targets.some(m => ((m >> 5) & 31) === s)) {
         const d = document.createElement('div'); d.className = p ? 'ring' : 'dot'; el.appendChild(d);
       }
-      if (s === puffSq && !reduced()) el.insertAdjacentHTML('beforeend', '<div class="dust"><i></i><i></i><i></i><i></i><i></i></div>');
+      if (myDraft() && C.canPlace(S.H, draftKind(), s)) el.insertAdjacentHTML('beforeend', `<div class="spot${draftKind() === C.WATER ? ' w' : ''}"></div>`);
     }
+    renderDraftBar();
     $('oppElo').textContent = LEVEL_NAME[S.level] + (S.level === 'max' ? '' : ' Elo');
     $('youName').textContent = 'You · ' + (S.human === 1 ? 'White' : 'Black');
-    $('gameHole').textContent = holeName(S.hole);
-    $('gameHoleSub').textContent = holeCounts(S.hole);
-    const myTurn = !S.done && pos.side === S.human;
-    $('oppSay').innerHTML = thinking && !hintReq ? '<span class="think"></span>lining up a shot' : S.done ? (S.outcome === 'l' ? 'good round' : '') : '&nbsp;';
-    $('youTurn').innerHTML = S.done ? resultLine() : hintReq ? '<span class="think"></span>finding a hint' : myTurn ? (pos.inCheck() ? '<b style="color:var(--bad)">check!</b> your move' : 'your move') : '&nbsp;';
+    const myTurn = !S.done && !drafting() && pos.side === S.human;
+    $('oppSay').innerHTML = thinking && !hintReq ? (drafting() ? '<span class="think"></span>scouting the course' : '<span class="think"></span>thinking') : S.done ? (S.outcome === 'l' ? 'good game' : '') : '&nbsp;';
+    $('youTurn').innerHTML = drafting() ? (drafter() === S.human
+        ? (draftKind() === C.WATER ? '<b>Place your water</b> on the middle rank' : '<b>Place a bunker</b>, even under an enemy piece')
+        : '&nbsp;')
+      : S.done ? resultLine() : hintReq ? '<span class="think"></span>finding a hint' : myTurn ? (pos.inCheck() ? '<b style="color:var(--bad)">check!</b> your move' : 'your move') : '&nbsp;';
     $('meBar').classList.toggle('turn', myTurn);
     $('oppBar').classList.toggle('turn', !myTurn && !S.done);
     $('undoBtn').disabled = S.done || !humanMoved();
     $('hintBtn').disabled = S.done || thinking || !myTurn;
+    $('meBar').classList.toggle('turn', myTurn || myDraft());
     $('resignBtn').textContent = S.done ? 'Result' : 'Resign';
     $('soundBtn').textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
     renderCaptures();
     renderMoves();
   }
 
-  const START = { 1: 8, 2: 2, 3: 2, 4: 2, 5: 1 };
+  const START = { 1: 5, 2: 1, 3: 1, 4: 1, 5: 1 };
   const VAL = { 1: 1, 2: 3, 3: 3, 4: 5, 5: 9 };
   function renderCaptures() {
     const have = { 1: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, '-1': { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } };
@@ -1447,9 +1251,9 @@
     const rec = store.get('record', {});
     const html = LEVELS.map(k => {
       const r = rec[k] || { w: 0, l: 0, d: 0 };
-      return `<div class="rec${prefs.level === k ? ' on' : ''}"><b>${LEVEL_NAME[k]}</b>${r.w}W · ${r.l}L · ${r.d}D</div>`;
+      return `<div class="rec${S && S.level === k ? ' on' : ''}"><b>${LEVEL_NAME[k]}</b>${r.w}W · ${r.l}L · ${r.d}D</div>`;
     }).join('');
-    $('recGrid').innerHTML = html;
+    $('recGrid').innerHTML = html; $('recGrid2').innerHTML = html;
   }
 
   // ---------- end screen ----------
@@ -1459,29 +1263,26 @@
   }
   function showEnd() {
     const lvl = LEVEL_NAME[S.level] + (S.level === 'max' ? '' : ' Elo');
-    $('endKicker').textContent = `${holeName(S.hole)} · vs ${lvl} bot`;
+    $('endKicker').textContent = `Result · vs ${lvl} bot`;
     const n = myMoves();
     if (S.outcome === 'w') {
-      $('endTitle').textContent = 'You won the hole.';
+      $('endTitle').textContent = 'You won.';
       $('endBlurb').textContent = `${S.reason} in ${n} move${n === 1 ? '' : 's'}.` + (S.level === 'max' ? ' You beat the engine. Screenshot this.' : S.level !== '2000' ? ' Try the next level up.' : ' Only Max is left.');
     } else if (S.outcome === 'd') {
-      $('endTitle').textContent = 'Halved.';
+      $('endTitle').textContent = 'Draw.';
       $('endBlurb').textContent = `${S.reason} after ${n} moves.` + (S.level === 'max' ? ' Against Max that counts as a win.' : '');
     } else {
-      $('endTitle').textContent = S.reason === 'Resigned' ? 'You picked up.' : 'The bot took the hole.';
-      $('endBlurb').textContent = S.reason === 'Resigned' ? `Resigned after ${n} moves.` : `${S.reason} in ${n} moves. Undo is right there next time.`;
+      $('endTitle').textContent = S.reason === 'Resigned' ? 'You resigned.' : 'The bot won.';
+      $('endBlurb').textContent = S.reason === 'Resigned' ? `After ${n} moves.` : `${S.reason} in ${n} moves. Undo is right there next time.`;
     }
+    renderRecord();
     $('reviewBtn').textContent = S.review ? 'Game review' : 'Review this game';
-    $('nextHoleBtn').textContent = S.hole === 18 ? 'Back to hole 1 →' : `Hole ${S.hole + 1} →`;
     show('end');
-    renderCard();
   }
   async function share() {
     const lvl = LEVEL_NAME[S.level] + (S.level === 'max' ? '' : ' Elo');
-    const where = `Hole ${S.hole} (${C.HOLE_NAMES[S.hole - 1]})`;
-    const what = S.outcome === 'w' ? `I beat the ${lvl} bot on ${where} of Fairway Chess in ${myMoves()} moves`
-      : S.outcome === 'd' ? `I halved ${where} of Fairway Chess with the ${lvl} bot` : `The ${lvl} bot took ${where} of Fairway Chess off me`;
-    const text = `${what} ⛳ chess with water and bunkers, on jettiverson.com`;
+    const what = S.outcome === 'w' ? `I beat the ${lvl} Fairway Chess bot in ${myMoves()} moves` : S.outcome === 'd' ? `I halved it with the ${lvl} Fairway Chess bot` : `The ${lvl} Fairway Chess bot got me`;
+    const text = `${what} ⛳ 5×5 chess where you draft water and bunkers, on jettiverson.com`;
     const url = 'https://jettiverson.com/play/fairway-chess';
     try {
       if (navigator.share) { await navigator.share({ text, url }); return; }
@@ -1495,13 +1296,15 @@
   }
 
   // ---------- input: tap or drag ----------
-  const canMove = () => S && !S.done && !thinking && pos.side === S.human;
-  const movesTo = (from, to) => legal.filter(m => mFrom(m) === from && mTo(m) === to);
+  const canMove = () => S && !S.done && !thinking && !drafting() && pos.side === S.human;
+  const movesTo = (from, to) => legal.filter(m => (m & 31) === from && ((m >> 5) & 31) === to);
   let drag = null;
   const ghost = $('ghost');
 
   boardEl.addEventListener('pointerdown', e => {
-    const el = e.target.closest('.sq'); if (!el || !canMove()) return;
+    const el = e.target.closest('.sq'); if (!el) return;
+    if (myDraft()) { const t = +el.dataset.sq; if (C.canPlace(S.H, draftKind(), t)) place(t); return; }
+    if (!canMove()) return;
     const s = +el.dataset.sq;
     if (selected >= 0 && s !== selected && movesTo(selected, s).length) { tryMove(selected, s, true); return; }
     if (pos.b[s] * S.human > 0) {
@@ -1545,7 +1348,7 @@
     for (const t of [5, 4, 3, 2]) {
       const b = document.createElement('button');
       b.appendChild(pieceEl(t * S.human));
-      b.onclick = () => { $('promo').style.display = 'none'; play(ms.find(m => mPromo(m) === t), animate); };
+      b.onclick = () => { $('promo').style.display = 'none'; play(ms.find(m => ((m >> 10) & 7) === t), animate); };
       box.appendChild(b);
     }
     $('promo').style.display = 'flex';
@@ -1553,9 +1356,9 @@
   $('promo').addEventListener('click', e => { if (e.target.id === 'promo') { $('promo').style.display = 'none'; selected = -1; render(); } });
 
   function fly(m, done) {
-    const fv = sqToV(mFrom(m)), tv = sqToV(mTo(m));
+    const fv = sqToV(m & 31), tv = sqToV((m >> 5) & 31);
     const src = cells[fv].querySelector('.pc');
-    if (!src || reduced()) { done(); return; }
+    if (!src || matchMedia('(prefers-reduced-motion: reduce)').matches) { done(); return; }
     const wrap = $('boardWrap'), wr = wrap.getBoundingClientRect();
     const a = cells[fv].getBoundingClientRect(), b = cells[tv].getBoundingClientRect();
     const f = src.cloneNode(true); f.classList.add('fly');
@@ -1566,20 +1369,20 @@
     setTimeout(() => { f.remove(); done(); }, 180);
   }
 
-  // ---------- sound: soft wooden knock, a duller thud in sand ----------
+  // ---------- sound: soft wooden knock ----------
   let actx = null;
-  function sound(capture, check, sand) {
+  function sound(capture, check, hazard) {
     if (!soundOn) return;
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
-      o.type = sand ? 'sine' : 'triangle';
-      o.frequency.setValueAtTime(check ? 520 : sand ? 150 : capture ? 190 : 260, t);
-      o.frequency.exponentialRampToValueAtTime(sand ? 70 : capture ? 90 : 140, t + .08);
+      o.type = hazard ? 'sine' : 'triangle';
+      o.frequency.setValueAtTime(hazard === 1 ? 640 : hazard === 2 ? 150 : check ? 520 : capture ? 190 : 260, t);
+      o.frequency.exponentialRampToValueAtTime(capture ? 90 : 140, t + .08);
       g.gain.setValueAtTime(.0001, t);
       g.gain.exponentialRampToValueAtTime(capture ? .32 : .2, t + .004);
-      g.gain.exponentialRampToValueAtTime(.0001, t + (sand ? .16 : .11));
-      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .18);
+      g.gain.exponentialRampToValueAtTime(.0001, t + .11);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .12);
     } catch {}
   }
 
@@ -1589,10 +1392,10 @@
   // the engine's best move, the same idea chess.com's review uses.
   const reviewSrc = engineSrc + `
     self.onmessage = (e) => {
-      const { hole, moves, ms } = e.data;
+      const { H, moves, ms } = e.data;
       const out = [];
       for (let i = 0; i <= moves.length; i++) {
-        const pos = Fairway.fromMoves(hole, moves.slice(0, i));
+        const pos = Fairway.fromMoves(H, moves.slice(0, i));
         const st = pos.status();
         if (st.over) out.push({ s: st.reason === 'Checkmate' ? -Fairway.MATE : 0, b: 0 });
         else { const r = Fairway.chooseMove(pos, 'max', ms); out.push({ s: r.score, b: r.move }); }
@@ -1631,10 +1434,10 @@
     }
     return 2900;
   }
-  const BOT_ELO = { 400: 400, 1000: 1000, 2000: 2000, max: 2500 };
+  const BOT_ELO = { 400: 400, 1000: 1000, 2000: 2000, max: 2700 };
 
   function buildReview(out) {
-    const p = new C.Position(S.hole);
+    const p = new C.Position(S.H);
     const plies = [];
     for (let i = 0; i < S.moves.length; i++) {
       const m = S.moves[i], side = p.side;
@@ -1665,11 +1468,12 @@
     if (S.outcome === 'l') rating = Math.min(rating, botElo - 50);   // lost: below its level
     if (S.outcome === 'd') rating = Math.max(Math.min(rating, botElo + 200), botElo - 200);
     rating = Math.max(100, Math.min(2900, rating));
+    // eval curve from White's view, one point per position
     const curve = out.map((o, i) => { const stm = i % 2 === 0 ? 1 : -1; return toCp(o.s * stm); });
     return { plies, you, bot, rating, curve, ms: REVIEW_MS };
   }
 
-  const REVIEW_MS = 300;
+  const REVIEW_MS = 220;
   function openReview() {
     show('review');
     if (S.review && S.review.plies.length === S.moves.length && S.review.ms === REVIEW_MS) { drawReview(); return; }
@@ -1688,7 +1492,7 @@
       S.review = buildReview(e.data.out); save();
       drawReview();
     };
-    reviewWorker.postMessage({ hole: S.hole, moves: S.moves, ms: REVIEW_MS });
+    reviewWorker.postMessage({ H: S.H, moves: S.moves, ms: REVIEW_MS });
   }
 
   let revPly = 0; // number of moves applied on the review board
@@ -1697,7 +1501,7 @@
     $('revLoading').classList.add('hidden');
     $('revBody').classList.remove('hidden');
     const lvl = LEVEL_NAME[S.level] + (S.level === 'max' ? '' : ' Elo');
-    $('revKicker').textContent = `Game review · Hole ${S.hole} · vs ${lvl} bot`;
+    $('revKicker').textContent = `Game review · vs ${lvl} bot`;
     if (R.you.n < 4) {
       $('revRating').textContent = '—';
       $('revRatingNote').textContent = 'Too few moves to rate. Play at least four.';
@@ -1711,14 +1515,15 @@
     $('revAccBot').textContent = R.bot.acc.toFixed(1);
     $('revTable').innerHTML = CLS_ORDER.map(k => `<tr><td>${R.you.counts[k]}</td>
       <td><span class="cls" style="--c:${CLS[k].color}">${CLS[k].sym}</span>${CLS[k].label}</td><td>${R.bot.counts[k]}</td></tr>`).join('');
+    // key moments: your worst moves
     const keys = R.plies.filter(x => x.side === S.human && ['inaccuracy', 'mistake', 'blunder'].includes(x.cls));
     $('revKeys').innerHTML = keys.length ? keys.map(x => `<button class="key" data-i="${x.i}">
         <span class="cls" style="--c:${CLS[x.cls].color}">${CLS[x.cls].sym}</span>
         <span>${Math.floor(x.i / 2) + 1}${x.side === 1 ? '.' : '...'} <b>${x.san}</b></span>
         <span class="muted">${CLS[x.cls].label}${x.bestSan ? ' · best ' + x.bestSan : ''}</span></button>`).join('')
-      : '<p class="muted" style="font-size:13px;margin:6px 0 0;">No inaccuracies, mistakes or blunders. Clean round.</p>';
-    for (const b of $('revKeys').querySelectorAll('button')) b.onclick = () => { revPly = +b.dataset.i + 1; drawRevBoard(); $('rboard').scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'center' }); };
-    buildCells($('rboard'), rcells);
+      : '<p class="muted" style="font-size:13px;margin:6px 0 0;">No inaccuracies, mistakes or blunders. Clean game.</p>';
+    for (const b of $('revKeys').querySelectorAll('button')) b.onclick = () => { revPly = +b.dataset.i + 1; drawRevBoard(); $('rboard').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    drawGraph();
     revPly = keys.length ? keys[0].i + 1 : 0;
     drawRevBoard();
   }
@@ -1747,21 +1552,25 @@
     drawRevBoard();
   });
 
+  const rcells = [];
+  for (let v = 0; v < 25; v++) { const d = document.createElement('div'); $('rboard').appendChild(d); rcells.push(d); }
   function drawRevBoard() {
     const R = S.review, total = S.moves.length;
     revPly = Math.max(0, Math.min(total, revPly));
-    const p = C.fromMoves(S.hole, S.moves.slice(0, revPly));
+    const p = C.fromMoves(S.H, S.moves.slice(0, revPly));
     const pl = revPly ? R.plies[revPly - 1] : null;
     const last = pl ? S.moves[pl.i] : null;
     const best = pl && pl.bestMove && pl.cls !== 'best' ? pl.bestMove : null;
-    for (let v = 0; v < 64; v++) {
-      const s = vToSq(v), el = rcells[v];
-      let cls = paintSquare(el, s, v, p.H);
-      if (last !== null && (mFrom(last) === s || mTo(last) === s)) cls += ' last';
-      if (best && (mFrom(best) === s || mTo(best) === s)) cls += ' tip';
-      el.className = cls;
+    for (let v = 0; v < 25; v++) {
+      const s = vToSq(v), el = rcells[v], r = C.rk(s), f = C.fl(s);
+      let cls = 'sq ' + hzClass(S.H, s, r, f);
+      if (last !== null && ((last & 31) === s || ((last >> 5) & 31) === s)) cls += ' last';
+      if (best && ((best & 31) === s || ((best >> 5) & 31) === s)) cls += ' tip';
+      el.className = cls; el.innerHTML = '';
+      if (v % 5 === 0) el.insertAdjacentHTML('beforeend', `<span class="coord r">${r + 1}</span>`);
+      if (v >= 20) el.insertAdjacentHTML('beforeend', `<span class="coord f">${'abcde'[f]}</span>`);
       if (p.b[s]) el.appendChild(pieceEl(p.b[s]));
-      if (pl && mTo(last) === s) el.insertAdjacentHTML('beforeend', `<span class="tag" style="--c:${CLS[pl.cls].color}">${CLS[pl.cls].sym}</span>`);
+      if (pl && ((last >> 5) & 31) === s) el.insertAdjacentHTML('beforeend', `<span class="tag" style="--c:${CLS[pl.cls].color}">${CLS[pl.cls].sym}</span>`);
     }
     $('revPos').textContent = `${revPly} / ${total}`;
     const box = $('revNote');
@@ -1796,11 +1605,6 @@
   $('revBack').onclick = () => { if (reviewWorker) { reviewWorker.terminate(); reviewWorker = null; } showEnd(); };
 
   // ---------- wiring ----------
-  const restartWith = hole => {
-    prefs.hole = hole; prefs.level = S.level; prefs.color = S.human === 1 ? 'w' : 'b';
-    store.set('prefs', prefs); segInit('colorSeg', 'color'); segInit('levelSeg', 'level');
-    startGame();
-  };
   $('playBtn').onclick = startGame;
   $('resumeBtn').onclick = resumeGame;
   $('undoBtn').onclick = undo;
@@ -1810,13 +1614,12 @@
   $('menuBtn').onclick = openSetup;
   $('soundBtn').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); render(); };
   $('shareBtn').onclick = share;
-  $('rematchBtn').onclick = () => restartWith(S.hole);
-  $('nextHoleBtn').onclick = () => restartWith(S.hole === 18 ? 1 : S.hole + 1);
+  $('rematchBtn').onclick = () => { prefs.level = S.level; prefs.color = S.human === 1 ? 'b' : 'w'; store.set('prefs', prefs); segInit('colorSeg', 'color'); segInit('levelSeg', 'level'); startGame(); };
   $('viewBtn').onclick = () => { show('game'); render(); };
   $('levelBtn').onclick = openSetup;
 
   // ---------- boot ----------
-  if (S && !S.done && S.moves.length && S.hole) { resumeGame(); }
+  if (S && S.H && !S.done && (S.moves.length || (S.picks && S.picks.length))) { resumeGame(); }
   else openSetup();
 })();
 </script>

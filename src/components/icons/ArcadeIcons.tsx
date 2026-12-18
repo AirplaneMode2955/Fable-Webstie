@@ -60,15 +60,15 @@ function MiniBoardIcon(props: IconProps) {
 }
 
 function FairwayBoardIcon(props: IconProps) {
-  // 6x6 board with a water hazard and a bunker, plus a pin
-  const water = new Set(['2-1', '3-1', '2-2']);
-  const sand = new Set(['3-4', '2-4', '3-3']);
+  // 5x5 board with water on the middle rank and two bunkers, plus a pin
+  const water = new Set(['2-1', '2-3']);
+  const sand = new Set(['0-3', '4-0']);
   const cells = [];
-  for (let r = 0; r < 6; r++)
-    for (let c = 0; c < 6; c++) {
+  for (let r = 0; r < 5; r++)
+    for (let c = 0; c < 5; c++) {
       const k = `${r}-${c}`;
       const fill = water.has(k) ? '#3F8FB0' : sand.has(k) ? '#E3C98F' : (r + c) % 2 === 0 ? '#8B4A2B' : '#F2A65A';
-      cells.push(<rect key={k} x={8 + c * 8} y={8 + r * 8} width="8" height="8" fill={fill} />);
+      cells.push(<rect key={k} x={8 + c * 9.6} y={8 + r * 9.6} width="9.6" height="9.6" fill={fill} />);
     }
   return (
     <svg viewBox="0 0 64 64" fill="none" {...props}>
@@ -77,6 +77,19 @@ function FairwayBoardIcon(props: IconProps) {
       <rect x="43" y="10" width="2.4" height="24" rx="1.2" fill="#FFFFFF" />
       <path d="M45.4 11l10 4-10 4v-8z" fill="#E63946" />
       <circle cx="44.2" cy="34" r="2.6" fill="#2D2A26" />
+    </svg>
+  );
+}
+
+function GauntletIcon(props: IconProps) {
+  // a shield with a knight on it and three rising round pips
+  return (
+    <svg viewBox="0 0 64 64" fill="none" {...props}>
+      <path d="M32 5l21 7v15c0 14-9 25-21 31C20 52 11 41 11 27V12l21-7z" fill="#4A2C1A" stroke="#C9A96E" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M25 44h14l-1.3-4.5H39c0-5.5-1.8-10-6.3-12.6l-4-2.7-.9 3.1c-1.8.9-3.6 3.1-4 5.4l3.1.9 2.7-2.2-.4 3.6-3.6 4L25 44z" fill="#F7E7C6" stroke="#2D2A26" strokeWidth="1.4" strokeLinejoin="round" />
+      <circle cx="22" cy="17" r="2.6" fill="#7FD493" />
+      <circle cx="32" cy="14" r="2.6" fill="#F2C94C" />
+      <circle cx="42" cy="17" r="2.6" fill="#E2725B" />
     </svg>
   );
 }
@@ -249,6 +262,7 @@ export const arcadeIcons: Record<string, (props: IconProps) => React.JSX.Element
   birthdle: CakeIcon,
   'play-me-chess': ChessIcon,
   'mini-chess': MiniBoardIcon,
+  'gauntlet': GauntletIcon,
   'fairway-chess': FairwayBoardIcon,
   'utah-golf-tinder': GolfFlagIcon,
   'table-talk': SoccerBadgeIcon,
