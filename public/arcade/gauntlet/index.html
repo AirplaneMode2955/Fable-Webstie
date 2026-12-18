@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0f150f" />
+<title>Gauntlet — 5×5 chess where you earn your army</title>
+<!--
+  Gauntlet: 5x5 chess as a run. You start with a king and a pawn; every win earns a real piece
+  (pick 1 of 3, place it on your back two rows). The bot adds a piece each round, stays a little ahead
+  in material, and plays stronger. One loss ends the run; clear 8 rounds to win. Engine runs in a Blob Worker.
+-->
+<style>
+  :root{
+    --bg:#0f150f; --panel:#18201a; --panel-2:#1f291f; --line:rgba(255,255,255,.08);
+    --ink:#e7ece6; --dim:#9aa79a; --gold:#c9a96e; --good:#7fd493; --bad:#e2725b;
+    --wood-light:#c07a4c; --wood-dark:#4a3121; --frame:#2f1e12;
+    --piece-light:#f0dcb8; --piece-dark:#3a2010;
+    --sel:#f2c879; --hint:rgba(242,200,121,.6);
+    --last:rgba(242,200,121,.34); --check:rgba(214,72,54,.6);
+    --tip:#8fc3ff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--ink);
+    font-family:'Manrope','Segoe UI',system-ui,-apple-system,Arial,sans-serif;}
+  body{display:flex;flex-direction:column;align-items:center;padding:16px 12px 28px;}
+  h1,h2,h3{font-family:'Newsreader','Iowan Old Style',Georgia,serif;font-style:italic;font-weight:600;margin:0;}
+  .wrap{width:100%;max-width:520px;}
+  /* keep the whole game (bars + board + controls) on screen in the desktop iframe */
+  #game{width:100%;max-width:max(300px, calc(100vh - 250px));margin:0 auto;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;}
+  .muted{color:var(--dim);}
+  .kicker{font-family:'Manrope',sans-serif;font-style:normal;font-size:11px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--gold);}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:12px;
+    background:var(--panel-2);color:var(--ink);padding:11px 16px;transition:transform .08s,border-color .15s,background .15s;}
+  button:hover{border-color:var(--gold);}
+  button:active{transform:translateY(1px);}
+  button.primary{background:var(--gold);color:#20180c;border-color:var(--gold);font-weight:700;}
+  button.ghost{background:transparent;}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+  .seg{display:flex;gap:6px;flex-wrap:wrap;}
+  .seg button{flex:1;min-width:70px;padding:9px 8px;font-size:13px;}
+  .seg button small{display:block;font-size:10px;font-weight:500;opacity:.75;margin-top:2px;}
+  .seg button[aria-pressed="true"]{background:var(--gold);color:#20180c;border-color:var(--gold);font-weight:700;}
+  .row{display:flex;align-items:center;gap:12px;}
+  .spread{justify-content:space-between;}
+  .mt{margin-top:14px;} .mt-s{margin-top:8px;} .mt-l{margin-top:22px;}
+
+  .scout li{margin:6px 0;line-height:1.45;font-size:14px;}
+  .scout b{color:var(--ink);} .scout{padding-left:18px;margin:10px 0 0;}
+  .levelNote{font-size:12px;color:var(--dim);margin-top:8px;min-height:17px;}
+
+  /* mini board badge in the setup header */
+  .badge{width:56px;height:56px;border-radius:12px;flex:none;display:grid;grid-template-columns:repeat(5,1fr);
+    border:3px solid var(--frame);overflow:hidden;box-shadow:0 6px 14px rgba(0,0,0,.4);}
+  .badge i{display:block;}
+  .badge i:nth-child(odd){background:var(--wood-light);} .badge i:nth-child(even){background:var(--wood-dark);}
+
+  /* player bars */
+  .pbar{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--panel);
+    border:1px solid var(--line);border-radius:14px;}
+  .avatar{width:44px;height:44px;border-radius:50%;background:var(--panel-2);flex:none;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;color:var(--dim);font-weight:700;font-size:12px;}
+  .avatar.bot{font-size:26px;color:var(--gold);line-height:1;}
+  .pbar .nm{font-weight:700;font-size:14px;}
+  .pbar .sub{font-size:12px;color:var(--dim);min-height:16px;}
+  .pbar.turn{border-color:rgba(201,169,110,.45);}
+  .think{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);
+    margin-right:6px;animation:pulse 1s infinite ease-in-out;vertical-align:middle;}
+  @keyframes pulse{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+  .cap{font-size:13px;color:var(--dim);min-height:18px;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;}
+  .capIcon{font-size:15px;line-height:1;margin-left:-2px;}
+  .capIcon svg{width:.82em;height:.82em;display:block;fill:currentColor;}
+  .capIcon.w{color:var(--piece-light);}
+  .capIcon.b{color:var(--piece-dark);text-shadow:1px 0 0 rgba(245,228,190,.85),-1px 0 0 rgba(245,228,190,.85),0 1px 0 rgba(245,228,190,.85),0 -1px 0 rgba(245,228,190,.85);}
+  .capIcon.b svg{filter:drop-shadow(1px 0 0 rgba(245,228,190,.85)) drop-shadow(-1px 0 0 rgba(245,228,190,.85)) drop-shadow(0 1px 0 rgba(245,228,190,.85)) drop-shadow(0 -1px 0 rgba(245,228,190,.85));}
+  .capAdv{font-size:11px;color:var(--gold);font-weight:700;margin-left:5px;}
+
+  /* board — wooden, 5x5 */
+  #boardWrap{margin:12px 0;touch-action:none;position:relative;}
+  #board{width:100%;aspect-ratio:1/1;display:grid;grid-template-columns:repeat(5,1fr);
+    grid-template-rows:repeat(5,1fr);overflow:hidden;user-select:none;-webkit-user-select:none;
+    border:12px solid var(--frame);border-radius:8px;background:var(--frame);
+    box-shadow:0 18px 40px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.04), inset 0 0 22px rgba(0,0,0,.55);}
+  .sq{position:relative;display:flex;align-items:center;justify-content:center;}
+  .sq.l{background-color:var(--wood-light);
+    background-image:repeating-linear-gradient(var(--g,88deg), rgba(60,20,0,.10) 0 1px, transparent 1px 3px,
+      rgba(70,25,0,.07) 3px 4px, transparent 4px 9px), linear-gradient(115deg, rgba(255,225,190,.14), rgba(80,35,10,.14));}
+  .sq.d{background-color:var(--wood-dark);
+    background-image:repeating-linear-gradient(var(--g,88deg), rgba(0,0,0,.16) 0 1px, transparent 1px 3px,
+      rgba(0,0,0,.10) 3px 4px, transparent 4px 10px), linear-gradient(115deg, rgba(255,220,180,.07), rgba(0,0,0,.22));}
+  #board .sq:nth-child(2n){--g:2deg;} #board .sq:nth-child(2n+1){--g:92deg;}
+  .sq.sel::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--sel);}
+  .sq.tip::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--tip);}
+  .sq.last::before{content:"";position:absolute;inset:0;background:var(--last);mix-blend-mode:screen;}
+  .sq.chk::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,var(--check),transparent 70%);}
+  .sq .dot{position:absolute;width:24%;height:24%;border-radius:50%;background:var(--hint);box-shadow:0 0 6px rgba(242,200,121,.5);z-index:3;}
+  .sq .ring{position:absolute;inset:8%;border-radius:50%;box-shadow:inset 0 0 0 4px var(--hint);z-index:3;}
+  .coord{position:absolute;font-size:10px;font-weight:700;opacity:.55;pointer-events:none;z-index:1;}
+  .coord.r{top:3px;left:4px;} .coord.f{bottom:2px;right:5px;}
+  .sq.l .coord{color:#3b1d0b;} .sq.d .coord{color:#e8c9a4;}
+  .pc{font-size:min(14vw,66px);line-height:1;cursor:grab;position:relative;z-index:2;
+    display:flex;align-items:center;justify-content:center;}
+  .pc svg{width:.82em;height:.82em;display:block;}
+  .pc.w{color:var(--piece-light);
+    text-shadow:0 1px 0 rgba(255,255,255,.55), 0 -1px 0 rgba(120,70,30,.55), 1px 2px 1px rgba(60,25,0,.5), 0 3px 5px rgba(0,0,0,.4);}
+  .pc.w svg{filter:drop-shadow(0 1px 0 rgba(255,255,255,.55)) drop-shadow(0 -1px 0 rgba(120,70,30,.55))
+      drop-shadow(1px 2px 1px rgba(60,25,0,.5)) drop-shadow(0 3px 5px rgba(0,0,0,.4));}
+  .pc.b{color:var(--piece-dark);
+    text-shadow:1.5px 0 0 rgba(245,228,190,.95), -1.5px 0 0 rgba(245,228,190,.95), 0 1.5px 0 rgba(245,228,190,.95), 0 -1.5px 0 rgba(245,228,190,.95),
+      1px 1px 0 rgba(245,228,190,.8), -1px 1px 0 rgba(245,228,190,.8), 1px -1px 0 rgba(245,228,190,.8), -1px -1px 0 rgba(245,228,190,.8), 0 4px 6px rgba(0,0,0,.6);}
+  .pc.b svg{filter:drop-shadow(1.5px 0 0 rgba(245,228,190,.95)) drop-shadow(-1.5px 0 0 rgba(245,228,190,.95))
+      drop-shadow(0 1.5px 0 rgba(245,228,190,.95)) drop-shadow(0 -1.5px 0 rgba(245,228,190,.95)) drop-shadow(0 4px 6px rgba(0,0,0,.6));}
+  .pc.drag{opacity:.35;}
+  #ghost{position:fixed;line-height:1;pointer-events:none;z-index:99;transform:translate(-50%,-50%) scale(1.1);display:none;}
+  .fly{position:absolute;z-index:20;pointer-events:none;transition:transform .17s ease-out;}
+
+  .controls{display:flex;gap:8px;margin-top:10px;}
+  .controls button{flex:1;font-size:13px;padding:11px 6px;}
+  .movelist{margin-top:12px;max-height:96px;overflow-y:auto;font-size:12px;color:var(--dim);
+    line-height:1.7;font-variant-numeric:tabular-nums;}
+  .movelist b{color:var(--ink);}
+
+  #promo{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50;}
+  #promo .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;gap:8px;}
+  #promo button{padding:6px 12px;background:var(--wood-light);}
+  #promo .pc{font-size:40px;}
+
+  .recGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;}
+  .rec{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;font-size:11px;color:var(--dim);}
+  .rec b{display:block;color:var(--ink);font-size:13px;margin-bottom:2px;}
+  .rec.on{border-color:var(--gold);}
+
+
+  /* game review */
+  .revTop{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:10px;}
+  .revRating{font-family:'Newsreader',Georgia,serif;font-style:italic;font-weight:600;font-size:52px;line-height:1;color:var(--gold);}
+  .accs{display:flex;gap:8px;}
+  .acc{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-align:center;min-width:76px;}
+  .acc b{display:block;font-size:20px;font-variant-numeric:tabular-nums;}
+  .acc span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);}
+  .acc.you{border-color:rgba(201,169,110,.5);}
+  .progress{height:6px;border-radius:6px;background:var(--panel-2);overflow:hidden;margin-top:12px;}
+  .progress i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s;}
+  #revGraph{margin-top:14px;border-radius:10px;overflow:hidden;border:1px solid var(--line);cursor:pointer;}
+  #revGraph svg{display:block;width:100%;height:64px;}
+  .clsTable{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;}
+  .clsTable th{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600;padding:0 0 6px;}
+  .clsTable td{padding:5px 0;border-top:1px solid var(--line);}
+  .clsTable td:first-child,.clsTable td:last-child,.clsTable th:first-child,.clsTable th:last-child{width:56px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;}
+  .cls{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:18px;padding:0 4px;border-radius:9px;
+    background:var(--c);color:#14100a;font-size:10px;font-weight:800;margin-right:8px;vertical-align:middle;}
+  .key{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin-top:6px;padding:9px 10px;font-size:13px;background:var(--panel-2);}
+  .key .muted{margin-left:auto;font-size:12px;}
+  #rboard{width:100%;aspect-ratio:1/1;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);overflow:hidden;
+    user-select:none;border:12px solid var(--frame);border-radius:8px;background:var(--frame);margin-top:14px;
+    box-shadow:0 18px 40px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.04), inset 0 0 22px rgba(0,0,0,.55);}
+  #rboard .sq:nth-child(2n){--g:2deg;} #rboard .sq:nth-child(2n+1){--g:92deg;}
+  #rboard .pc{cursor:default;font-size:min(12vw,56px);}
+  .tag{position:absolute;top:3px;right:3px;z-index:4;min-width:20px;height:18px;padding:0 4px;border-radius:9px;background:var(--c);
+    color:#14100a;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,.4);}
+  .revNav{display:flex;gap:6px;align-items:center;margin-top:10px;}
+  .revNav button{flex:1;padding:9px 0;font-size:15px;}
+  .revNav span{flex:1.2;text-align:center;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;}
+  #revNote{margin-top:10px;font-size:14px;line-height:1.5;min-height:64px;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;}
+  .hidden{display:none !important;}
+  .end h2{font-size:28px;} .end .big{font-size:15px;margin-top:6px;}
+  a{color:var(--gold);}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel-2);
+    border:1px solid var(--gold);color:var(--ink);padding:10px 16px;border-radius:12px;font-size:13px;
+    opacity:0;transition:opacity .2s;pointer-events:none;z-index:80;}
+  .toast.show{opacity:1;}
+  .iconBtn{background:transparent;border:none;padding:4px;font-size:12px;color:var(--dim);}
+  .iconBtn:hover{color:var(--gold);}
+  @media (prefers-reduced-motion: reduce){ .fly{transition:none;} .think{animation:none;opacity:1;} }
+
+  /* ---------- Gauntlet additions ---------- */
+  .mini{width:100%;max-width:300px;margin:16px auto 0;aspect-ratio:1/1;display:grid;grid-template-columns:repeat(5,1fr);
+    grid-template-rows:repeat(5,1fr);overflow:hidden;user-select:none;-webkit-user-select:none;border:8px solid var(--frame);
+    border-radius:8px;background:var(--frame);box-shadow:0 12px 28px rgba(0,0,0,.45), inset 0 0 14px rgba(0,0,0,.5);}
+  .mini .sq:nth-child(2n){--g:2deg;} .mini .sq:nth-child(2n+1){--g:92deg;}
+  .mini .pc{font-size:min(10vw,46px);cursor:default;}
+  .mini .sq.mine::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--gold);}
+  .mini .sq.newp::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--bad);animation:glow 1.4s ease-in-out 2;}
+  .mini .sq.spot{cursor:pointer;}
+  .mini .sq.spot::after{content:"";position:absolute;inset:10%;border:2px dashed var(--sel);border-radius:10px;}
+  .mini .sq.spot:hover::after{background:rgba(242,200,121,.18);}
+  .mini .pc.ghosted{opacity:0;transition:opacity .12s;}
+  .mini .sq.spot:hover .pc.ghosted{opacity:.55;}
+  .matline{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;font-size:13px;}
+  .matline div{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;}
+  .matline .kicker{display:block;font-size:10px;margin-bottom:3px;}
+  .pg{font-style:normal;font-size:18px;line-height:1;display:inline-flex;}
+  .pg svg{width:.9em;height:.9em;display:block;}
+  .pg.w{color:var(--piece-light);}
+  .cards{display:grid;gap:10px;}
+  .ucard{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;column-gap:12px;text-align:left;padding:14px;
+    border-radius:16px;background:var(--panel-2);border:1px solid rgba(201,169,110,.3);position:relative;
+    animation:deal .35s ease-out backwards;}
+  .ucard:nth-child(2){animation-delay:.08s;} .ucard:nth-child(3){animation-delay:.16s;}
+  .ucard:hover{border-color:var(--gold);transform:translateY(-2px);}
+  .ucard .pg{grid-row:span 2;font-size:36px;align-self:center;justify-content:center;}
+  .ucard b{font-family:'Newsreader',Georgia,serif;font-style:italic;font-size:20px;}
+  .ucard span:not(.pg){font-size:13px;color:var(--dim);margin-top:2px;}
+  .ucard em{position:absolute;top:10px;right:12px;font-style:normal;font-size:11px;font-weight:700;color:var(--gold);}
+  @keyframes deal{from{opacity:0;transform:translateY(14px) scale(.97);}to{opacity:1;transform:none;}}
+  @keyframes glow{50%{box-shadow:inset 0 0 0 5px var(--bad);}}
+  .toast.big{top:40%;bottom:auto;font-size:18px;padding:16px 22px;font-family:'Newsreader',Georgia,serif;font-style:italic;}
+  @media (prefers-reduced-motion: reduce){ .ucard,.mini .sq.newp::after{animation:none;} .ucard:hover{transform:none;} .mini .pc.ghosted{transition:none;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ HOME ============ -->
+  <section id="home" class="card">
+    <div class="kicker">Arcade · Gauntlet</div>
+    <h1 style="font-size:32px;margin-top:4px;">Start with a king and a pawn.</h1>
+    <p class="muted mt-s" style="font-size:14px;line-height:1.5;">
+      5×5 chess as a run. Every win earns you a real piece to add to your army. The bot grows too,
+      always a little ahead of you in material, and it plays stronger every round. One loss ends the run.
+    </p>
+    <ul class="scout">
+      <li><b>Round 1:</b> your king and pawn against the bot's king and two pawns.</li>
+      <li><b>Win a round:</b> pick 1 of 3 pieces and choose where it starts on your back two rows.</li>
+      <li><b>Draw:</b> replay the round. <b>Lose:</b> the run is over. Clear all 8 rounds to beat the Gauntlet.</li>
+    </ul>
+    <button class="primary mt-l" id="newRunBtn" style="width:100%;">Start a run</button>
+    <div id="contRow" class="hidden" style="margin-top:8px;">
+      <button id="contBtn" style="width:100%;">Continue run</button>
+    </div>
+    <div class="recGrid mt-l" style="grid-template-columns:repeat(3,1fr);">
+      <div class="rec"><b id="bestRound">—</b>Best round</div>
+      <div class="rec"><b id="runsPlayed">0</b>Runs</div>
+      <div class="rec"><b id="runsWon">0</b>Gauntlets beaten</div>
+    </div>
+    <p class="muted mt" style="font-size:12px;line-height:1.5;">Want the full army from move one? <a href="/play/mini-chess" target="_top">Mini Chess</a>.</p>
+  </section>
+
+  <!-- ============ ROUND INTRO ============ -->
+  <section id="intro" class="card hidden">
+    <div class="kicker" id="introKicker">Round</div>
+    <h2 class="mt-s" id="introTitle" style="font-size:34px;">Round 1</h2>
+    <p class="muted" id="introBlurb" style="font-size:14px;margin:6px 0 0;line-height:1.5;"></p>
+    <div class="mini" id="introBoard"></div>
+    <div class="matline" id="introMat"></div>
+    <button class="primary mt-l" id="playRoundBtn" style="width:100%;">Play round 1</button>
+    <div class="row spread" style="margin-top:8px;">
+      <button class="iconBtn" id="introHome">← Home</button>
+      <button class="iconBtn" id="introAbandon">Abandon run</button>
+    </div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="game" class="hidden">
+    <div class="pbar" id="oppBar">
+      <div class="avatar bot" aria-hidden="true">♞</div>
+      <div style="flex:1;min-width:0;">
+        <div class="nm"><span id="oppRound">Round 1</span> <span class="muted" style="font-weight:400;font-size:12px;" id="oppElo"></span></div>
+        <div class="sub" id="oppSay">&nbsp;</div>
+      </div>
+      <div class="cap" id="oppCap">&nbsp;</div>
+    </div>
+
+    <div id="boardWrap"><div id="board" aria-label="Gauntlet board"></div></div>
+
+    <div class="pbar" id="meBar">
+      <div class="avatar">YOU</div>
+      <div style="flex:1;">
+        <div class="nm" id="youName">You · White</div>
+        <div class="sub" id="youTurn">&nbsp;</div>
+      </div>
+      <div class="cap" id="youCap">&nbsp;</div>
+    </div>
+
+    <div class="controls">
+      <button class="ghost" id="undoBtn">Takeback</button>
+      <button class="ghost" id="hintBtn">Hint</button>
+      <button class="ghost" id="flipBtn">Flip</button>
+      <button class="ghost" id="resignBtn">Resign</button>
+    </div>
+    <div class="row spread" style="margin-top:6px;">
+      <button class="iconBtn" id="menuBtn">← Home</button>
+      <button class="iconBtn" id="soundBtn">Sound: on</button>
+    </div>
+    <div class="movelist" id="moves"></div>
+  </section>
+
+  <!-- ============ REWARD ============ -->
+  <section id="reward" class="card hidden">
+    <div class="kicker" id="rewardKicker">Round cleared</div>
+    <div id="pickStep">
+      <h2 class="mt-s" style="font-size:30px;">Pick a new piece.</h2>
+      <p class="muted" id="rewardBlurb" style="font-size:14px;margin:6px 0 0;line-height:1.5;"></p>
+      <div class="cards mt-l" id="cards"></div>
+      <button class="iconBtn mt" id="rewardView">View the final board</button>
+    </div>
+    <div id="placeStep" class="hidden">
+      <h2 class="mt-s" style="font-size:30px;" id="placeTitle">Place your piece.</h2>
+      <p class="muted" style="font-size:14px;margin:6px 0 0;line-height:1.5;">Tap a marked square on your back two rows. It starts there every round from now on.</p>
+      <div class="mini" id="placeBoard"></div>
+      <button class="iconBtn mt" id="placeBack">← Pick a different piece</button>
+    </div>
+  </section>
+
+  <!-- ============ RUN OVER ============ -->
+  <section id="over" class="card end hidden">
+    <div class="kicker" id="overKicker">Run over</div>
+    <h2 id="overTitle" class="mt-s">—</h2>
+    <p class="big muted" id="overBlurb"></p>
+    <div class="mini" id="overBoard"></div>
+    <div class="matline" id="overMat"></div>
+    <div class="controls mt-l">
+      <button class="primary" id="againBtn" style="flex:2;">New run</button>
+      <button id="shareBtn" style="flex:1;">Share</button>
+    </div>
+    <div class="controls">
+      <button class="ghost" id="overView">View board</button>
+      <button class="ghost" id="overHome">Home</button>
+    </div>
+  </section>
+
+</div>
+
+<div id="promo"><div class="box"></div></div>
+<div id="ghost"></div>
+<div class="toast" id="toast"></div>
+<div class="toast big" id="banner"></div>
+
+<script id="engine">
+/* Gauntlet (5x5 chess, build-your-army run) — rules + engine.
+ * Standard chess pieces on a 5x5 board. Each round starts from a custom setup (the two armies),
+ * so Position takes a 25-square board. Army helpers at the bottom grow both sides between rounds.
+ * Shared by the page (rules) and the web worker (rules + search).
+ * Squares: 0..24, sq = rank*5 + file, rank 0 = rank "1" (White's back rank).
+ * Pieces: 1 P, 2 N, 3 B, 4 R, 5 Q, 6 K. White positive, Black negative.
+ * Move int: from | to<<5 | promo<<10
+ */
+(function (root) {
+  'use strict';
+  const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6;
+  const FILES = 'abcde';
+  const LETTER = ['', '', 'N', 'B', 'R', 'Q', 'K'];
+  const VALUE = [0, 100, 310, 300, 480, 900, 0];
+  const rk = s => (s / 5) | 0, fl = s => s % 5;
+  const on = (r, f) => r >= 0 && r < 5 && f >= 0 && f < 5;
+
+  // ---------- precomputed tables ----------
+  const KNIGHT = [], KING = [], RAYS = []; // RAYS[sq][dir] -> squares; dirs 0-3 orthogonal, 4-7 diagonal
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  for (let s = 0; s < 25; s++) {
+    const r = rk(s), f = fl(s);
+    KNIGHT[s] = [[2, 1], [2, -1], [-2, 1], [-2, -1], [1, 2], [1, -2], [-1, 2], [-1, -2]]
+      .filter(([a, b]) => on(r + a, f + b)).map(([a, b]) => (r + a) * 5 + f + b);
+    KING[s] = DIRS.filter(([a, b]) => on(r + a, f + b)).map(([a, b]) => (r + a) * 5 + f + b);
+    RAYS[s] = DIRS.map(([a, b]) => {
+      const out = []; let rr = r + a, ff = f + b;
+      while (on(rr, ff)) { out.push(rr * 5 + ff); rr += a; ff += b; }
+      return out;
+    });
+  }
+
+  // ---------- zobrist (two 32-bit halves) ----------
+  let seed = 0x9e3779b9;
+  const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed | 0; };
+  const ZLO = [], ZHI = [];
+  for (let i = 0; i < 13 * 25; i++) { ZLO.push(rnd()); ZHI.push(rnd()); }
+  const ZSIDE_LO = rnd(), ZSIDE_HI = rnd();
+  const zi = (p, s) => (p + 6) * 25 + s;
+
+  // round-1 setup: your king + c-pawn against the bot's king + a- and e-pawns
+  const START = [0, 0, K, 0, 0, 0, 0, P, 0, 0, 0, 0, 0, 0, 0, -P, 0, 0, 0, -P, 0, 0, -K, 0, 0];
+
+  class Position {
+    constructor(board) {
+      this.b = new Int8Array(board || START);
+      this.val = [VALUE, VALUE];
+      this.side = 1;
+      this.hlo = 0; this.hhi = 0;
+      for (let s = 0; s < 25; s++) if (this.b[s]) { this.hlo ^= ZLO[zi(this.b[s], s)]; this.hhi ^= ZHI[zi(this.b[s], s)]; }
+      this.half = 0;
+      this.hist = [];   // stack of {m, cap, half, hlo, hhi}
+      this.keys = [this.hlo + ':' + this.hhi];
+      this.loHist = [this.hlo]; this.hiHist = [this.hhi];
+    }
+
+    kingSq(side) { const k = K * side; for (let s = 0; s < 25; s++) if (this.b[s] === k) return s; return -1; }
+
+    attacked(s, by) {
+      const b = this.b, r = rk(s), f = fl(s);
+      // pawns: a white pawn attacks upward, so it sits one rank below
+      const pr = r - by;
+      if (pr >= 0 && pr < 5) {
+        if (f > 0 && b[pr * 5 + f - 1] === P * by) return true;
+        if (f < 4 && b[pr * 5 + f + 1] === P * by) return true;
+      }
+      for (const t of KNIGHT[s]) if (b[t] === N * by) return true;
+      for (const t of KING[s]) if (b[t] === K * by) return true;
+      const rays = RAYS[s];
+      for (let d = 0; d < 8; d++) {
+        const ray = rays[d];
+        for (let i = 0; i < ray.length; i++) {
+          const p = b[ray[i]];
+          if (!p) continue;
+          if (p * by > 0) {
+            const t = p * by;
+            if (t === Q || (d < 4 ? t === R : t === B)) return true;
+          }
+          break;
+        }
+      }
+      return false;
+    }
+
+    inCheck(side = this.side) { return this.attacked(this.kingSq(side), -side); }
+
+    // pseudo-legal moves
+    gen(capsOnly) {
+      const b = this.b, us = this.side, out = [];
+      const step = (s, list) => {
+        for (const t of list) {
+          const q = b[t] * us;
+          if (q > 0 || (capsOnly && !q)) continue;
+          out.push(s | t << 5);
+        }
+      };
+      for (let s = 0; s < 25; s++) {
+        const p = b[s] * us;
+        if (p <= 0) continue;
+        if (p === P) {
+          const r = rk(s), f = fl(s), nr = r + us;
+          if (nr < 0 || nr > 4) continue;
+          const last = nr === 0 || nr === 4;
+          const push = (to) => {
+            if (last) { out.push(s | to << 5 | Q << 10, s | to << 5 | N << 10, s | to << 5 | R << 10, s | to << 5 | B << 10); }
+            else out.push(s | to << 5);
+          };
+          const fwd = nr * 5 + f;
+          if (!b[fwd] && (!capsOnly || last)) push(fwd);
+          if (f > 0 && b[fwd - 1] * us < 0) push(fwd - 1);
+          if (f < 4 && b[fwd + 1] * us < 0) push(fwd + 1);
+        } else if (p === N || p === K) {
+          step(s, p === N ? KNIGHT[s] : KING[s]);
+        } else {
+          const d0 = p === B ? 4 : 0, d1 = p === R ? 4 : 8;
+          for (let d = d0; d < d1; d++) {
+            const ray = RAYS[s][d];
+            for (let i = 0; i < ray.length; i++) {
+              const t = ray[i], q = b[t] * us;
+              if (q > 0) break;
+              if (q < 0) { out.push(s | t << 5); break; }
+              if (!capsOnly) out.push(s | t << 5);
+            }
+          }
+        }
+      }
+      return out;
+    }
+
+    make(m) {
+      const b = this.b, from = m & 31, to = (m >> 5) & 31, promo = (m >> 10) & 7;
+      const p = b[from], cap = b[to];
+      this.hist.push({ m, cap, half: this.half, hlo: this.hlo, hhi: this.hhi });
+      let lo = this.hlo, hi = this.hhi;
+      lo ^= ZLO[zi(p, from)]; hi ^= ZHI[zi(p, from)];
+      if (cap) { lo ^= ZLO[zi(cap, to)]; hi ^= ZHI[zi(cap, to)]; }
+      const np = promo ? promo * this.side : p;
+      lo ^= ZLO[zi(np, to)]; hi ^= ZHI[zi(np, to)];
+      lo ^= ZSIDE_LO; hi ^= ZSIDE_HI;
+      b[to] = np; b[from] = 0;
+      this.half = (cap || p === P || p === -P) ? 0 : this.half + 1;
+      this.side = -this.side;
+      this.hlo = lo; this.hhi = hi;
+      this.loHist.push(lo); this.hiHist.push(hi);
+    }
+
+    unmake() {
+      const u = this.hist.pop();
+      const m = u.m, from = m & 31, to = (m >> 5) & 31, promo = (m >> 10) & 7;
+      this.side = -this.side;
+      this.b[from] = promo ? P * this.side : this.b[to];
+      this.b[to] = u.cap;
+      this.half = u.half; this.hlo = u.hlo; this.hhi = u.hhi;
+      this.loHist.pop(); this.hiHist.pop();
+    }
+
+    legal() {
+      const out = [], us = this.side;
+      for (const m of this.gen(false)) {
+        this.make(m);
+        if (!this.attacked(this.kingSq(us), -us)) out.push(m);
+        this.unmake();
+      }
+      return out;
+    }
+
+    repCount() {
+      const n = this.loHist.length, lo = this.hlo, hi = this.hhi;
+      let c = 0;
+      for (let i = n - 1, k = 0; i >= 0 && k <= this.half; i--, k++)
+        if (this.loHist[i] === lo && this.hiHist[i] === hi) c++;
+      return c;
+    }
+
+    insufficient() {
+      const minors = [];
+      for (let s = 0; s < 25; s++) {
+        const t = Math.abs(this.b[s]);
+        if (t === P || t === R || t === Q) return false;
+        if (t === N || t === B) minors.push(t);
+      }
+      return minors.length <= 1;
+    }
+
+    // {over, result: '1-0'|'0-1'|'1/2-1/2', reason}
+    status() {
+      const moves = this.legal();
+      if (!moves.length) {
+        if (this.inCheck()) return { over: true, result: this.side === 1 ? '0-1' : '1-0', reason: 'Checkmate' };
+        return { over: true, result: '1/2-1/2', reason: 'Stalemate' };
+      }
+      if (this.repCount() >= 3) return { over: true, result: '1/2-1/2', reason: 'Threefold repetition' };
+      if (this.half >= 100) return { over: true, result: '1/2-1/2', reason: '50-move rule' };
+      if (this.insufficient()) return { over: true, result: '1/2-1/2', reason: 'Insufficient material' };
+      return { over: false, moves };
+    }
+
+    san(m, legalList) {
+      const from = m & 31, to = (m >> 5) & 31, promo = (m >> 10) & 7;
+      const p = Math.abs(this.b[from]);
+      const cap = this.b[to] !== 0;
+      let s = '';
+      if (p === P) {
+        if (cap) s += FILES[fl(from)] + 'x';
+        s += sqName(to);
+        if (promo) s += '=' + LETTER[promo];
+      } else {
+        s += LETTER[p];
+        const others = (legalList || this.legal()).filter(o => o !== m && ((o >> 5) & 31) === to && Math.abs(this.b[o & 31]) === p && (o & 31) !== from);
+        if (others.length) {
+          const sameFile = others.some(o => fl(o & 31) === fl(from));
+          const sameRank = others.some(o => rk(o & 31) === rk(from));
+          if (!sameFile) s += FILES[fl(from)];
+          else if (!sameRank) s += (rk(from) + 1);
+          else s += sqName(from);
+        }
+        if (cap) s += 'x';
+        s += sqName(to);
+      }
+      this.make(m);
+      const replies = this.legal();
+      if (this.inCheck()) s += replies.length ? '+' : '#';
+      this.unmake();
+      return s;
+    }
+  }
+
+  const sqName = s => FILES[fl(s)] + (rk(s) + 1);
+
+  // ======================= ENGINE =======================
+  // piece-square tables from White's view, index = sq (rank 0 = White's back rank)
+  const PST = [];
+  PST[P] = [
+    0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0,
+    8, 14, 22, 14, 8,
+    40, 50, 60, 50, 40,
+    0, 0, 0, 0, 0];
+  PST[N] = [
+    -30, -15, -10, -15, -30,
+    -15, 5, 10, 5, -15,
+    -10, 12, 20, 12, -10,
+    -15, 8, 12, 8, -15,
+    -30, -15, -10, -15, -30];
+  PST[B] = [
+    -10, -5, -5, -5, -10,
+    -5, 8, 6, 8, -5,
+    -5, 6, 12, 6, -5,
+    -5, 6, 6, 6, -5,
+    -10, -5, -5, -5, -10];
+  PST[R] = [
+    0, 2, 5, 2, 0,
+    -2, 0, 2, 0, -2,
+    -2, 0, 2, 0, -2,
+    5, 8, 8, 8, 5,
+    0, 0, 2, 0, 0];
+  PST[Q] = [
+    -10, -5, 0, -5, -10,
+    -5, 2, 5, 2, -5,
+    0, 5, 8, 5, 0,
+    -5, 4, 5, 4, -5,
+    -10, -5, 0, -5, -10];
+  PST[K] = [
+    5, 10, 0, 10, 5,
+    -5, -5, -10, -5, -5,
+    -20, -25, -30, -25, -20,
+    -30, -35, -40, -35, -30,
+    -40, -40, -40, -40, -40];
+  const PST_KEND = [
+    -20, -10, -5, -10, -20,
+    -10, 5, 10, 5, -10,
+    -5, 10, 20, 10, -5,
+    -10, 5, 10, 5, -10,
+    -20, -10, -5, -10, -20];
+  const mirror = s => (4 - rk(s)) * 5 + fl(s);
+
+  function evaluate(pos) {
+    const b = pos.b;
+    let score = 0, nonPawn = 0, wb = 0, bb = 0;
+    let wk = -1, bk = -1;
+    for (let s = 0; s < 25; s++) {
+      const p = b[s];
+      if (!p) continue;
+      const t = p > 0 ? p : -p;
+      if (t === K) { if (p > 0) wk = s; else bk = s; continue; }
+      if (t !== P) nonPawn += VALUE[t];
+      const V = pos.val[p > 0 ? 0 : 1];
+      if (t === B) { if (p > 0) wb++; else bb++; }
+      if (p > 0) score += V[t] + PST[t][s];
+      else score -= V[t] + PST[t][mirror(s)];
+      // doubled / supported pawns
+      if (t === P) {
+        const dir = p > 0 ? 1 : -1, f = fl(s), r = rk(s);
+        const behind = r - dir;
+        if (behind >= 0 && behind < 5) {
+          if ((f > 0 && b[behind * 5 + f - 1] === p) || (f < 4 && b[behind * 5 + f + 1] === p)) score += 8 * dir;
+        }
+      }
+    }
+    if (wb >= 2) score += 25;
+    if (bb >= 2) score -= 25;
+    const endgame = nonPawn <= 1300;
+    if (wk >= 0) score += endgame ? PST_KEND[wk] : PST[K][wk];
+    if (bk >= 0) score -= endgame ? PST_KEND[bk] : PST[K][mirror(bk)];
+    return (score * pos.side) + 8; // small tempo bonus
+  }
+
+  const MATE = 30000, INF = 32000;
+  const TT_BITS = 20, TT_SIZE = 1 << TT_BITS, TT_MASK = TT_SIZE - 1;
+  let ttKey, ttMove, ttScore, ttDepth, ttFlag;
+  function ttInit() {
+    ttKey = new Int32Array(TT_SIZE); ttMove = new Int32Array(TT_SIZE);
+    ttScore = new Int16Array(TT_SIZE); ttDepth = new Int8Array(TT_SIZE); ttFlag = new Int8Array(TT_SIZE);
+  }
+
+  class Searcher {
+    constructor(pos) {
+      if (!ttKey) ttInit();
+      this.pos = pos;
+      this.nodes = 0; this.stop = false; this.deadline = Infinity;
+      this.killers = []; for (let i = 0; i < 128; i++) this.killers.push([0, 0]);
+      this.history = new Int32Array(1024);
+    }
+
+    timeUp() {
+      if ((this.nodes & 2047) === 0 && Date.now() > this.deadline) this.stop = true;
+      return this.stop;
+    }
+
+    order(moves, ttm, ply) {
+      const b = this.pos.b, k = this.killers[ply] || [0, 0];
+      const sc = moves.map(m => {
+        if (m === ttm) return 1e7;
+        const from = m & 31, to = (m >> 5) & 31, promo = (m >> 10) & 7;
+        const cap = b[to];
+        if (cap) return 1e6 + VALUE[Math.abs(cap)] * 10 - VALUE[Math.abs(b[from])] / 10 + (promo ? VALUE[promo] : 0);
+        if (promo) return 9e5 + VALUE[promo];
+        if (m === k[0]) return 8e5;
+        if (m === k[1]) return 7e5;
+        return this.history[m & 1023];
+      });
+      const idx = moves.map((_, i) => i).sort((a, c) => sc[c] - sc[a]);
+      return idx.map(i => moves[i]);
+    }
+
+    qsearch(alpha, beta, ply) {
+      this.nodes++;
+      if (this.timeUp()) return 0;
+      const pos = this.pos;
+      const inChk = pos.inCheck();
+      let best;
+      if (!inChk) {
+        best = evaluate(pos);
+        if (best >= beta) return best;
+        if (best > alpha) alpha = best;
+      } else best = -MATE + ply;
+      const moves = this.order(pos.gen(!inChk), 0, ply);
+      const us = pos.side;
+      let any = false;
+      for (const m of moves) {
+        pos.make(m);
+        if (pos.attacked(pos.kingSq(us), -us)) { pos.unmake(); continue; }
+        any = true;
+        const s = -this.qsearch(-beta, -alpha, ply + 1);
+        pos.unmake();
+        if (this.stop) return 0;
+        if (s > best) { best = s; if (s > alpha) { alpha = s; if (s >= beta) break; } }
+      }
+      if (inChk && !any) return -MATE + ply;
+      return best;
+    }
+
+    negamax(depth, alpha, beta, ply) {
+      const pos = this.pos;
+      if (ply > 0) {
+        if (pos.half >= 100) return 0;
+        // repetition (any earlier occurrence inside the reversible window)
+        const n = pos.loHist.length;
+        for (let i = n - 3, k = 2; i >= 0 && k <= pos.half; i -= 2, k += 2)
+          if (pos.loHist[i] === pos.hlo && pos.hiHist[i] === pos.hhi) return 0;
+      }
+      const inChk = pos.inCheck();
+      if (inChk) depth++;
+      if (depth <= 0) return this.qsearch(alpha, beta, ply);
+      this.nodes++;
+      if (this.timeUp()) return 0;
+
+      const slot = pos.hlo & TT_MASK;
+      let ttm = 0;
+      if (ttKey[slot] === pos.hhi) {
+        ttm = ttMove[slot];
+        if (ply > 0 && ttDepth[slot] >= depth) {
+          let s = ttScore[slot];
+          if (s > MATE - 200) s -= ply; else if (s < -MATE + 200) s += ply;
+          const f = ttFlag[slot];
+          if (f === 0 || (f === 1 && s >= beta) || (f === 2 && s <= alpha)) return s;
+        }
+      }
+
+      const us = pos.side, alpha0 = alpha;
+      const moves = this.order(pos.gen(false), ttm, ply);
+      let best = -INF, bestM = 0, legalCount = 0;
+      for (const m of moves) {
+        const isCap = pos.b[(m >> 5) & 31] !== 0 || ((m >> 10) & 7);
+        pos.make(m);
+        if (pos.attacked(pos.kingSq(us), -us)) { pos.unmake(); continue; }
+        legalCount++;
+        let s;
+        if (legalCount === 1) s = -this.negamax(depth - 1, -beta, -alpha, ply + 1);
+        else {
+          let red = 0;
+          if (depth >= 3 && legalCount > 3 && !isCap && !inChk) red = legalCount > 8 ? 2 : 1;
+          s = -this.negamax(depth - 1 - red, -alpha - 1, -alpha, ply + 1);
+          if (s > alpha && (red || s < beta)) s = -this.negamax(depth - 1, -beta, -alpha, ply + 1);
+        }
+        pos.unmake();
+        if (this.stop) return 0;
+        if (s > best) {
+          best = s; bestM = m;
+          if (s > alpha) {
+            alpha = s;
+            if (s >= beta) {
+              if (!isCap && ply < 128) {
+                const k = this.killers[ply];
+                if (k[0] !== m) { k[1] = k[0]; k[0] = m; }
+                this.history[m & 1023] += depth * depth;
+              }
+              break;
+            }
+          }
+        }
+      }
+      if (!legalCount) return inChk ? -MATE + ply : 0;
+
+      let st = best;
+      if (st > MATE - 200) st += ply; else if (st < -MATE + 200) st -= ply;
+      ttKey[slot] = pos.hhi; ttMove[slot] = bestM; ttScore[slot] = st; ttDepth[slot] = depth;
+      ttFlag[slot] = best <= alpha0 ? 2 : best >= beta ? 1 : 0;
+      return best;
+    }
+
+    // Full-strength iterative deepening. Returns {move, score, depth}
+    think(timeMs, maxDepth) {
+      const pos = this.pos;
+      this.deadline = Date.now() + timeMs;
+      const root = pos.legal();
+      if (!root.length) return { move: 0, score: 0, depth: 0 };
+      let best = { move: root[0], score: 0, depth: 0 };
+      for (let d = 1; d <= maxDepth; d++) {
+        const start = Date.now();
+        let alpha = -INF, beta = INF, bm = 0, bs = -INF;
+        const slot = pos.hlo & TT_MASK;
+        const ttm = ttKey[slot] === pos.hhi ? ttMove[slot] : best.move;
+        for (const m of this.order(root, ttm, 0)) {
+          pos.make(m);
+          let s;
+          if (!bm) s = -this.negamax(d - 1, -beta, -alpha, 1);
+          else {
+            s = -this.negamax(d - 1, -alpha - 1, -alpha, 1);
+            if (s > alpha && !this.stop) s = -this.negamax(d - 1, -beta, -alpha, 1);
+          }
+          pos.unmake();
+          if (this.stop) break;
+          if (s > bs) { bs = s; bm = m; if (s > alpha) alpha = s; }
+        }
+        if (this.stop) { if (bm && bs > best.score && d > 1) best = { move: bm, score: bs, depth: d - 1 }; break; }
+        best = { move: bm, score: bs, depth: d };
+        ttKey[slot] = pos.hhi; ttMove[slot] = bm;
+        if (Math.abs(bs) > MATE - 200) break; // forced mate found
+        const spent = Date.now() - start;
+        if (Date.now() + spent * 3 > this.deadline) break; // next ply won't finish
+      }
+      return best;
+    }
+
+    // Score every root move at a fixed depth (for the weaker, human-like levels)
+    scoreRoot(depth) {
+      const pos = this.pos, out = [];
+      this.deadline = Date.now() + 4000;
+      for (const m of pos.legal()) {
+        pos.make(m);
+        const s = depth <= 1 ? -this.qsearch(-INF, INF, 1) : -this.negamax(depth - 1, -INF, INF, 1);
+        pos.unmake();
+        out.push({ move: m, score: s });
+      }
+      return out;
+    }
+  }
+
+  // ---------- difficulty levels ----------
+  const LEVELS = {
+    400: { label: '400', desc: 'Beginner. Hangs pieces, misses threats.', depth: 1, noise: 220, blunder: 0.3, quiet: true },
+    1000: { label: '1000', desc: 'Casual club player. Sees simple tactics.', depth: 2, noise: 70, blunder: 0.07 },
+    2000: { label: '2000', desc: 'Strong player. Calculates a few moves deep.', depth: 4, noise: 18, blunder: 0 },
+    max: { label: 'Max', desc: 'Full-strength engine. Good luck.', time: 2500, maxDepth: 60 },
+  };
+
+  const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+  function chooseMove(pos, levelKey, overrideTime) {
+    const L = typeof levelKey === 'object' ? levelKey : (LEVELS[levelKey] || LEVELS.max);
+    const s = new Searcher(pos);
+    if (L.time || overrideTime) return s.think(overrideTime || L.time, L.maxDepth || 60);
+    const legal = pos.legal();
+    if (!legal.length) return { move: 0 };
+    // random "blunder" move, scaled by level
+    if (Math.random() < L.blunder) {
+      const m = legal[(Math.random() * legal.length) | 0];
+      return { move: m, score: 0, depth: 0 };
+    }
+    // depth-1 "quiet" mode: material greed only, no look at recaptures
+    let scored;
+    if (L.quiet) {
+      scored = legal.map(m => { pos.make(m); const sc = -evaluate(pos); const mate = pos.legal().length === 0 && pos.inCheck(); pos.unmake(); return { move: m, score: mate ? MATE : sc }; });
+    } else scored = s.scoreRoot(L.depth);
+    let best = null, bv = -Infinity;
+    for (const x of scored) {
+      const v = x.score + gauss() * L.noise;
+      if (v > bv) { bv = v; best = x; }
+    }
+    return { move: best.move, score: best.score, depth: L.depth };
+  }
+
+  // Bot strength by round: starts beginner-level and climbs. It always has a bit more material,
+  // so the top end stops short of the full engine.
+  const ROUNDS = 8;
+  const ROUND_BOT = [
+    null,
+    { elo: 400, depth: 1, noise: 220, blunder: 0.3, quiet: true },
+    { elo: 600, depth: 1, noise: 140, blunder: 0.18 },
+    { elo: 800, depth: 2, noise: 90, blunder: 0.1 },
+    { elo: 1000, depth: 2, noise: 65, blunder: 0.06 },
+    { elo: 1300, depth: 3, noise: 45, blunder: 0.03 },
+    { elo: 1600, depth: 3, noise: 25, blunder: 0.01 },
+    { elo: 1900, depth: 4, noise: 16, blunder: 0 },
+    { elo: 2200, time: 900, maxDepth: 60 },
+  ];
+  const botFor = round => ROUND_BOT[Math.max(1, Math.min(ROUND_BOT.length - 1, round))];
+
+  // ======================= ARMIES =======================
+  // Material in plain pawn units, as players count it.
+  const PV = [0, 1, 3, 3, 5, 9, 0];
+  const NAME = ['', 'Pawn', 'Knight', 'Bishop', 'Rook', 'Queen', 'King'];
+  // how far ahead (in pawns) the bot's army is at the start of each round
+  const LEAD = [0, 1, 1, 1, 2, 2, 2, 3, 3];
+  const leadFor = round => LEAD[Math.max(1, Math.min(LEAD.length - 1, round))];
+  const material = (b, side) => { let m = 0; for (let s = 0; s < 25; s++) if (b[s] * side > 0) m += PV[Math.abs(b[s])]; return m; };
+
+  // a setup is fine as long as neither king starts in check
+  function setupOk(b) {
+    const p = new Position(b);
+    const wk = p.kingSq(1), bk = p.kingSq(-1);
+    return wk >= 0 && bk >= 0 && !p.attacked(wk, -1) && !p.attacked(bk, 1);
+  }
+  // Where a new piece may go. White: pieces on ranks 1-2, pawns on rank 2. Black mirrors on ranks 4-5.
+  function placeSquares(b, t, side) {
+    const ranks = t === P ? [side > 0 ? 1 : 3] : (side > 0 ? [0, 1] : [4, 3]);
+    const out = [];
+    for (const r of ranks) for (let f = 0; f < 5; f++) {
+      const s = r * 5 + f;
+      if (b[s]) continue;
+      const nb = Array.from(b); nb[s] = t * side;
+      if (setupOk(nb)) out.push(s);
+    }
+    return out;
+  }
+  // The bot places its new piece where White's best reply (3 plies) does the least damage.
+  function botPlace(b, t, noise) {
+    const opts = placeSquares(b, t, -1);
+    if (opts.length <= 1) return opts.length ? opts[0] : -1;
+    let best = -1, bv = Infinity;
+    for (const s of opts) {
+      const nb = Array.from(b); nb[s] = -t;
+      const pos = new Position(nb);
+      const se = new Searcher(pos); se.deadline = Date.now() + 1500;
+      const v = se.negamax(3, -INF, INF, 0) + gauss() * (noise == null ? 12 : noise);
+      if (v < bv) { bv = v; best = s; }
+    }
+    return best;
+  }
+  // Grow the bot for `round`: add the piece that lands its material closest to yours + the lead.
+  // With no room left, promote its weakest piece instead. Returns { board, added } or { board, upgraded }.
+  function botGrow(board, round) {
+    const b = Array.from(board);
+    const need = material(b, 1) + leadFor(round) - material(b, -1);
+    // never fall level or behind if any piece avoids it; then get as close to the target as possible
+    const order = [P, N, B, R, Q]
+      .map(t => ({ t, d: (PV[t] > need - leadFor(round) ? 0 : 100) + Math.abs(PV[t] - need) + Math.random() * 0.9 }))
+      .sort((x, y) => x.d - y.d);
+    for (const { t } of order) {
+      const s = botPlace(b, t);
+      if (s >= 0) { b[s] = -t; return { board: b, added: { t, sq: s } }; }
+    }
+    // full: upgrade the weakest piece one or more steps toward the target
+    const mine = [];
+    for (let s = 0; s < 25; s++) if (b[s] < 0 && b[s] !== -K && b[s] !== -Q) mine.push(s);
+    mine.sort((x, y) => PV[-b[x]] - PV[-b[y]]);
+    for (const s of mine) {
+      const from = -b[s];
+      const ups = [N, B, R, Q].filter(t => PV[t] > PV[from])
+        .sort((x, y) => Math.abs(PV[x] - PV[from] - need) - Math.abs(PV[y] - PV[from] - need));
+      for (const t of ups) {
+        const nb = Array.from(b); nb[s] = -t;
+        if (setupOk(nb)) return { board: nb, upgraded: { from, t, sq: s } };
+      }
+    }
+    return { board: b };
+  }
+  // Pieces offered to you after a win: up to 3 different types, rarer as they get stronger.
+  function offerPieces(b, round) {
+    const w = { [P]: 30, [N]: 24, [B]: 24, [R]: round >= 3 ? 16 : 0, [Q]: round >= 5 ? 9 : 0 };
+    let pool = [P, N, B, R, Q].filter(t => w[t] > 0 && placeSquares(b, t, 1).length);
+    const out = [];
+    while (pool.length && out.length < 3) {
+      let x = Math.random() * pool.reduce((a, t) => a + w[t], 0);
+      const t = pool.find(t => (x -= w[t]) < 0) || pool[pool.length - 1];
+      out.push(t); pool = pool.filter(u => u !== t);
+    }
+    return out.sort((x, y) => x - y);
+  }
+
+  function fromMoves(board, list) {
+    const p = new Position(board);
+    for (const m of list) p.make(m);
+    return p;
+  }
+
+  const api = { Position, P, N, B, R, Q, K, FILES, LETTER, VALUE, PV, NAME, START, ROUNDS, sqName, rk, fl, LEVELS, chooseMove, fromMoves, MATE, evaluate, botFor, ROUND_BOT, leadFor, material, setupOk, placeSquares, botPlace, botGrow, offerPieces };
+  root.Gauntlet = api;
+})(typeof self !== 'undefined' ? self : this);
+</script>
+<script>
+"use strict";
+(() => {
+  const C = window.Gauntlet, K = C.K, P = C.P;
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('gt6_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('gt6_' + k, JSON.stringify(v)); } catch {} },
+    del(k) { try { localStorage.removeItem('gt6_' + k); } catch {} },
+  };
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const BLURB = {
+    1: 'Cheap, but it can promote. Starts on your second row.',
+    2: 'Jumps over pieces. Strong in the crowded early middle.',
+    3: 'Long diagonals. Only ever sees half the board.',
+    4: 'Owns open files. The best endgame piece you can get.',
+    5: 'Everything at once. Rare, and it shows.',
+  };
+
+  // ---------- state ----------
+  // run: { round, board[25], newBot:{t,sq}|{from,t,sq}, mine:sq, game:{moves,sans,done,outcome,reason,tb,hints,flip}, offer:[types], placing:type, dead, cleared }
+  let run = store.get('run', null);
+  let pos = null, legal = [], over = null, selected = -1, tip = null;
+  let thinking = false, reqId = 0, hintReq = 0;
+  let soundOn = store.get('sound', true);
+  const G = () => run.game;
+  const stats = () => store.get('stats', { best: 0, runs: 0, beaten: 0 });
+
+  // ---------- engine worker ----------
+  const engineSrc = document.getElementById('engine').textContent;
+  const workerSrc = engineSrc + `
+    self.onmessage = (e) => {
+      const { id, type, board, moves, round, time } = e.data;
+      if (type === 'grow') { self.postMessage({ id, grown: Gauntlet.botGrow(board, round) }); return; }
+      const pos = Gauntlet.fromMoves(board, moves);
+      const t0 = Date.now();
+      const lvl = time ? 'max' : Gauntlet.botFor(round);
+      const res = Gauntlet.chooseMove(pos, lvl, time);
+      const minDelay = time || lvl.time ? 0 : 350 + Math.random() * 450;
+      setTimeout(() => self.postMessage({ id, move: res.move }), Math.max(0, minDelay - (Date.now() - t0)));
+    };`;
+  const workerUrl = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' }));
+  let worker = makeWorker();
+  function makeWorker() { const w = new Worker(workerUrl); w.onmessage = onEngine; return w; }
+
+  // ---------- pieces ----------
+  const GLYPH = { 2: '♞', 3: '♝', 4: '♜', 5: '♛', 6: '♚' };
+  const PAWN_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor">'
+    + '<circle cx="50" cy="30" r="15"/>'
+    + '<path d="M50,45 C39,45 33,57 31,67 C29,75 25,79 23,83 L77,83 C75,79 71,75 69,67 C67,57 61,45 50,45 Z"/>'
+    + '<rect x="17" y="83" width="66" height="11" rx="5.5"/></g></svg>';
+  const glyphHTML = t => t === 1 ? PAWN_SVG : GLYPH[t];
+  const pieceEl = p => {
+    const el = document.createElement('div');
+    el.className = 'pc ' + (p > 0 ? 'w' : 'b');
+    el.innerHTML = glyphHTML(Math.abs(p));
+    return el;
+  };
+  const countLine = (b, side) => {
+    const n = {}; for (const p of b) if (p * side > 0 && Math.abs(p) !== K) n[Math.abs(p)] = (n[Math.abs(p)] || 0) + 1;
+    return [5, 4, 3, 2, 1].filter(t => n[t]).map(t => `${n[t]} ${C.NAME[t].toLowerCase()}${n[t] > 1 ? 's' : ''}`).join(', ') || 'just the king';
+  };
+  function matHTML(b) {
+    const me = C.material(b, 1), bot = C.material(b, -1);
+    return `<div><span class="kicker">You · ${me}</span><span>${countLine(b, 1)}</span></div>`
+      + `<div><span class="kicker" style="color:var(--bad);">Bot · ${bot}</span><span>${countLine(b, -1)}</span></div>`;
+  }
+
+  // static 5x5 preview of a setup (intro, placement, results)
+  function drawMini(el, b, opts = {}) {
+    el.innerHTML = '';
+    for (let v = 0; v < 25; v++) {
+      const r = 4 - ((v / 5) | 0), f = v % 5, s = r * 5 + f;
+      const d = document.createElement('div');
+      let cls = 'sq ' + ((r + f) % 2 === 0 ? 'd' : 'l');
+      if (opts.mark && opts.mark[s]) cls += ' ' + opts.mark[s];
+      if (opts.spots && opts.spots.includes(s)) cls += ' spot';
+      d.className = cls; d.dataset.sq = s;
+      if (b[s]) d.appendChild(pieceEl(b[s]));
+      if (opts.spots && opts.spots.includes(s) && opts.ghost) {
+        const g = pieceEl(opts.ghost); g.classList.add('ghosted'); d.appendChild(g);
+      }
+      el.appendChild(d);
+    }
+  }
+
+  // ---------- screens ----------
+  const SCREENS = ['home', 'intro', 'game', 'reward', 'over'];
+  const show = id => { for (const s of SCREENS) $(s).classList.toggle('hidden', s !== id); window.scrollTo(0, 0); };
+  function save() { if (run) store.set('run', run); else store.del('run'); }
+
+  function openHome() {
+    cancelThinking();
+    const st = stats();
+    $('bestRound').textContent = st.best ? (st.best > C.ROUNDS ? 'All ' + C.ROUNDS : 'Round ' + st.best) : '—';
+    $('runsPlayed').textContent = st.runs;
+    $('runsWon').textContent = st.beaten;
+    $('contRow').classList.toggle('hidden', !run);
+    if (run) $('contBtn').textContent = `Continue run · Round ${run.round}`;
+    $('newRunBtn').textContent = run ? 'Start a new run' : 'Start a run';
+    show('home');
+  }
+
+  function newRun() {
+    cancelThinking();
+    const st = stats();
+    st.runs++; st.best = Math.max(st.best, 1); store.set('stats', st);
+    run = { round: 1, board: Array.from(C.START), newBot: null, mine: -1, game: null, offer: null, placing: null };
+    save(); openIntro();
+  }
+
+  function openIntro() {
+    const b = C.botFor(run.round), nb = run.newBot;
+    $('introKicker').textContent = run.round === 1 ? 'A new run' : `Round ${run.round - 1} cleared`;
+    $('introTitle').textContent = run.round === C.ROUNDS ? `Final round` : `Round ${run.round} of ${C.ROUNDS}`;
+    let blurb = `The bot plays at about ${b.elo} Elo`;
+    if (nb && nb.from) blurb += ` and promoted a ${C.NAME[nb.from].toLowerCase()} to a ${C.NAME[nb.t].toLowerCase()}.`;
+    else if (nb) blurb += ` and added a ${C.NAME[nb.t].toLowerCase()} on ${C.sqName(nb.sq)}.`;
+    else blurb += '. You move first. Push that pawn, or keep it home and use your king.';
+    $('introBlurb').textContent = blurb;
+    const mark = {};
+    if (nb) mark[nb.sq] = 'newp';
+    if (run.mine >= 0) mark[run.mine] = 'mine';
+    drawMini($('introBoard'), run.board, { mark });
+    $('introMat').innerHTML = matHTML(run.board);
+    $('playRoundBtn').textContent = run.game && !run.game.done ? `Resume round ${run.round}` : `Play round ${run.round}`;
+    show('intro');
+  }
+
+  function startRound() {
+    if (!run.game || run.game.done) run.game = { moves: [], sans: [], done: false, tb: 1, hints: 1, flip: false };
+    save();
+    load(); show('game'); render(); maybeBot();
+  }
+  function load() {
+    pos = C.fromMoves(run.board, G().moves);
+    selected = -1; tip = null;
+    refresh();
+  }
+  function refresh() {
+    const st = pos.status();
+    over = st.over ? st : null;
+    legal = st.over ? [] : st.moves;
+  }
+
+  function play(m, animate) {
+    const san = pos.san(m, legal);
+    const done = () => {
+      pos.make(m);
+      G().moves.push(m); G().sans.push(san);
+      selected = -1; tip = null;
+      refresh();
+      sound(san.includes('x'), /[+#]/.test(san));
+      if (over) finish(); else save();
+      render();
+      if (over) setTimeout(afterGame, 900); else maybeBot();
+    };
+    animate ? fly(m, done) : done();
+  }
+
+  function finish(resigned) {
+    const g = G();
+    if (g.done) return;
+    g.done = true;
+    let r = 'd';
+    if (resigned) r = 'l';
+    else if (over.result !== '1/2-1/2') r = over.result === '1-0' ? 'w' : 'l';
+    g.outcome = r;
+    g.reason = resigned ? 'Resigned' : over.reason;
+    const st = stats();
+    if (r === 'w') {
+      st.best = Math.max(st.best, run.round + 1);
+      if (run.round >= C.ROUNDS) { st.beaten++; run.cleared = true; }
+      else run.offer = C.offerPieces(run.board, run.round + 1);
+    }
+    store.set('stats', st);
+    save();
+  }
+
+  function afterGame() {
+    const g = G();
+    if (g.outcome === 'w') run.cleared ? openOver() : openReward();
+    else if (g.outcome === 'd') {
+      banner(`Draw. Replay round ${run.round}.`);
+      run.game = null; save();
+      setTimeout(openIntro, reduced() ? 0 : 900);
+    } else openOver();
+  }
+
+  // ---------- rewards ----------
+  function openReward() {
+    const g = G();
+    $('rewardKicker').textContent = `Round ${run.round} cleared · ${g.reason} in ${Math.ceil(g.moves.length / 2)} moves`;
+    if (run.placing) { openPlace(run.placing); show('reward'); return; }
+    const next = C.botFor(run.round + 1);
+    $('rewardBlurb').textContent = `Next up: round ${run.round + 1}, a bot at about ${next.elo} Elo that adds a piece of its own and stays ${C.leadFor(run.round + 1)} ahead in material.`;
+    $('cards').innerHTML = run.offer.map(t => `<button class="ucard" data-t="${t}"><span class="pg w">${glyphHTML(t)}</span><b>${C.NAME[t]}</b><span>${BLURB[t]}</span><em>+${C.PV[t]}</em></button>`).join('');
+    for (const b of $('cards').querySelectorAll('.ucard')) b.onclick = () => openPlace(+b.dataset.t);
+    $('pickStep').classList.remove('hidden'); $('placeStep').classList.add('hidden');
+    show('reward');
+  }
+  function openPlace(t) {
+    run.placing = t; save();
+    $('placeTitle').textContent = `Place your ${C.NAME[t].toLowerCase()}.`;
+    const spots = C.placeSquares(run.board, t, 1);
+    drawMini($('placeBoard'), run.board, { spots, ghost: t });
+    for (const el of $('placeBoard').querySelectorAll('.spot')) el.onclick = () => place(t, +el.dataset.sq);
+    $('pickStep').classList.add('hidden'); $('placeStep').classList.remove('hidden');
+  }
+  function place(t, sq) {
+    if (place.busy) return;
+    place.busy = true;
+    const b = Array.from(run.board); b[sq] = t;
+    const round = run.round + 1;
+    drawMini($('placeBoard'), b, { mark: { [sq]: 'mine' } });
+    // the bot picks and places its own piece in the worker (it searches each square)
+    const id = ++reqId;
+    growCb = { id, fn: grown => {
+      place.busy = false;
+      run.board = grown.board;
+      run.newBot = grown.added || grown.upgraded || null;
+      run.mine = sq;
+      run.round = round;
+      run.game = null; run.offer = null; run.placing = null;
+      save(); openIntro();
+    } };
+    worker.postMessage({ id, type: 'grow', board: b, round });
+  }
+  let growCb = null;
+
+  function openOver() {
+    const g = G();
+    const cleared = run.cleared ? C.ROUNDS : run.round - 1;
+    const st = stats();
+    if (run.cleared) {
+      $('overKicker').textContent = 'Gauntlet beaten';
+      $('overTitle').textContent = `All ${C.ROUNDS} rounds cleared.`;
+      $('overBlurb').textContent = `${g.reason} against the ${C.botFor(C.ROUNDS).elo} bot. You built this army from one pawn.`;
+    } else {
+      $('overKicker').textContent = 'Run over';
+      $('overTitle').textContent = cleared ? `You cleared ${cleared} round${cleared === 1 ? '' : 's'}.` : 'Out in round 1.';
+      $('overBlurb').textContent = `${g.reason} in round ${run.round}.`
+        + (cleared && run.round >= st.best ? ' That is your best run.' : st.best > 1 ? ` Your best is round ${Math.min(st.best, C.ROUNDS)}.` : '');
+    }
+    drawMini($('overBoard'), run.board);
+    $('overMat').innerHTML = matHTML(run.board);
+    run.dead = true; save();
+    show('over');
+  }
+  async function share() {
+    const cleared = run.cleared ? C.ROUNDS : run.round - 1;
+    const text = run.cleared
+      ? `I beat all ${C.ROUNDS} rounds of the Gauntlet on jettiverson.com ♞ Started with a king and a pawn, finished with ${countLine(run.board, 1)}.`
+      : `I cleared ${cleared} round${cleared === 1 ? '' : 's'} of the Gauntlet on jettiverson.com ♞ 5×5 chess where you start with a king and a pawn and earn the rest.`;
+    const url = 'https://jettiverson.com/play/gauntlet';
+    try {
+      if (navigator.share) { await navigator.share({ text, url }); return; }
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      toast('Copied to clipboard');
+    } catch { /* dismissed */ }
+  }
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+  function banner(msg) {
+    const t = $('banner'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(banner._t); banner._t = setTimeout(() => t.classList.remove('show'), 1600);
+  }
+
+  // ---------- bot ----------
+  function maybeBot() {
+    if (over || G().done || pos.side === 1) return;
+    thinking = true;
+    worker.postMessage({ id: ++reqId, board: run.board, moves: G().moves, round: run.round });
+    render();
+  }
+  function onEngine(e) {
+    const { id, move, grown } = e.data;
+    if (grown) { if (growCb && growCb.id === id) { const f = growCb.fn; growCb = null; f(grown); } return; }
+    if (id !== reqId) return;
+    thinking = false;
+    if (id === hintReq) {
+      hintReq = 0;
+      if (move) tip = { from: move & 31, to: (move >> 5) & 31 };
+      render(); return;
+    }
+    if (!move || over || pos.side === 1) { render(); return; }
+    play(move, true);
+  }
+  function cancelThinking() {
+    if (thinking) { worker.terminate(); worker = makeWorker(); }
+    thinking = false; hintReq = 0; reqId++;
+  }
+
+  function undo() {
+    const g = G();
+    if (g.done || g.tb <= 0 || !g.moves.length) return;
+    cancelThinking();
+    do { pos.unmake(); g.moves.pop(); g.sans.pop(); } while (g.moves.length && g.moves.length % 2 !== 0);
+    g.tb--;
+    selected = -1; tip = null;
+    refresh(); save(); render();
+  }
+  function hint() {
+    const g = G();
+    if (over || g.done || thinking || pos.side !== 1 || g.hints <= 0) return;
+    g.hints--; save();
+    thinking = true; hintReq = ++reqId;
+    worker.postMessage({ id: hintReq, board: run.board, moves: g.moves, round: run.round, time: 1200 });
+    render();
+  }
+  function resign() {
+    if (G().done) return;
+    if (!resign.armed) {
+      resign.armed = true; $('resignBtn').textContent = 'Tap to confirm';
+      setTimeout(() => { resign.armed = false; if (run && run.game && !run.game.done) $('resignBtn').textContent = 'Resign'; }, 2500);
+      return;
+    }
+    resign.armed = false;
+    cancelThinking();
+    over = { over: true, result: '0-1', reason: 'Resigned' };
+    finish(true);
+    render(); openOver();
+  }
+
+  // ---------- rendering ----------
+  const boardEl = $('board');
+  const flipped = () => !!(run && run.game && run.game.flip);
+  const vToSq = v => { const r = (v / 5) | 0, c = v % 5; return flipped() ? r * 5 + (4 - c) : (4 - r) * 5 + c; };
+  const sqToV = s => { for (let v = 0; v < 25; v++) if (vToSq(v) === s) return v; return -1; };
+  const cells = [];
+  for (let v = 0; v < 25; v++) { const d = document.createElement('div'); boardEl.appendChild(d); cells.push(d); }
+
+  function render() {
+    const g = G();
+    const last = g.moves.length ? g.moves[g.moves.length - 1] : null;
+    const chk = !g.done && pos.inCheck() ? pos.kingSq(pos.side) : -1;
+    const targets = selected >= 0 ? legal.filter(m => (m & 31) === selected) : [];
+    for (let v = 0; v < 25; v++) {
+      const s = vToSq(v), el = cells[v], r = C.rk(s), f = C.fl(s);
+      el.dataset.sq = s;
+      let cls = 'sq ' + ((r + f) % 2 === 0 ? 'd' : 'l');
+      if (last !== null && ((last & 31) === s || ((last >> 5) & 31) === s)) cls += ' last';
+      if (s === selected) cls += ' sel';
+      if (tip && (tip.from === s || tip.to === s)) cls += ' tip';
+      if (s === chk) cls += ' chk';
+      el.className = cls;
+      el.innerHTML = '';
+      if (v % 5 === 0) el.insertAdjacentHTML('beforeend', `<span class="coord r">${r + 1}</span>`);
+      if (v >= 20) el.insertAdjacentHTML('beforeend', `<span class="coord f">${'abcde'[f]}</span>`);
+      const p = pos.b[s];
+      if (p) el.appendChild(pieceEl(p));
+      if (targets.some(m => ((m >> 5) & 31) === s)) {
+        const d = document.createElement('div'); d.className = p ? 'ring' : 'dot'; el.appendChild(d);
+      }
+    }
+    const b = C.botFor(run.round);
+    $('oppRound').textContent = `Round ${run.round} bot`;
+    $('oppElo').textContent = `~${b.elo} Elo`;
+    const myTurn = !g.done && pos.side === 1;
+    $('oppSay').innerHTML = thinking && !hintReq ? '<span class="think"></span>thinking' : '&nbsp;';
+    $('youTurn').innerHTML = g.done ? (g.outcome === 'w' ? '<b style="color:var(--good)">round cleared</b>' : g.outcome === 'd' ? 'draw' : '<b style="color:var(--bad)">run over</b>')
+      : hintReq ? '<span class="think"></span>coach is looking' : myTurn ? (pos.inCheck() ? '<b style="color:var(--bad)">check!</b> your move' : 'your move') : '&nbsp;';
+    $('meBar').classList.toggle('turn', myTurn);
+    $('oppBar').classList.toggle('turn', !myTurn && !g.done);
+    $('undoBtn').textContent = `Takeback · ${g.tb}`;
+    $('undoBtn').disabled = g.done || g.tb <= 0 || !g.moves.length;
+    $('hintBtn').textContent = `Hint · ${g.hints}`;
+    $('hintBtn').disabled = g.done || thinking || !myTurn || g.hints <= 0;
+    $('resignBtn').disabled = g.done;
+    $('soundBtn').textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
+    renderCaptures();
+    renderMoves();
+  }
+
+  function renderCaptures() {
+    const cnt = (b, side) => { const c = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }; for (const p of b) if (p * side > 0 && Math.abs(p) !== K) c[Math.abs(p)]++; return c; };
+    const have = { 1: cnt(pos.b, 1), '-1': cnt(pos.b, -1) };
+    const start = { 1: cnt(run.board, 1), '-1': cnt(run.board, -1) };
+    const row = (el, victim, adv) => {
+      let html = '';
+      for (const t of [5, 4, 3, 2, 1]) for (let i = 0; i < Math.max(0, start[victim][t] - have[victim][t]); i++)
+        html += `<span class="capIcon ${victim > 0 ? 'w' : 'b'}">${glyphHTML(t)}</span>`;
+      if (adv > 0) html += `<span class="capAdv">+${adv}</span>`;
+      el.innerHTML = html || '&nbsp;';
+    };
+    const diff = C.material(pos.b, 1) - C.material(pos.b, -1);
+    row($('youCap'), -1, diff);
+    row($('oppCap'), 1, -diff);
+  }
+  function renderMoves() {
+    const g = G();
+    let html = '';
+    for (let i = 0; i < g.sans.length; i += 2)
+      html += `${i ? ' &nbsp; ' : ''}<b>${i / 2 + 1}.</b> ${g.sans[i]} ${g.sans[i + 1] || ''}`;
+    const el = $('moves');
+    el.innerHTML = html;
+    el.scrollTop = el.scrollHeight;
+  }
+
+  // ---------- input: tap or drag ----------
+  const canMove = () => run && run.game && !run.game.done && !thinking && pos.side === 1;
+  const movesTo = (from, to) => legal.filter(m => (m & 31) === from && ((m >> 5) & 31) === to);
+  let drag = null;
+  const ghost = $('ghost');
+
+  boardEl.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.sq'); if (!el || !canMove()) return;
+    const s = +el.dataset.sq;
+    if (selected >= 0 && s !== selected && movesTo(selected, s).length) { tryMove(selected, s, true); return; }
+    if (pos.b[s] > 0) {
+      const was = selected === s;
+      selected = s; tip = null; render();
+      drag = { from: s, x: e.clientX, y: e.clientY, moved: false, was };
+      boardEl.setPointerCapture(e.pointerId);
+    } else if (selected >= 0) { selected = -1; render(); }
+  });
+  boardEl.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (!drag.moved) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+      drag.moved = true;
+      const src = cells[sqToV(drag.from)].querySelector('.pc');
+      ghost.innerHTML = ''; ghost.appendChild(pieceEl(pos.b[drag.from]));
+      ghost.firstChild.style.fontSize = getComputedStyle(src).fontSize;
+      ghost.style.display = 'block';
+      src.classList.add('drag');
+    }
+    ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
+  });
+  boardEl.addEventListener('pointerup', e => {
+    if (!drag) return;
+    const d = drag; drag = null; ghost.style.display = 'none';
+    if (d.moved) {
+      const t = document.elementFromPoint(e.clientX, e.clientY);
+      const el = t && t.closest && t.closest('.sq');
+      const s = el ? +el.dataset.sq : -1;
+      if (s >= 0 && s !== d.from && movesTo(d.from, s).length) { tryMove(d.from, s, false); return; }
+      render();
+    } else if (d.was) { selected = -1; render(); }
+  });
+  boardEl.addEventListener('pointercancel', () => { drag = null; ghost.style.display = 'none'; render(); });
+
+  function tryMove(from, to, animate) {
+    const ms = movesTo(from, to);
+    if (ms.length === 1) { play(ms[0], animate); return; }
+    const box = document.querySelector('#promo .box'); box.innerHTML = '';
+    for (const t of [5, 4, 3, 2]) {
+      const b = document.createElement('button');
+      b.appendChild(pieceEl(t));
+      b.onclick = () => { $('promo').style.display = 'none'; play(ms.find(m => ((m >> 10) & 7) === t), animate); };
+      box.appendChild(b);
+    }
+    $('promo').style.display = 'flex';
+  }
+  $('promo').addEventListener('click', e => { if (e.target.id === 'promo') { $('promo').style.display = 'none'; selected = -1; render(); } });
+
+  function fly(m, done) {
+    const fv = sqToV(m & 31), tv = sqToV((m >> 5) & 31);
+    const src = cells[fv].querySelector('.pc');
+    if (!src || reduced()) { done(); return; }
+    const wrap = $('boardWrap'), wr = wrap.getBoundingClientRect();
+    const a = cells[fv].getBoundingClientRect(), b = cells[tv].getBoundingClientRect();
+    const f = src.cloneNode(true); f.classList.add('fly');
+    f.style.left = (a.left - wr.left) + 'px'; f.style.top = (a.top - wr.top) + 'px';
+    f.style.width = a.width + 'px'; f.style.height = a.height + 'px';
+    wrap.appendChild(f); src.style.visibility = 'hidden';
+    requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transform = `translate(${b.left - a.left}px, ${b.top - a.top}px)`; }));
+    setTimeout(() => { f.remove(); done(); }, 180);
+  }
+
+  let actx = null;
+  function sound(capture, check) {
+    if (!soundOn) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(check ? 520 : capture ? 190 : 260, t);
+      o.frequency.exponentialRampToValueAtTime(capture ? 90 : 140, t + .08);
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(capture ? .32 : .2, t + .004);
+      g.gain.exponentialRampToValueAtTime(.0001, t + .11);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .12);
+    } catch {}
+  }
+
+  // ---------- wiring ----------
+  $('newRunBtn').onclick = newRun;
+  $('contBtn').onclick = () => { if (run.game) load(); if (run.dead) openOver(); else if (run.offer) openReward(); else openIntro(); };
+  $('playRoundBtn').onclick = startRound;
+  $('introHome').onclick = openHome;
+  $('introAbandon').onclick = () => {
+    const b = $('introAbandon');
+    if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to abandon'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Abandon run'; }, 2500); return; }
+    delete b.dataset.armed; b.textContent = 'Abandon run';
+    run = null; save(); openHome();
+  };
+  $('undoBtn').onclick = undo;
+  $('hintBtn').onclick = hint;
+  $('flipBtn').onclick = () => { G().flip = !G().flip; save(); render(); };
+  $('resignBtn').onclick = resign;
+  $('menuBtn').onclick = openHome;
+  $('soundBtn').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); render(); };
+  $('shareBtn').onclick = share;
+  $('againBtn').onclick = newRun;
+  $('overHome').onclick = () => { run = null; save(); openHome(); };
+  $('placeBack').onclick = () => { run.placing = null; save(); openReward(); };
+  const backTo = (label, fn) => { show('game'); render(); $('menuBtn').textContent = label; $('menuBtn').onclick = () => { $('menuBtn').textContent = '← Home'; $('menuBtn').onclick = openHome; fn(); }; };
+  $('overView').onclick = () => backTo('← Back to results', openOver);
+  $('rewardView').onclick = () => backTo('← Pick your piece', openReward);
+
+  // ---------- boot ----------
+  if (run && run.dead) { run = null; save(); }
+  if (run && run.game) load();
+  if (run && run.game && !run.game.done) openIntro();
+  else openHome();
+})();
+</script>
+</body>
+</html>

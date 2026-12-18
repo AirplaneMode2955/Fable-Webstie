@@ -213,6 +213,34 @@ const projects: Project[] = [
   },
   {
     group: 'game',
+    title: 'Gauntlet',
+    description:
+      '5×5 chess as a run: start with a king and a pawn, earn a real piece with every win, and face a bot that grows its army too.',
+    longDescription:
+      'Round 1 is your king and pawn against the bot\'s king and two pawns. Every win offers three pieces, from pawns up to a rare queen, and you choose the square it starts on for the rest of the run. The bot adds a piece of its own each round, searching every square to find where it hurts you most, and it always starts a pawn or more ahead in material. Its play climbs from about 400 Elo to 2200 over 8 rounds. A draw replays the round, a loss ends the run, and clearing round 8 beats the Gauntlet.',
+    tags: ['Game', 'Chess', 'Roguelike', 'AI', 'JavaScript'],
+    image: '/projects/gauntlet.jpg',
+    imageAlt: 'Gauntlet: the round 4 setup, an earned army against the bot',
+    proof: 'Start with 2 pieces, finish with up to 9; bot climbs from ~400 to ~2200 Elo over 8 rounds',
+    play: '/play/gauntlet',
+    status: 'live',
+  },
+  {
+    group: 'game',
+    title: 'Fairway Chess',
+    description:
+      'A 5×5 chess variant I designed: before the first move, you and the bot draft water hazards and bunkers onto the board.',
+    longDescription:
+      'Each side places one water hazard and two bunkers before the game starts, and a bunker can go right under an enemy piece. Water can be flown over but never landed on. Sand stops anything moving through it, and a bishop, rook or queen in a bunker only moves one square until it climbs out. The bot drafts by testing every legal square with a short search, so it really will bury your queen. Built on the Mini Chess engine, with the same four levels and post-game review.',
+    tags: ['Game', 'Chess', 'Golf', 'AI', 'JavaScript'],
+    image: '/projects/fairway-chess.jpg',
+    imageAlt: 'Fairway Chess: a 5×5 wooden board with water and sand squares',
+    proof: 'Original variant; the bot drafts hazards by searching every placement',
+    play: '/play/fairway-chess',
+    status: 'live',
+  },
+  {
+    group: 'game',
     title: 'Table Talk',
     description:
       'Order five Premier League clubs by a hidden stat — founding year, ground size, titles won. One shot a day.',
