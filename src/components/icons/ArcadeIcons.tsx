@@ -59,6 +59,28 @@ function MiniBoardIcon(props: IconProps) {
   );
 }
 
+function FairwayBoardIcon(props: IconProps) {
+  // 6x6 board with a water hazard and a bunker, plus a pin
+  const water = new Set(['2-1', '3-1', '2-2']);
+  const sand = new Set(['3-4', '2-4', '3-3']);
+  const cells = [];
+  for (let r = 0; r < 6; r++)
+    for (let c = 0; c < 6; c++) {
+      const k = `${r}-${c}`;
+      const fill = water.has(k) ? '#3F8FB0' : sand.has(k) ? '#E3C98F' : (r + c) % 2 === 0 ? '#8B4A2B' : '#F2A65A';
+      cells.push(<rect key={k} x={8 + c * 8} y={8 + r * 8} width="8" height="8" fill={fill} />);
+    }
+  return (
+    <svg viewBox="0 0 64 64" fill="none" {...props}>
+      <rect x="4" y="4" width="56" height="56" rx="6" fill="#4A2C1A" />
+      {cells}
+      <rect x="43" y="10" width="2.4" height="24" rx="1.2" fill="#FFFFFF" />
+      <path d="M45.4 11l10 4-10 4v-8z" fill="#E63946" />
+      <circle cx="44.2" cy="34" r="2.6" fill="#2D2A26" />
+    </svg>
+  );
+}
+
 function GolfFlagIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 64 64" fill="none" {...props}>
@@ -227,6 +249,7 @@ export const arcadeIcons: Record<string, (props: IconProps) => React.JSX.Element
   birthdle: CakeIcon,
   'play-me-chess': ChessIcon,
   'mini-chess': MiniBoardIcon,
+  'fairway-chess': FairwayBoardIcon,
   'utah-golf-tinder': GolfFlagIcon,
   'table-talk': SoccerBadgeIcon,
   'career-signature': SignatureIcon,

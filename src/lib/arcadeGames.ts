@@ -47,6 +47,15 @@ export const arcadeGames: ArcadeGame[] = [
     mode: 'hosted',
   },
   {
+    slug: 'fairway-chess',
+    title: 'Fairway Chess',
+    blurb:
+      'My own chess variant: a golf course over the board. You can fly over water but never land in it, and sand stops anything rolling through. 18 holes, four bot levels.',
+    tags: ['Game', 'Chess', 'Golf', 'AI'],
+    year: '2026',
+    mode: 'hosted',
+  },
+  {
     slug: 'utah-golf-tinder',
     title: 'Utah Golf Tinder',
     blurb:

@@ -213,6 +213,20 @@ const projects: Project[] = [
   },
   {
     group: 'game',
+    title: 'Fairway Chess',
+    description:
+      'A chess variant I designed: full-board chess with water hazards and bunkers, across 18 holes, against a four-level bot.',
+    longDescription:
+      'Regular chess with a golf course over the middle of the board. You can fly over water but never land in it. Sand stops anything moving through it, and a bishop, rook or queen stuck in a bunker only moves one square. Each of the 18 holes is a seeded layout, mirrored so both sides play the same course. The engine is a new 8×8 build of the Mini Chess engine: it checks out against standard perft counts, then adds the hazard rules to move generation, check detection and evaluation, so the bot steers clear of bunkers and plays around water. It has the same four levels and post-game review, plus a scorecard showing the strongest bot you have beaten on each hole.',
+    tags: ['Game', 'Chess', 'Golf', 'AI', 'JavaScript'],
+    image: '/projects/fairway-chess.jpg',
+    imageAlt: 'Fairway Chess: a wooden chess board with water and sand squares',
+    proof: 'Original variant, 18 hole layouts, engine verified against standard perft counts',
+    play: '/play/fairway-chess',
+    status: 'live',
+  },
+  {
+    group: 'game',
     title: 'Table Talk',
     description:
       'Order five Premier League clubs by a hidden stat — founding year, ground size, titles won. One shot a day.',
