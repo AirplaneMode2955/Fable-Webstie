@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roxie Run</title>
+<meta name="description" content="Roxie stole the laundry. Tap to jump, grab socks and stay ahead of Izzy.">
+<!-- Roxie Run: a one-button runner in cut paper. Self-contained; rules live in #engine and are tested in src/lib/roxieRun.test.ts. -->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:#141c14;color:#e7e9e4;font:600 15px/1.4 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:100dvh;padding:12px;overflow:hidden}
+canvas{display:block;border-radius:18px;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}
+canvas:focus-visible{outline:3px solid #c9dbc3;outline-offset:3px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;min-height:42px}
+.bar a,.bar button{font:inherit;color:#c9dbc3;background:none;border:1px solid #c9dbc34d;border-radius:99px;padding:9px 18px;cursor:pointer;text-decoration:none}
+.bar a:hover,.bar button:hover{background:#c9dbc31a}
+.bar #share{background:#c9dbc3;color:#172417;border-color:#c9dbc3}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" role="img" aria-label="Roxie Run. Press space or tap to jump."></canvas>
+<div class="bar"><a id="back" href="/play" hidden>Arcade</a><button id="mute" type="button" aria-pressed="false">Sound on</button><button id="share" type="button" hidden>Share score</button></div>
+<p class="sr" role="status" id="say"></p>
+
+<script id="engine">
+/* Rules only: no drawing, no DOM. Distances are world pixels, y grows down, 0 is the ground. */
+self.RoxieRun = (function () {
+  const KINDS = { hydrant: { w: 26, h: 42 }, pots: { w: 46, h: 36 }, cactus: { w: 30, h: 50 }, cart: { w: 62, h: 54 } };
+  const M = 40; // pixels per metre on the scoreboard
+  const JUMP = -640, G_HOLD = 1500, G_FALL = 2700, START = 330;
+
+  function create(view, rng) {
+    return { state: 'ready', view, rng: rng || Math.random, dogX: view < 640 ? 112 : 150, top: view < 640 ? 540 : 640,
+      y: 0, vy: 0, hold: false, buffer: 0, dist: 0, speed: START, obs: [], socks: [], got: 0, next: 520, caught: 0 };
+  }
+  function start(s) { return Object.assign(create(s.view, s.rng), { state: 'run' }); }
+
+  function press(s) {
+    s.hold = true;
+    if (s.y === 0) s.vy = JUMP;
+    else s.buffer = 0.12; // pressed a touch early: jump on landing
+  }
+  function release(s) { s.hold = false; }
+
+  function spawn(s) {
+    // Easy things first; the golf cart waits until 60 m.
+    const kinds = ['hydrant', 'pots'].concat(s.dist > 1000 ? ['cactus'] : [], s.dist > 2400 ? ['cart'] : []);
+    const k = kinds[Math.floor(s.rng() * kinds.length)], x = s.view + 60;
+    s.obs.push({ k, x });
+    const gap = s.speed * (1.1 + s.rng() * 0.9);
+    const r = s.rng();
+    if (r < 0.3) [-62, 0, 62].forEach((d, i) => s.socks.push({ x: x + d, h: i === 1 ? 128 : 106, c: i }));
+    else if (r < 0.5) [0, 1, 2].forEach((i) => s.socks.push({ x: x + gap / 2 + (i - 1) * 34, h: 34, c: i }));
+    s.next = gap;
+  }
+
+  /** Advance dt seconds. Returns what happened, for sound and effects. */
+  function step(s, dt) {
+    const ev = [];
+    if (s.state === 'over') { s.caught += dt; return ev; }
+    if (s.state !== 'run') return ev;
+    const before = Math.floor(s.dist / M / 100);
+    s.speed = Math.min(s.top, s.speed + dt * 7);
+    const dx = s.speed * dt;
+    s.dist += dx;
+    if (Math.floor(s.dist / M / 100) > before) ev.push('hundred');
+    s.buffer = Math.max(0, s.buffer - dt);
+    if (s.y < 0 || s.vy < 0) {
+      s.vy += (s.hold && s.vy < 0 ? G_HOLD : G_FALL) * dt;
+      s.y += s.vy * dt;
+      if (s.y >= 0) { s.y = 0; s.vy = s.buffer ? JUMP : 0; s.buffer = 0; }
+    }
+    s.next -= dx;
+    if (s.next <= 0) spawn(s);
+    for (const o of s.obs) o.x -= dx;
+    for (const k of s.socks) k.x -= dx;
+    s.obs = s.obs.filter((o) => o.x > -90);
+    s.socks = s.socks.filter((k) => {
+      if (Math.abs(k.x - s.dogX - 8) < 36 && Math.abs(-s.y + 42 - k.h) < 40) { s.got++; ev.push('sock'); return false; }
+      return k.x > -40;
+    });
+    for (const o of s.obs) {
+      const b = KINDS[o.k];
+      if (Math.abs(o.x - s.dogX - 6) < b.w / 2 + 18 && -s.y < b.h - 10) { s.state = 'over'; ev.push('caught'); break; }
+    }
+    return ev;
+  }
+  return { KINDS, create, start, press, release, step, metres: (s) => Math.floor(s.dist / M) };
+})();
+</script>
+
+<script>
+const E=self.RoxieRun,H=400,G=326,P=1600,$=id=>document.getElementById(id),cv=$('c'),x=cv.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const L={sky:['#8fdcd6','#fff0c9'],sun:'#ffd45c',far:'#ffc187',mid:'#f79255',near:'#e96d3c',gr:'#c94f2e',ink:'#6d2715'};
+let W=800,dpr=1,layers=[],s=E.create(W),ph=0,t0=0,izzy=0,pops=[];
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
+let best=+store('roxierun:best')||0,muted=store('roxierun:muted')==='1';
+
+// ── paper layers, drawn once and tiled every P px ──
+const T=Math.PI*2/P,smooth=(a)=>X=>a.reduce((s,[k,h,p])=>s+h*Math.sin(X*T*k+p),0);
+function outline(lvl){
+ if(lvl===2){const f=smooth([[5,9,1],[9,4,2]]);return X=>300+f(X)}
+ const m=lvl?[[80,210,86],[620,330,64],[1180,240,96]]:[[260,190,130],[780,130,170],[1240,260,120]],b=lvl?292:268;
+ return X=>{let y=b+4*Math.sin(X*T*5);for(const[l,w,h]of m){const d=Math.min(X-l,l+w-X);if(d>-46)y=Math.min(y,b-h*Math.min(1,Math.max(0,(d+46)/54)))}return y}}
+let grain;{const g=document.createElement('canvas');g.width=g.height=160;const c=g.getContext('2d'),d=c.createImageData(160,160);for(let i=0;i<d.data.length;i+=4){const v=Math.random()<.5?255:90;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=Math.random()*20}c.putImageData(d,0,0);grain=g}
+function layout(){
+ const w=innerWidth-24,h=Math.max(180,innerHeight-90),a=Math.max(1.2,Math.min(2.1,w/h)),cw=Math.min(w,h*a,1100);
+ const nw=Math.round(H*a);if(nw!==W&&s.state!=='run'){W=nw;s=E.create(W)}
+ const ch=cw*H/W;cv.style.width=cw+'px';cv.style.height=ch+'px';
+ const nd=Math.min(2.5,Math.max(1,cw/W*(devicePixelRatio||1)));if(cv.width!==Math.round(W*nd)||!layers.length){dpr=nd;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);build()}}
+function build(){layers=[0,1,2,3].map(l=>{const o=document.createElement('canvas');o.width=Math.round(P*dpr);o.height=Math.round(H*dpr);const c=o.getContext('2d');c.scale(o.width/P,dpr);
+  const f=l<3?outline(l):()=>G,path=()=>{c.beginPath();c.moveTo(-40,H+40);for(let X=-40;X<=P+40;X+=4)c.lineTo(X,f(((X%P)+P)%P));c.lineTo(P+40,H+40);c.closePath()};
+  path();c.save();c.shadowColor=L.ink+'66';c.shadowBlur=16*dpr;c.shadowOffsetY=-3*dpr;c.fillStyle=[L.far,L.mid,L.near,L.gr][l];c.fill();c.restore();
+  c.save();c.clip();c.fillStyle=c.createPattern(grain,'repeat');c.fillRect(0,0,P,H);c.restore();c.strokeStyle='#fff';c.globalAlpha=.5;c.lineWidth=1.6;path();c.stroke();return o})}
+
+// ── Roxie, drawn from her photos: floppy ears, tan cheeks and brows, pink collar, teal tag ──
+const p2=s=>new Path2D(s),K='#2c2430',K2='#1f1923',TAN='#e09a55',PINK='#ff8fb3',TEAL='#2fa7a0';
+function piece(p,c,sh=3){x.save();x.shadowColor='rgba(70,20,10,.45)';x.shadowBlur=sh*dpr;x.shadowOffsetY=1.5*dpr;x.fillStyle=c;x.fill(p);x.restore()}
+const cap=(w,l)=>{const r=w/2;return p2(`M${-r} 0A${r} ${r} 0 0 1 ${r} 0V${l}A${r} ${r} 0 0 1 ${-r} ${l}Z`)};
+const R={body:p2('M-33-50Q-28-57-8-54Q10-56 20-58Q32-46 25-33Q14-26 2-33Q-12-39-22-32Q-37-35-33-50Z'),chest:p2('M27-46Q30-30 14-28Q20-36 20-48Z'),
+ head:p2('M10-36Q8-64 28-66Q42-66 45-55L55-51Q61-48 58-42Q53-37 43-37Q36-31 24-29Z'),muz:p2('M42-51L55-51Q61-48 58-42Q53-37 43-37Q34-41 42-51Z'),ear:p2('M27-64Q14-63 11-47Q11-37 18-38Q29-46 33-60Q31-64 27-64Z')};
+const leg2=cap(10,14),shin2=cap(6.5,15);
+function limb(px,py,a,far){x.save();x.translate(px,py);x.rotate(a);const k=far?K2:K,t=far?'#b87a3e':TAN;
+ x.save();x.translate(0,14);x.rotate(-a*.6+(px<0?.45:-.25)*Math.min(1,Math.abs(a)+.3));piece(shin2,t);x.restore();piece(leg2,k);x.restore()}
+function roxie(X,Y,ph,air,vy,dead,s=1){x.save();x.translate(X,Y);x.scale(s,s);const bob=air?0:Math.abs(Math.sin(ph))*-3;x.translate(0,bob);x.rotate(air?Math.max(-.22,Math.min(.2,vy*.0004)):Math.sin(ph)*.045);
+ const y=-34,A=air?[.95,-1.0,.7,-.75]:[Math.sin(ph)*.95,Math.sin(ph+2.6)*.95,Math.sin(ph+.6)*.95,Math.sin(ph+3.2)*.95];
+ limb(-14,y,A[2],1);limb(18,y,A[3],1);
+ x.save();x.translate(-28,-50);x.rotate(Math.sin(ph*1.5)*.22);x.strokeStyle=K;x.lineCap='round';x.lineWidth=7;x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(-14,-2,-18,-17);x.stroke();x.restore();
+ piece(R.body,K);x.fillStyle=TAN;x.fill(R.chest);limb(-21,y,A[0]);limb(12,y,A[1]);
+ x.save();x.translate(5,-15);x.scale(.9,.9);piece(R.head,K);x.fillStyle=TAN;x.fill(R.muz);
+ x.strokeStyle=PINK;x.lineWidth=6;x.lineCap='butt';x.beginPath();x.moveTo(10,-39);x.quadraticCurveTo(16,-30,27,-29);x.stroke();piece(p2('M20-26a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0-8.4 0'),TEAL,2);
+ const dot=(a,b,r,c)=>{x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill()};dot(58,-48.5,3.3,'#17121a');dot(38,-61,2,TAN);
+ if(dead){x.strokeStyle='#fff';x.lineWidth=2;x.lineCap='round';x.beginPath();x.arc(38,-53,3,Math.PI*1.1,Math.PI*1.9);x.stroke();x.fillStyle='#ff7f93';x.beginPath();x.ellipse(47,-34,3.2,6,0,0,7);x.fill()}else{dot(38,-54.5,2.7,'#fff');dot(38.7,-54.3,1.9,'#17121a')}
+ x.save();x.translate(28,-62);x.rotate(air?Math.max(-.2,Math.min(1,.5+vy*.0008)):.18+Math.sin(ph*1.0)*.16);x.translate(-28,62);piece(R.ear,K2);x.restore();x.restore();x.restore()}
+// ── Izzy: long wavy auburn hair, black and white sneakers ──
+function drawIzzy(X,Y,p,reach){x.save();x.translate(X,Y);x.translate(0,-Math.abs(Math.sin(p))*4);
+ const limb=(px,py,a,b,w,l,c1,c2,shoe)=>{x.save();x.translate(px,py);x.rotate(a);x.save();x.translate(0,l);x.rotate(b);if(shoe){piece(p2('M-6 13H4Q13 14 13 20H-6Z'),'#2b2530');x.fillStyle='#fff';x.fillRect(-6,18.5,19,2.5)}piece(cap(w*.85,l),c2);x.restore();piece(cap(w,l),c1);x.restore()};
+ const S='#f2c7a0',J='#3d6f9e',a=Math.sin(p);
+ limb(2,-78,reach?-1.5:-a*.9-.2,-.5,7,15,'#e9ddc8',S);
+ limb(0,-46,-a*.85,.35+Math.max(0,a)*.8,11,18,'#335f89','#335f89',1);limb(0,-46,a*.85,.35+Math.max(0,-a)*.8,11,18,J,J,1);
+ piece(p2('M-11-84Q0-91 11-84L10-44H-10Z'),'#fff6e2');
+ x.save();x.translate(-5,-104);x.rotate(.12+Math.sin(p*2)*.1);piece(p2('M4-10Q-14-10-17 6Q-19 16-27 21Q-21 24-25 34Q-14 35-9 26Q-2 28 2 14Z'),'#9c5430');x.restore();
+ piece(p2('M-11-101a12 12 0 1 0 24 0a12 12 0 1 0-24 0'),S);piece(p2('M-12-98Q-15-117 2-117Q14-117 14-106Q4-109 0-102Q-3-90-13-92Z'),'#9c5430',2);
+ x.fillStyle='#4a2c1a';x.beginPath();x.arc(8,-101,1.6,0,7);x.fill();x.strokeStyle='#b5543f';x.lineWidth=1.6;x.beginPath();x.arc(8,-96,3,.2,2);x.stroke();
+ limb(0,-78,reach?-1.35:a*.9-.2,-.5,7,15,'#fff6e2',S);x.restore()}
+
+const OB={hydrant:{d(){piece(p2('M-9 0V-28Q-9-38 0-38Q9-38 9-28V0Z'),'#fff6e2');piece(p2('M-13-4H13V0H-13ZM-12-28H12V-23H-12ZM-3-43H3V-37H-3Z'),'#ffd45c');piece(p2('M-15-18h6v8h-6ZM9-18h6v8h-6Z'),'#ffd45c')}},
+ cart:{d(){piece(p2('M-26-50L-22-12H-18L-21-50ZM20-50L27-18H31L25-50Z'),'#fff6e2');piece(p2('M-32-55Q0-61 32-55V-49H-32Z'),'#fff6e2');piece(p2('M-36-26H-14V-12H4L11-24H26Q38-20 37-5H-36Z'),'#3fb0a8');for(const a of[-22,23]){piece(p2(`M${a-8}-7a8 8 0 1 0 16 0a8 8 0 1 0-16 0`),'#2c2430');piece(p2(`M${a-3}-7a3 3 0 1 0 6 0a3 3 0 1 0-6 0`),'#fff6e2',0)}}},
+ pots:{d(){for(const[a,c]of[[-12,'#ff6f91'],[12,'#ffd45c']]){piece(p2(`M${a}-16V-24`),'#4c9a5a');for(let i=0;i<5;i++){const t=i*1.257;piece(p2(`M${a+5*Math.cos(t)-5}${' '}${-29+5*Math.sin(t)}a5 5 0 1 0 10 0a5 5 0 1 0-10 0`),c,1)}piece(p2(`M${a-10}-18H${a+10}L${a+7} 0H${a-7}Z`),'#fff6e2')}}},
+ cactus:{d(){piece(p2('M-6 0V-46A6 6 0 0 1 6-46V0Z'),'#3f9a63');piece(p2('M-6-14H-12Q-18-14-18-21V-30A3.5 3.5 0 0 1-11-30V-22H-6ZM6-20H12Q18-20 18-27V-37A3.5 3.5 0 0 0 11-37V-28H6Z'),'#3f9a63');piece(p2('M-4-51a4 4 0 1 0 8 0a4 4 0 1 0-8 0'),'#ff6f91',1)}}};
+const SC=['#ff5f8f','#fff6e2','#2fa7a0'];
+function sock(X,Y,c,z=1,r=0){x.save();x.translate(X,Y);x.rotate(r);x.scale(z,z);piece(p2('M-9-15H4V2L13 9Q16 17 7 18L-7 9Q-9 7-9 4Z'),SC[c]);x.fillStyle=c===1?'#e8603c':'#fff6e2';x.fillRect(-9,-12,13,4);x.restore()}
+
+// ── sound: a few blips, no files ──
+let ac;function tone(f,to,d,type='triangle',v=.13,at=0){if(muted)return;try{ac=ac||new(window.AudioContext||webkitAudioContext)();if(ac.state==='suspended')ac.resume();const n=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}catch{}}
+const SND={jump(){tone(330,620,.14)},sock(){tone(880,1320,.1,'sine')},hundred(){tone(660,660,.09);tone(990,990,.16,'triangle',.13,.1)},caught(){tone(420,170,.12,'sawtooth',.1);tone(460,160,.16,'sawtooth',.1,.17)}};
+
+function press(){
+ if(s.state==='run'){if(s.y===0)SND.jump();E.press(s);return}
+ if(s.state==='over'&&s.caught<.9)return;
+ layout();s=E.start(s);izzy=0;pops=[];$('share').hidden=true;$('say').textContent=''}
+function over(){const m=E.metres(s),rec=m>best;if(rec){best=m;store('roxierun:best',m)}s.record=rec;$('share').hidden=false;$('say').textContent=`Caught at ${m} metres with ${s.got} socks.`}
+
+function tick(dt){
+ for(const e of E.step(s,dt)){SND[e]?.();if(e==='sock')pops.push({t:0,y:G-42+s.y});if(e==='caught')over()}
+ if(s.state==='run'){ph+=dt*(12+s.speed/90);izzy=Math.min(1,izzy+dt/2.6)}
+ for(const p of pops)p.t+=dt;pops=pops.filter(p=>p.t<.5)}
+
+function text(t,a,b,z,al='left'){x.font=`800 ${z}px Manrope,system-ui,sans-serif`;x.textAlign=al;x.fillStyle=L.ink;x.fillText(t,a,b)}
+function draw(){
+ x.setTransform(cv.width/W,0,0,cv.height/H,0,0);const g=x.createLinearGradient(0,0,0,300);g.addColorStop(0,L.sky[0]);g.addColorStop(1,L.sky[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
+ for(const[r,a]of[[96,.18],[70,.3],[46,1]]){x.globalAlpha=a;x.fillStyle=L.sun;x.beginPath();x.arc(W*.7,120,r,0,7);x.fill()}x.globalAlpha=1;
+ layers.forEach((o,i)=>{const off=(s.dist*(calm&&i<3?0:[.06,.16,.4,1][i])+[180,0,60,0][i])%P;for(const k of[0,P])if(k-off<W&&k-off+P>0)x.drawImage(o,k-off,0,P,H)});
+ x.fillStyle='#fff';x.globalAlpha=.35;for(let i=0;i<14;i++)x.fillRect((((i*67+13*(i%3)-s.dist)%938)+938)%938-40,G+14+(i*23)%40,16+i%3*8,3);x.globalAlpha=1;
+ const shade=(a,w)=>{x.fillStyle=L.ink;x.globalAlpha=.3;x.beginPath();x.ellipse(a,G+7,w,4,0,0,7);x.fill();x.globalAlpha=1};
+ for(const o of s.obs){shade(o.x,E.KINDS[o.k].w*.62);x.save();x.translate(o.x,G+6);OB[o.k].d();x.restore()}
+ for(const k of s.socks)sock(k.x,G+6-k.h+(calm?0:Math.sin(s.dist/60+k.c)*3),k.c);
+ // Izzy starts right behind, drops off the back, and comes running when Roxie trips.
+ const D=s.dogX,far=-90,near=D-88,c=Math.min(1,s.caught/.7),ix=s.state==='over'?Math.max(near+(far-near)*izzy,far)+(D-56-Math.max(near+(far-near)*izzy,far))*(1-(1-c)*(1-c)):near+(far-near)*izzy;
+ if(ix>-80){shade(ix,18);drawIzzy(ix,G+6,s.state==='over'?c*14:s.state==='run'?ph*.8:.6,s.state==='over'&&c>.7)}
+ const y=s.state==='over'?s.y*Math.max(0,1-s.caught*5):s.y;
+ shade(D,Math.max(16,38+y*.12));roxie(D,G+6+y,s.state==='run'?ph:.35,y<0,s.vy,s.state==='over',1.12);
+ for(const p of pops){x.globalAlpha=1-p.t*2;text('+1',D+44,p.y-p.t*50-30,20)}x.globalAlpha=1;
+ text(E.metres(s)+' m',24,44,24);sock(34,72,0,.75);text(String(s.got),50,79,18);text('Best '+best+' m',W-24,44,18,'right');
+ const big=W<640?38:46,sm=W<640?16:17;
+ if(s.state==='ready'){text('Roxie Run',W/2,116,big,'center');text('Tap or press space to jump. Hold to jump higher.',W/2,146,sm,'center')}
+ if(s.state==='over'&&s.caught>.35){text('Izzy got you!',W/2,116,big,'center');text(s.record?'New best. Tap to run again.':'Tap to run again',W/2,146,sm,'center')}}
+
+let last=0,paused=false;
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(!paused)tick(dt);draw();requestAnimationFrame(loop)}
+document.addEventListener('visibilitychange',()=>{paused=document.hidden;E.release(s)});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();window.focus();press()});
+for(const e of['pointerup','pointercancel','blur'])addEventListener(e,()=>E.release(s));
+addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='ArrowUp')&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='A'){e.preventDefault();if(!e.repeat)press()}});
+addEventListener('keyup',()=>E.release(s));addEventListener('resize',layout);
+const showMute=()=>{$('mute').textContent=muted?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',muted)};
+$('mute').onclick=()=>{muted=!muted;store('roxierun:muted',muted?'1':'0');showMute();$('mute').blur()};showMute();
+$('share').onclick=async()=>{const t=`I made it ${E.metres(s)} m with ${s.got} stolen socks before Izzy caught me. Roxie Run: https://jettiverson.com/play/roxie-run`;
+ try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(t);$('share').textContent='Copied';setTimeout(()=>$('share').textContent='Share score',1800)}catch{prompt('Copy your score',t)}};
+$('back').hidden=self!==top; // the Arcade page already has a back link around the frame
+layout();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

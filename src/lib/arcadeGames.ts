@@ -20,6 +20,15 @@ export type ArcadeGame = {
 
 export const arcadeGames: ArcadeGame[] = [
   {
+    slug: 'roxie-run',
+    title: 'Roxie Run',
+    blurb:
+      'My dog stole the laundry. A one-button runner through paper red rock: jump the hydrants and golf carts, grab the socks, and stay ahead of Izzy.',
+    tags: ['Game', 'Runner', 'Canvas'],
+    year: '2026',
+    mode: 'hosted',
+  },
+  {
     slug: 'birthdle',
     title: 'Birthdle',
     blurb:
