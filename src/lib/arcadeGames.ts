@@ -56,6 +56,24 @@ export const arcadeGames: ArcadeGame[] = [
     mode: 'route',
   },
   {
+    slug: 'gauntlet',
+    title: 'Gauntlet',
+    blurb:
+      '5×5 chess where you start with a king and a pawn. Every win earns a real piece, but the bot grows too and plays stronger each round. One loss ends it.',
+    tags: ['Game', 'Chess', 'Roguelike', 'AI'],
+    year: '2026',
+    mode: 'hosted',
+  },
+  {
+    slug: 'fairway-chess',
+    title: 'Fairway Chess',
+    blurb:
+      'My own 5×5 chess variant. Before the first move you and the bot draft water hazards and bunkers onto the board, even right under each other’s pieces.',
+    tags: ['Game', 'Chess', 'Golf', 'AI'],
+    year: '2026',
+    mode: 'hosted',
+  },
+  {
     slug: 'utah-golf-tinder',
     title: 'Utah Golf Tinder',
     blurb:
