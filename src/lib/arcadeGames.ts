@@ -20,24 +20,6 @@ export type ArcadeGame = {
 
 export const arcadeGames: ArcadeGame[] = [
   {
-    slug: 'roxie-run',
-    title: 'Roxie Run',
-    blurb:
-      'My dog stole the laundry. Jump the golf carts, crawl under the clotheslines, grab socks to unlock outfits, and stay ahead of Izzy from red rock to snow.',
-    tags: ['Game', 'Runner', 'Canvas'],
-    year: '2026',
-    mode: 'hosted',
-  },
-  {
-    slug: 'birthdle',
-    title: 'Birthdle',
-    blurb:
-      "A Wordle riff where the hidden answer is a famous person's birthday. Built to test whether date-guessing carries the same daily-habit loop.",
-    tags: ['Game', 'Daily', 'Vanilla JS'],
-    year: '2025',
-    mode: 'hosted',
-  },
-  {
     slug: 'play-me-chess',
     title: 'Play Me in Chess',
     blurb:
@@ -47,11 +29,11 @@ export const arcadeGames: ArcadeGame[] = [
     mode: 'hosted',
   },
   {
-    slug: 'mini-chess',
-    title: 'Mini Chess',
+    slug: 'roxie-run',
+    title: 'Roxie Run',
     blurb:
-      'Chess cut down to a 5×5 board: one of every piece, one row of pawns, no room to hide. Play a bot at 400, 1000 or 2000 Elo, or the full-strength engine.',
-    tags: ['Game', 'Chess', 'AI'],
+      'My dog stole the laundry. Jump the golf carts, crawl under the clotheslines, grab socks to unlock outfits, and stay ahead of Izzy from red rock to snow.',
+    tags: ['Game', 'Runner', 'Canvas'],
     year: '2026',
     mode: 'hosted',
   },
@@ -63,6 +45,24 @@ export const arcadeGames: ArcadeGame[] = [
     tags: ['Game', 'Chess', 'Daily'],
     year: '2026',
     mode: 'route',
+  },
+  {
+    slug: 'birthdle',
+    title: 'Birthdle',
+    blurb:
+      "A Wordle riff where the hidden answer is a famous person's birthday. Built to test whether date-guessing carries the same daily-habit loop.",
+    tags: ['Game', 'Daily', 'Vanilla JS'],
+    year: '2025',
+    mode: 'hosted',
+  },
+  {
+    slug: 'mini-chess',
+    title: 'Mini Chess',
+    blurb:
+      'Chess cut down to a 5×5 board: one of every piece, one row of pawns, no room to hide. Play a bot at 400, 1000 or 2000 Elo, or the full-strength engine.',
+    tags: ['Game', 'Chess', 'AI'],
+    year: '2026',
+    mode: 'hosted',
   },
   {
     slug: 'gauntlet',
