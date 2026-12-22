@@ -542,9 +542,14 @@ export default function ChessDashboard() {
             A bot trained on these exact games plays my openings at my strength. Longest win run on record: {d.allStreak.longestWin}.
           </p>
         </div>
-        <Link href="/play/play-me-chess" className="shrink-0 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary">
-          Play The Eldrick →
-        </Link>
+        <div className="flex shrink-0 flex-wrap gap-3">
+          <Link href="/play/play-me-chess" className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary">
+            Play The Eldrick →
+          </Link>
+          <Link href="/play/blunder-of-the-day" className="rounded-full border border-primary/30 px-5 py-2.5 text-sm font-semibold text-primary">
+            Fix my blunders →
+          </Link>
+        </div>
       </div>
     </div>
   );

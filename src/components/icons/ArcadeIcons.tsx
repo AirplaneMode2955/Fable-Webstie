@@ -59,6 +59,24 @@ function MiniBoardIcon(props: IconProps) {
   );
 }
 
+/** A toppled king with the "??" chess notation gives a blunder. */
+function BlunderIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" {...props}>
+      <ellipse cx="32" cy="55" rx="25" ry="4" fill="#2D2A26" opacity="0.35" />
+      <g transform="rotate(78 32 40)">
+        <path d="M23 60l4-22h10l4 22z" fill="#F2C94C" />
+        <rect x="20" y="57" width="24" height="7" rx="2" fill="#C98F22" />
+        <path d="M23 38c-4-8 2-12 9-8 7-4 13 0 9 8z" fill="#F2C94C" />
+        <path d="M30.5 16h3v4h4v3h-4v7h-3v-7h-4v-3h4z" fill="#E8B33D" />
+      </g>
+      <path d="M36 11c0-9 13-8 12 0-.5 4-5 4-5 9M51 11c0-9 13-8 12 0-.5 4-5 4-5 9" stroke="#E63946" strokeWidth="4" strokeLinecap="round" transform="translate(-6 3)" />
+      <circle cx="37" cy="29.5" r="2.5" fill="#E63946" />
+      <circle cx="52" cy="29.5" r="2.5" fill="#E63946" />
+    </svg>
+  );
+}
+
 function GolfFlagIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 64 64" fill="none" {...props}>
@@ -227,6 +245,7 @@ export const arcadeIcons: Record<string, (props: IconProps) => React.JSX.Element
   birthdle: CakeIcon,
   'play-me-chess': ChessIcon,
   'mini-chess': MiniBoardIcon,
+  'blunder-of-the-day': BlunderIcon,
   'utah-golf-tinder': GolfFlagIcon,
   'table-talk': SoccerBadgeIcon,
   'career-signature': SignatureIcon,

@@ -1,0 +1,79 @@
+import { Chess } from 'chess.js';
+import { describe, expect, it } from 'vitest';
+import {
+  LAUNCH, MAX_TRIES, applyVerdict, dailyIndex, judge, newAttempt, numbered, parseAttempt, shareText, sideToMove, tryMove,
+  type BlunderPuzzle,
+} from './game';
+import data from './puzzles.json';
+
+const puzzles = data as unknown as BlunderPuzzle[];
+const BACK_RANK = '6k1/1p3ppp/pq6/3n4/3P4/P4N2/1r3PPP/2Q1R1K1 w - - 0 24';
+const sample = { best: ['e1e8'], played: 'f3g5' } as BlunderPuzzle;
+
+describe('daily pick', () => {
+  it('starts at 0, walks forward, wraps, and copes with earlier dates', () => {
+    expect(dailyIndex(LAUNCH, 5)).toBe(0);
+    expect(dailyIndex('2026-12-23', 5)).toBe(1);
+    expect(dailyIndex('2026-12-27', 5)).toBe(0);
+    expect(dailyIndex('2026-12-21', 5)).toBe(4);
+  });
+  it('moves one a day across daylight saving changes', () => {
+    expect(dailyIndex('2027-03-15', 1000) - dailyIndex('2027-03-14', 1000)).toBe(1);
+  });
+});
+
+describe('moves', () => {
+  it('rejects illegal moves and spots checkmate', () => {
+    expect(tryMove(BACK_RANK, 'e1', 'd3')).toBeNull();
+    expect(tryMove(BACK_RANK, 'e1', 'e8')?.mate).toBe(true);
+  });
+  it('judges right, mine and wrong', () => {
+    expect(judge(sample, 'e1', 'e8')).toBe('right');
+    expect(judge(sample, 'f3', 'g5')).toBe('mine');
+    expect(judge(sample, 'h2', 'h3')).toBe('wrong');
+    expect(judge(sample, 'c1', 'c8', true)).toBe('right');
+  });
+  it('numbers lines from either side', () => {
+    expect(numbered(BACK_RANK, ['Ng5', 'Rb1', 'Qxb1'])).toBe('24. Ng5 Rb1 25. Qxb1');
+    expect(numbered(BACK_RANK.replace(' w ', ' b '), ['Rb1', 'Qxb1', 'Qxb1'])).toBe('24... Rb1 25. Qxb1 Qxb1');
+  });
+});
+
+describe('attempts', () => {
+  it('ends after three misses, and a solve is final', () => {
+    let a = newAttempt('x');
+    for (let i = 0; i < MAX_TRIES; i++) a = applyVerdict(a, 'wrong', 'a2a3');
+    expect(a.done).toBe('missed');
+    expect(applyVerdict(a, 'right', 'e1e8')).toBe(a);
+  });
+  it('restores only the same day and puzzle', () => {
+    const a = applyVerdict(newAttempt('d1:p'), 'wrong', 'a2a3');
+    expect(parseAttempt(JSON.stringify(a), 'd1:p').wrong).toHaveLength(1);
+    expect(parseAttempt(JSON.stringify(a), 'd2:p').wrong).toHaveLength(0);
+    expect(parseAttempt('nope', 'z')).toEqual(newAttempt('z'));
+  });
+  it('shares without giving the answer away', () => {
+    const a = applyVerdict(applyVerdict(newAttempt('x'), 'wrong', 'a2a3'), 'right', 'e1e8');
+    const t = shareText('2026-12-22', a);
+    expect(t).toContain('solved in 2');
+    expect(t).toContain('🟥🟩');
+    expect(t).not.toContain('e1e8');
+  });
+});
+
+describe('puzzle file', () => {
+  it('has puzzles with unique ids', () => {
+    expect(puzzles.length).toBeGreaterThan(0);
+    expect(new Set(puzzles.map((p) => p.id)).size).toBe(puzzles.length);
+  });
+  it.each(puzzles.map((p) => [p.id, p] as const))('%s is playable', (_id, p) => {
+    const from = (m: string) => [m.slice(0, 2), m.slice(2, 4)] as const;
+    expect(tryMove(p.fen, ...from(p.best[0]))?.move.san).toBe(p.bestSan);
+    for (const b of p.best) expect(tryMove(p.fen, ...from(b))).not.toBeNull();
+    expect(p.best).not.toContain(p.played);
+    expect(new Chess(p.fen).moves()).toContain(p.playedSan);
+    expect(p.line[0]).toBe(p.bestSan);
+    expect(['w', 'b']).toContain(sideToMove(p.fen));
+    expect(p.chance[0]).toBeGreaterThan(p.chance[1]);
+  });
+});

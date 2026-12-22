@@ -1,0 +1,10 @@
+{
+  "name": "blunder-builder",
+  "private": true,
+  "type": "module",
+  "description": "Offline tooling for /play/blunder. Kept out of the site's own install because Stockfish is ~200 MB.",
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "stockfish": "^19.0.0"
+  }
+}
