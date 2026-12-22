@@ -1,7 +1,8 @@
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import {
-  LAUNCH, MAX_TRIES, applyVerdict, dailyIndex, judge, newAttempt, numbered, parseAttempt, shareText, sideToMove, tryMove,
+  LAUNCH, MAX_TRIES, applyVerdict, dailyIndex, isOut, judge, moreTries, newAttempt, numbered, parseAttempt, shareText,
+  sideToMove, steps, triesLeft, tryMove,
   type BlunderPuzzle,
 } from './game';
 import data from './puzzles.json';
@@ -33,6 +34,13 @@ describe('moves', () => {
     expect(judge(sample, 'h2', 'h3')).toBe('wrong');
     expect(judge(sample, 'c1', 'c8', true)).toBe('right');
   });
+  it('moves the rook too when castling', () => {
+    const fen = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';
+    expect(steps(fen, ['O-O', 'O-O-O']).map((s) => s.slides)).toEqual([
+      [['e1', 'g1'], ['h1', 'f1']],
+      [['e8', 'c8'], ['a8', 'd8']],
+    ]);
+  });
   it('numbers lines from either side', () => {
     expect(numbered(BACK_RANK, ['Ng5', 'Rb1', 'Qxb1'])).toBe('24. Ng5 Rb1 25. Qxb1');
     expect(numbered(BACK_RANK.replace(' w ', ' b '), ['Rb1', 'Qxb1', 'Qxb1'])).toBe('24... Rb1 25. Qxb1 Qxb1');
@@ -40,11 +48,27 @@ describe('moves', () => {
 });
 
 describe('attempts', () => {
-  it('ends after three misses, and a solve is final', () => {
-    let a = newAttempt('x');
-    for (let i = 0; i < MAX_TRIES; i++) a = applyVerdict(a, 'wrong', 'a2a3');
-    expect(a.done).toBe('missed');
-    expect(applyVerdict(a, 'right', 'e1e8')).toBe(a);
+  const miss = (a = newAttempt('x'), n = MAX_TRIES) => {
+    for (let i = 0; i < n; i++) a = applyVerdict(a, 'wrong', 'a2a3');
+    return a;
+  };
+  it('pauses after three misses, and more tries keep it going', () => {
+    const out = miss();
+    expect(isOut(out)).toBe(true);
+    expect(out.done).toBeNull();
+    expect(applyVerdict(out, 'right', 'e1e8')).toBe(out);
+    const more = moreTries(out);
+    expect(triesLeft(more)).toBe(MAX_TRIES);
+    expect(moreTries(more)).toBe(more);
+    const solved = applyVerdict(miss(more, 1), 'right', 'e1e8');
+    expect(solved.done).toBe('solved');
+    expect(applyVerdict(solved, 'wrong', 'a2a3')).toBe(solved);
+    expect(shareText('2026-12-22', solved)).toContain('solved in 5');
+  });
+  it('restores extra rounds, and saves from before they existed', () => {
+    const a = miss(moreTries(miss()), 2);
+    expect(parseAttempt(JSON.stringify(a), 'x')).toEqual(a);
+    expect(triesLeft(parseAttempt('{"id":"x","wrong":["a2a3"],"hint":false,"done":null}', 'x'))).toBe(2);
   });
   it('restores only the same day and puzzle', () => {
     const a = applyVerdict(newAttempt('d1:p'), 'wrong', 'a2a3');
@@ -73,7 +97,12 @@ describe('puzzle file', () => {
     expect(p.best).not.toContain(p.played);
     expect(new Chess(p.fen).moves()).toContain(p.playedSan);
     expect(p.line[0]).toBe(p.bestSan);
-    expect(['w', 'b']).toContain(sideToMove(p.fen));
+    expect(sideToMove(p.prev.fen)).not.toBe(sideToMove(p.fen));
+    const lead = steps(p.prev.fen, [p.prev.san])[0];
+    expect(lead.fen).toBe(p.fen);
+    expect(p.prev.move.slice(0, 4)).toBe(lead.from + lead.to);
+    expect(steps(p.fen, p.line)).toHaveLength(p.line.length);
+    expect(steps(p.fen, [p.playedSan, ...p.punish])).toHaveLength(p.punish.length + 1);
     expect(p.chance[0]).toBeGreaterThan(p.chance[1]);
   });
 });

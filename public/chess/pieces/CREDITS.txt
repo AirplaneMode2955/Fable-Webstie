@@ -1,0 +1,3 @@
+Chess pieces by Colin M.L. Burnett (Cburnett), from Wikimedia Commons, where the
+set is offered under a choice of licenses, including BSD, GFDL and GPLv2+.
+https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces
