@@ -6,18 +6,23 @@ import {
   MAX_TRIES,
   applyVerdict,
   dailyIndex,
+  isOut,
   judge,
+  moreTries,
   newAttempt,
   numbered,
   parseAttempt,
   shareText,
   sideToMove,
+  slidesOf,
+  steps,
+  triesLeft,
   tryMove,
   type Attempt,
   type BlunderPuzzle,
 } from '@/lib/blunder/game';
 import { dayKey, emptyState, isConsecutive, parseState, prettyDate, recordDaily, type GameState } from '@/lib/tableTalk/game';
-import Board, { type Arrow } from './Board';
+import Board, { pieceSrc, type Arrow } from './Board';
 
 const puzzles = puzzleData as unknown as BlunderPuzzle[];
 const STREAK_KEY = 'blunder:v1';
@@ -38,8 +43,21 @@ function write(key: string, value: unknown) {
   }
 }
 
-const btn = 'rounded-full border border-primary/30 px-5 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 disabled:opacity-40 disabled:hover:bg-transparent';
-const btnMain = 'rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-fixed';
+const btn = 'rounded-lg bg-white/[0.07] px-5 py-3 text-sm font-semibold text-on-surface transition-colors hover:bg-white/[0.13] disabled:opacity-40 disabled:hover:bg-white/[0.07]';
+const btnMain = 'rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-fixed';
+const btnQuiet = 'px-2 py-3 text-sm text-on-surface-variant underline-offset-4 transition-colors hover:text-primary hover:underline disabled:opacity-40';
+
+const COLOR = { w: 'White', b: 'Black' } as const;
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** What the board shows right now. */
+type View = {
+  fen: string;
+  last?: [string, string];
+  slides?: [string, string][];
+  flash?: { squares: string[]; tone: 'good' | 'bad' };
+};
+type Line = 'best' | 'played';
 
 export default function Blunder() {
   const [today, setToday] = useState<string | null>(null);
@@ -47,58 +65,125 @@ export default function Blunder() {
   const [index, setIndex] = useState(0);
   const [practice, setPractice] = useState(false);
   const [attempt, setAttempt] = useState<Attempt>(newAttempt(''));
-  const [note, setNote] = useState('');
-  const [preview, setPreview] = useState<{ fen: string; squares: string[]; tone: 'good' | 'bad' } | null>(null);
+  const [view, setView] = useState<View>({ fen: puzzles[0].fen });
+  const [moveNo, setMoveNo] = useState(0);
+  /** theirs: the opponent is moving. mine: the visitor's turn. busy: judging a move. */
+  const [phase, setPhase] = useState<'theirs' | 'mine' | 'busy'>('theirs');
+  const [note, setNote] = useState<{ head: string; body: string } | null>(null);
+  /** After the puzzle: which line is on the board, and how many moves in. */
+  const [review, setReview] = useState<{ line: Line; at: number }>({ line: 'best', at: 0 });
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | undefined>(undefined);
+
+  function later(fn: () => void, ms: number) {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(fn, ms);
+  }
+  function show(v: View) {
+    setView(v);
+    setMoveNo((n) => n + 1);
+  }
+
+  /** Play the opponent's last move, then hand over the turn. */
+  function intro(p: BlunderPuzzle, wait: number) {
+    const [step] = steps(p.prev.fen, [p.prev.san]);
+    const after: View = { fen: p.fen, last: [step.from, step.to] };
+    setNote(null);
+    if (calm()) {
+      show(after);
+      setPhase('mine');
+      return;
+    }
+    show({ fen: p.prev.fen });
+    setPhase('theirs');
+    later(() => {
+      show({ ...after, slides: step.slides });
+      later(() => setPhase('mine'), 450);
+    }, wait);
+  }
 
   // The day comes from the visitor's clock, so pick the puzzle after mount.
   useEffect(() => {
     const day = dayKey();
     const i = dailyIndex(day, puzzles.length);
+    const saved = parseAttempt(read(ATTEMPT_KEY), `${day}:${puzzles[i].id}`);
     setToday(day);
     setIndex(i);
     setStreak(parseState(read(STREAK_KEY)));
-    setAttempt(parseAttempt(read(ATTEMPT_KEY), `${day}:${puzzles[i].id}`));
+    setAttempt(saved);
+    if (saved.done) show({ fen: puzzles[i].fen });
+    // On a first visit the site's loading screen covers the board for about two seconds.
+    else intro(puzzles[i], Math.max(1000, 2700 - performance.now()));
     return () => window.clearTimeout(timer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!today) return <div className="aspect-square max-w-xl animate-pulse rounded-2xl bg-surface-container-low" />;
+  if (!today) return <div className="aspect-square max-w-[560px] animate-pulse rounded-xl bg-surface-container-low" />;
 
   const p = puzzles[index];
   const side = sideToMove(p.fen);
-  const color = side === 'w' ? 'White' : 'Black';
-  const triesLeft = MAX_TRIES - attempt.wrong.length;
+  const me = COLOR[side];
+  const them = COLOR[side === 'w' ? 'b' : 'w'];
+  const left = triesLeft(attempt);
+  const out = isOut(attempt) && phase === 'mine';
   const solved = attempt.done === 'solved';
+  const lines: Record<Line, string[]> = { best: p.line, played: [p.playedSan, ...p.punish] };
 
   function save(next: Attempt) {
     setAttempt(next);
     if (practice) return;
     write(ATTEMPT_KEY, next);
-    if (next.done) {
-      const s = recordDaily(streak, today!, next.done === 'solved' ? MAX_TRIES - next.wrong.length : 0);
+    // Running out counts as today played, even if they never come back for more tries.
+    if (next.done || isOut(next)) {
+      const s = recordDaily(streak, today!, next.done === 'solved' ? Math.max(0, MAX_TRIES - next.wrong.length) : 0);
       setStreak(s);
       write(STREAK_KEY, s);
     }
   }
 
-  function onMove(from: string, to: string) {
+  /** Put the board `at` moves into a line. 0 is the puzzle position. */
+  function goTo(line: Line, at: number, slide = true) {
+    window.clearTimeout(timer.current);
+    const all = steps(p.fen, lines[line]);
+    const s = all[at - 1];
+    setReview({ line, at });
+    show(s ? { fen: s.fen, last: [s.from, s.to], slides: slide ? s.slides : [] } : { fen: p.fen });
+  }
+  function playLine(line: Line, at = 1) {
+    if (calm()) return goTo(line, at, false);
+    goTo(line, at);
+    if (at < lines[line].length) later(() => playLine(line, at + 1), 1000);
+  }
+
+  function onMove(from: string, to: string, dragged: boolean) {
     const r = tryMove(p.fen, from, to);
-    if (!r || attempt.done || preview) return;
+    if (!r || attempt.done || phase !== 'mine' || left === 0) return;
     const v = judge(p, from, to, r.mate);
+    const right = v === 'right';
     const next = applyVerdict(attempt, v, from + to);
-    setPreview({ fen: r.fen, squares: [from, to], tone: v === 'right' ? 'good' : 'bad' });
+    setPhase('busy');
+    show({ fen: r.fen, slides: dragged ? [] : slidesOf(r.move), flash: { squares: [from, to], tone: right ? 'good' : 'bad' } });
     setNote(
-      v === 'right'
-        ? `${r.move.san} is right.`
+      right
+        ? { head: `${r.move.san} is right`, body: 'That beats what I played.' }
         : v === 'mine'
-          ? `${r.move.san} is exactly what I played. It did not go well.`
-          : `Not ${r.move.san}. Something better is there.`,
+          ? { head: `${r.move.san} is what I played`, body: 'It did not go well. Try again.' }
+          : { head: `Not ${r.move.san}`, body: 'Something better is there. Try again.' },
     );
-    timer.current = window.setTimeout(() => {
-      setPreview(null);
+    later(() => {
       save(next);
-    }, 900);
+      setPhase('mine');
+      if (!right) return show({ fen: p.fen, slides: slidesOf(r.move).map(([a, b]) => [b, a]) });
+      // Their move may be an equally good one; only play on when the stored line starts with it.
+      if (from + to === p.best[0].slice(0, 4) && p.line.length > 1) playLine('best', 2);
+      else setReview({ line: 'best', at: 1 });
+    }, 1000);
+  }
+
+  function reveal() {
+    save({ ...attempt, done: 'missed' });
+    goTo('best', 0);
+    if (!calm()) later(() => playLine('best'), 1400);
   }
 
   function another() {
@@ -107,7 +192,8 @@ export default function Blunder() {
     setPractice(true);
     setIndex(i);
     setAttempt(newAttempt(puzzles[i].id));
-    setNote('');
+    setReview({ line: 'best', at: 0 });
+    intro(puzzles[i], 900);
   }
 
   async function share() {
@@ -129,94 +215,121 @@ export default function Blunder() {
     }
   }
 
-  const arrows: Arrow[] = attempt.done && !preview
+  const arrows: Arrow[] = attempt.done && review.at === 0
     ? [{ move: p.played, tone: 'bad' }, { move: p.best[0], tone: 'good' }]
     : [];
   // A streak only counts if the last solve was today or yesterday.
   const last = streak.lastCompletedDate;
   const liveStreak = last && (last === today || isConsecutive(last, today)) ? streak.streak : 0;
 
+  const status = attempt.done
+    ? solved
+      ? { head: `Solved in ${attempt.wrong.length + 1}`, body: 'You played it better than I did.' }
+      : { head: `It was ${p.bestSan}`, body: 'It got both of us.' }
+    : out
+      ? { head: 'Out of tries', body: 'Keep going, or see the answer?' }
+      : phase === 'theirs'
+        ? { head: `You're ${me}`, body: `${them} is moving...` }
+        : note ?? {
+            head: 'Your turn',
+            body: `${them} played ${p.prev.san}. ${p.mateIn ? 'Find the checkmate.' : 'Find the best move.'}`,
+          };
+
+  const lineRow = (line: Line, label: string, chance: string, tone: string) => (
+    <button
+      type="button"
+      aria-pressed={review.line === line}
+      onClick={() => playLine(line)}
+      className={`flex w-full items-center gap-4 rounded-lg px-4 py-3 text-left transition-colors hover:bg-white/[0.1] ${review.line === line ? 'bg-white/[0.07]' : ''}`}
+    >
+      <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: tone }} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm text-on-surface-variant">{label}</span>
+        <span className="block text-lg font-semibold">{lines[line][0]}</span>
+      </span>
+      <span className="text-sm text-on-surface-variant">{chance}</span>
+    </button>
+  );
+  const total = lines[review.line].length;
+
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)] lg:gap-12">
-      <Board
-        key={p.id}
-        fen={preview?.fen ?? p.fen}
-        flipped={side === 'b'}
-        disabled={!!attempt.done || !!preview}
-        hint={attempt.hint && !attempt.done && !preview ? p.best[0].slice(0, 2) : undefined}
-        flash={preview}
-        arrows={arrows}
-        onMove={onMove}
-      />
+    <div className="grid grid-cols-[minmax(0,560px)] justify-center gap-x-12 gap-y-3 lg:grid-cols-[min(560px,calc(100dvh-13rem))_minmax(0,360px)] lg:justify-start lg:grid-rows-[auto_1fr] lg:gap-y-8">
+      <div className="flex min-h-14 items-center gap-3 lg:col-start-2 lg:gap-4 lg:pt-2" role="status">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={pieceSrc(side, 'k')} alt={`You are ${me}`} className="h-12 w-12 shrink-0 rounded-lg lg:h-14 lg:w-14 bg-[#739a78] p-1" />
+        <div>
+          <h2 className="text-xl font-semibold leading-tight text-on-surface lg:text-2xl">{status.head}</h2>
+          <p className="mt-0.5 text-[15px] text-on-surface-variant lg:text-base">{status.body}</p>
+        </div>
+      </div>
 
-      <div>
-        <p className="font-label text-xs uppercase tracking-luxe text-outline">
-          {practice ? 'Practice' : prettyDate(today)} · {p.speed} · I was {p.ratings[0]}, they were {p.ratings[1]}
-        </p>
+      <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+        <Board
+          key={p.id}
+          fen={view.fen}
+          flipped={side === 'b'}
+          disabled={!!attempt.done || phase !== 'mine' || out}
+          hint={attempt.hint && !attempt.done && phase === 'mine' && !out ? p.best[0].slice(0, 2) : undefined}
+          flash={view.flash}
+          arrows={arrows}
+          last={view.last}
+          slides={view.slides}
+          slideKey={moveNo}
+          onMove={onMove}
+        />
+      </div>
 
-        {!attempt.done ? (
+      <div className="lg:col-start-2">
+        {attempt.done ? (
           <>
-            <h2 className="mt-3 font-headline text-3xl italic text-primary md:text-4xl">I blew this one. Can you do better?</h2>
-            <p className="mt-3 text-on-surface-variant">
-              I&apos;m {color}, and it&apos;s my move. {p.mateIn ? 'There is a checkmate in here.' : 'One move is much better than the rest.'}
+            <div className="space-y-1">
+              {lineRow('best', 'Best move', p.mateIn ? `Mate in ${p.mateIn}` : `${p.chance[0]}% to win`, '#5cc07a')}
+              {lineRow('played', 'What I played', `${p.chance[1]}% to win`, '#e2725b')}
+            </div>
+            <div className="mt-4 flex items-center gap-2">
+              <button type="button" className={btn} aria-label="Back one move" disabled={review.at === 0} onClick={() => goTo(review.line, review.at - 1, false)}><span className="text-lg leading-none">&#8592;</span></button>
+              <button type="button" className={btn} aria-label="Forward one move" disabled={review.at >= total} onClick={() => goTo(review.line, review.at + 1)}><span className="text-lg leading-none">&#8594;</span></button>
+              <p className="min-w-0 pl-2 text-sm leading-snug text-on-surface-variant">{numbered(p.fen, lines[review.line])}</p>
+            </div>
+            <p className="mt-5 text-sm text-on-surface-variant">
+              {p.result === 'won' ? 'Somehow I still won' : p.result === 'drew' ? 'It ended in a draw' : 'I lost'}{' '}
+              {p.movesLeft <= 1 ? 'almost immediately' : `${p.movesLeft} moves later`}.{' '}
+              <a className="text-primary underline-offset-4 hover:underline" href={p.url} target="_blank" rel="noopener noreferrer">See the full game</a>
             </p>
-            <p className="mt-6 min-h-6 text-sm text-secondary" role="status">{note}</p>
-            <p className="mt-2 flex items-center gap-2 text-sm text-on-surface-variant">
-              Tries left
-              <span aria-hidden className="flex gap-1.5">
-                {Array.from({ length: MAX_TRIES }, (_, i) => (
-                  <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < triesLeft ? 'bg-primary' : 'bg-white/15'}`} />
-                ))}
-              </span>
-              <span className="sr-only">{triesLeft}</span>
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <button type="button" className={btn} disabled={attempt.hint} onClick={() => save({ ...attempt, hint: true })}>
-                {attempt.hint ? 'Move the ringed piece' : 'Hint'}
-              </button>
-              <button type="button" className={btn} disabled={!!preview} onClick={() => save({ ...attempt, done: 'missed' })}>
-                Show me
-              </button>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button type="button" className={btnMain} onClick={another}>Another blunder</button>
+              {!practice && <button type="button" className={btn} onClick={share}>{copied ? 'Copied' : 'Share result'}</button>}
             </div>
           </>
+        ) : out ? (
+          <div className="flex flex-wrap gap-3">
+            <button type="button" className={btnMain} onClick={() => { setNote(null); save(moreTries(attempt)); }}>{MAX_TRIES} more tries</button>
+            <button type="button" className={btn} onClick={reveal}>Show the answer</button>
+          </div>
         ) : (
           <>
-            <h2 className="mt-3 font-headline text-3xl italic text-primary md:text-4xl" role="status">
-              {solved ? `Solved in ${attempt.wrong.length + 1}. Better than me.` : 'It got both of us.'}
-            </h2>
-            <dl className="mt-6 space-y-5">
-              <div className="border-l-4 border-[#7fd493] pl-4">
-                <dt className="text-sm text-on-surface-variant">
-                  The move{p.mateIn ? `: checkmate in ${p.mateIn}` : `: ${p.chance[0]}% winning chances`}
-                </dt>
-                <dd className="mt-1 text-lg font-semibold">{p.bestSan}</dd>
-                {p.line.length > 1 && <dd className="mt-1 text-sm text-on-surface-variant">{numbered(p.fen, p.line)}</dd>}
-              </div>
-              <div className="border-l-4 border-[#e2725b] pl-4">
-                <dt className="text-sm text-on-surface-variant">What I played: {p.chance[1]}% winning chances</dt>
-                <dd className="mt-1 text-lg font-semibold">{p.playedSan}</dd>
-                <dd className="mt-1 text-sm text-on-surface-variant">Best reply: {numbered(p.fen, [p.playedSan, ...p.punish])}</dd>
-              </div>
-            </dl>
-            <p className="mt-5 text-on-surface-variant">
-              {p.result === 'won' ? 'Somehow I still won' : p.result === 'drew' ? 'It ended in a draw' : 'I lost'}{' '}
-              {p.movesLeft <= 1 ? 'almost immediately' : `${p.movesLeft} moves later`}.
+            <p className="flex items-center gap-3 text-sm text-on-surface-variant">
+              <span aria-hidden className="flex gap-1.5">
+                {Array.from({ length: MAX_TRIES }, (_, i) => (
+                  <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < left ? 'bg-primary' : 'bg-white/15'}`} />
+                ))}
+              </span>
+              {left} {left === 1 ? 'try' : 'tries'} left
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              {!practice && (
-                <button type="button" className={btnMain} onClick={share}>{copied ? 'Copied' : 'Share result'}</button>
-              )}
-              <button type="button" className={practice ? btnMain : btn} onClick={another}>Another blunder</button>
-              <a className={btn} href={p.url} target="_blank" rel="noopener noreferrer">See the full game</a>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button type="button" className={btn} disabled={attempt.hint || phase !== 'mine'} onClick={() => save({ ...attempt, hint: true })}>
+                {attempt.hint ? 'Move the ringed piece' : 'Hint'}
+              </button>
+              <button type="button" className={btn} disabled={phase !== 'mine'} onClick={() => intro(p, 700)}>Replay last move</button>
+              <button type="button" className={btnQuiet} disabled={phase !== 'mine'} onClick={reveal}>Give up</button>
             </div>
           </>
         )}
 
-        {streak.maxStreak > 0 && (
-          <p className="mt-8 text-sm text-outline">
-            Days played in a row: {liveStreak}. Best: {streak.maxStreak}.
-          </p>
-        )}
+        <p className="mt-6 text-sm text-outline">
+          {practice ? `My game from ${prettyDate(p.date)}, ${p.date.slice(0, 4)}` : `Puzzle for ${prettyDate(today)}`}. I was rated {p.ratings[0]}, they were {p.ratings[1]}.
+          {streak.maxStreak > 0 && ` Days in a row: ${liveStreak}. Best: ${streak.maxStreak}.`}
+        </p>
       </div>
     </div>
   );

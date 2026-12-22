@@ -296,3 +296,13 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Blunder of the Day: a piece sliding in from the square it left. */
+@keyframes piece-slide {
+  from {
+    transform: translate(var(--slide-x), var(--slide-y));
+  }
+}
+.piece-slide {
+  animation: piece-slide 0.32s cubic-bezier(0.3, 0.7, 0.3, 1);
+}

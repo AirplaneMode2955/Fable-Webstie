@@ -19,19 +19,18 @@ export const metadata: Metadata = {
 
 export default function BlunderPage() {
   return (
-    <section className="min-h-[70vh] bg-background px-4 py-12 md:px-8">
-      <div className="mx-auto max-w-6xl">
-        <Link
-          href="/play"
-          className="mb-8 inline-flex items-center gap-2 font-label text-xs uppercase tracking-luxe text-on-surface/60 transition-colors hover:text-primary"
-        >
-          <span className="material-symbols-outlined text-sm">arrow_back</span>
-          Arcade
-        </Link>
-        <h1 className="font-headline text-5xl italic leading-tight text-primary">Blunder of the Day</h1>
-        <p className="mb-8 mt-2 max-w-xl text-on-surface-variant">
-          Real positions from my Chess.com games, right before I blew them. Find the move I missed.
-        </p>
+    <section className="min-h-[70vh] bg-background px-4 pb-16 pt-4 md:px-8">
+      <div className="mx-auto max-w-5xl">
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <h1 className="font-headline text-2xl italic text-primary md:text-3xl">Blunder of the Day</h1>
+          <Link
+            href="/play"
+            className="inline-flex shrink-0 items-center gap-2 font-label text-xs uppercase tracking-luxe text-on-surface/60 transition-colors hover:text-primary"
+          >
+            <span className="material-symbols-outlined text-sm">arrow_back</span>
+            Arcade
+          </Link>
+        </div>
         <Blunder />
       </div>
     </section>
