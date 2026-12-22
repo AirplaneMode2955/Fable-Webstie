@@ -172,7 +172,8 @@ for (const p of checked.filter(Boolean)) {
 const old = JSON.parse(await readFile(OUT, 'utf8').catch(() => '[]'));
 const seen = new Set(old.map((p) => p.url));
 const added = [...byGame.values()].filter((p) => !seen.has(p.url));
-if (!old.length) added.sort((a, b) => a.id.split('').reverse().join('').localeCompare(b.id.split('').reverse().join('')));
+// Sorting on the reversed id mixes the years, so a week of puzzles isn't all from one month.
+added.sort((a, b) => a.id.split('').reverse().join('').localeCompare(b.id.split('').reverse().join('')));
 await mkdir(path.dirname(OUT), { recursive: true });
 await writeFile(OUT, '[\n' + [...old, ...added].map((p) => JSON.stringify(p)).join(',\n') + '\n]\n');
 console.log(`${old.length} kept, ${added.length} added -> ${path.relative(process.cwd(), OUT)}`);
