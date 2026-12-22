@@ -29,6 +29,28 @@ function CakeIcon(props: IconProps) {
   );
 }
 
+/** Roxie's head: floppy ears, tan cheeks and brows, pink collar, teal tag. */
+function RoxieIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" {...props}>
+      <path d="M20 44h24l3 12H17z" fill="#2C2430" />
+      <path d="M18 46q14 8 28 0" stroke="#FF8FB3" strokeWidth="5" strokeLinecap="round" />
+      <circle cx="32" cy="56" r="4" fill="#2FA7A0" />
+      <path d="M32 8c13 0 18 9 18 20S43 47 32 47 14 39 14 28 19 8 32 8z" fill="#3A3040" />
+      <path d="M18 12C8 13 5 24 8 36c5 4 10-1 12-9s4-15-2-15zM46 12c10 1 13 12 10 24-5 4-10-1-12-9s-4-15 2-15z" fill="#1F1923" />
+      <path d="M32 27c4 0 5 4 9 6s2 13-9 13-13-11-9-13 5-6 9-6z" fill="#E09A55" />
+      <circle cx="25" cy="18.5" r="2.4" fill="#E09A55" />
+      <circle cx="39" cy="18.5" r="2.4" fill="#E09A55" />
+      <circle cx="25" cy="25" r="3" fill="#fff" />
+      <circle cx="39" cy="25" r="3" fill="#fff" />
+      <circle cx="25.5" cy="25.4" r="2" fill="#17121A" />
+      <circle cx="38.5" cy="25.4" r="2" fill="#17121A" />
+      <ellipse cx="32" cy="33" rx="4" ry="3" fill="#17121A" />
+      <path d="M29.5 40h5v4a2.5 2.5 0 01-5 0z" fill="#FF7F93" />
+    </svg>
+  );
+}
+
 function ChessIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 64 64" fill="none" {...props}>
@@ -55,6 +77,24 @@ function MiniBoardIcon(props: IconProps) {
       <rect x="6" y="6" width="52" height="52" rx="6" fill="#4A2C1A" />
       {cells}
       <path d="M27 46h14l-1.5-5H40c0-6-2-11-7-14l-4.5-3-1 3.5c-2 1-4 3.5-4.5 6l3.5 1 3-2.5-.5 4-4 4.5L27 46z" fill="#F7E7C6" stroke="#2D2A26" strokeWidth="1.6" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** A toppled king with the "??" chess notation gives a blunder. */
+function BlunderIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" {...props}>
+      <ellipse cx="32" cy="55" rx="25" ry="4" fill="#2D2A26" opacity="0.35" />
+      <g transform="rotate(78 32 40)">
+        <path d="M23 60l4-22h10l4 22z" fill="#F2C94C" />
+        <rect x="20" y="57" width="24" height="7" rx="2" fill="#C98F22" />
+        <path d="M23 38c-4-8 2-12 9-8 7-4 13 0 9 8z" fill="#F2C94C" />
+        <path d="M30.5 16h3v4h4v3h-4v7h-3v-7h-4v-3h4z" fill="#E8B33D" />
+      </g>
+      <path d="M36 11c0-9 13-8 12 0-.5 4-5 4-5 9M51 11c0-9 13-8 12 0-.5 4-5 4-5 9" stroke="#E63946" strokeWidth="4" strokeLinecap="round" transform="translate(-6 3)" />
+      <circle cx="37" cy="29.5" r="2.5" fill="#E63946" />
+      <circle cx="52" cy="29.5" r="2.5" fill="#E63946" />
     </svg>
   );
 }
@@ -259,9 +299,11 @@ function TrophyIcon(props: IconProps) {
 }
 
 export const arcadeIcons: Record<string, (props: IconProps) => React.JSX.Element> = {
+  'roxie-run': RoxieIcon,
   birthdle: CakeIcon,
   'play-me-chess': ChessIcon,
   'mini-chess': MiniBoardIcon,
+  'blunder-of-the-day': BlunderIcon,
   'gauntlet': GauntletIcon,
   'fairway-chess': FairwayBoardIcon,
   'utah-golf-tinder': GolfFlagIcon,

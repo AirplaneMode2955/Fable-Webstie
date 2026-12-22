@@ -20,6 +20,15 @@ export type ArcadeGame = {
 
 export const arcadeGames: ArcadeGame[] = [
   {
+    slug: 'roxie-run',
+    title: 'Roxie Run',
+    blurb:
+      'My dog stole the laundry. Jump the golf carts, crawl under the clotheslines, grab socks to unlock outfits, and stay ahead of Izzy from red rock to snow.',
+    tags: ['Game', 'Runner', 'Canvas'],
+    year: '2026',
+    mode: 'hosted',
+  },
+  {
     slug: 'birthdle',
     title: 'Birthdle',
     blurb:
@@ -45,6 +54,15 @@ export const arcadeGames: ArcadeGame[] = [
     tags: ['Game', 'Chess', 'AI'],
     year: '2026',
     mode: 'hosted',
+  },
+  {
+    slug: 'blunder-of-the-day',
+    title: 'Blunder of the Day',
+    blurb:
+      'A daily puzzle made from my own mistakes: a real position from one of my games, right before I blew it. Three tries to find the move I missed.',
+    tags: ['Game', 'Chess', 'Daily'],
+    year: '2026',
+    mode: 'route',
   },
   {
     slug: 'gauntlet',

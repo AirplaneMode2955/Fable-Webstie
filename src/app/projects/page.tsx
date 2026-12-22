@@ -213,6 +213,18 @@ const projects: Project[] = [
   },
   {
     group: 'game',
+    title: 'Roxie Run',
+    description: 'A paper cut-out runner starring my dog, a pile of stolen socks and my wife in pursuit.',
+    longDescription:
+      'Jump what stands, crawl under what hangs. Roxie runs from red rock to a golf course, a snowy canyon and the desert at night, each on its own torn sheet of paper with its own obstacles. A bone sets off the zoomies, a tennis ball saves one crash, and every sock counts toward outfits. When she trips, Izzy catches her. Everything on screen is drawn in code, and an automated player runs the course in testing to make sure every obstacle can be cleared.',
+    tags: ['Game', 'Canvas', 'JavaScript'],
+    image: '/projects/roxie-run.jpg',
+    imageAlt: 'Roxie Run: a black and tan paper dog jumping a cactus in front of orange mesas',
+    play: '/play/roxie-run',
+    status: 'live',
+  },
+  {
+    group: 'game',
     title: 'Gauntlet',
     description:
       '5×5 chess as a run: start with a king and a pawn, earn a real piece with every win, and face a bot that grows its army too.',
