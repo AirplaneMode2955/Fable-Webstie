@@ -60,12 +60,20 @@ export async function extend(puzzles) {
     if (p.more) continue;
     p.more = [];
     const c = new Chess(p.fen);
+    const board = () => c.fen().split(' ').slice(0, 3).join(' ');
+    const seen = new Set([board()]);
     const line = [play(c, p.best[0]).san];
+    seen.add(board());
     for (const s of cache[keyOf(p)] ?? []) {
       const best = rightMoves(s.top);
       if (!best) break;
       const reply = play(c, s.reply).san;
+      if (seen.has(board())) break;
+      seen.add(board());
       const san = play(c, best[0]).san;
+      // Going round in circles (perpetual check) stops being a puzzle.
+      if (seen.has(board())) break;
+      seen.add(board());
       p.more.push({ reply, best, san });
       line.push(reply, san);
     }

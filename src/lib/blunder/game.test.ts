@@ -110,6 +110,7 @@ describe('puzzle file', () => {
     expect(p.best).not.toContain(p.played);
     expect(new Chess(p.fen).moves()).toContain(p.playedSan);
     expect(p.line[0]).toBe(p.bestSan);
+    expect(moveCount(p)).toBeGreaterThanOrEqual(2);
     expect(sideToMove(p.prev.fen)).not.toBe(sideToMove(p.fen));
     const lead = steps(p.prev.fen, [p.prev.san])[0];
     expect(lead.fen).toBe(p.fen);

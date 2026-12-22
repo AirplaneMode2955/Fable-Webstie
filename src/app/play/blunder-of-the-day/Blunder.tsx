@@ -249,7 +249,7 @@ export default function Blunder() {
         ? { head: attempt.step ? 'Good move' : `You're ${me}`, body: `${them} is ${attempt.step ? 'replying' : 'moving'}...` }
         : note ?? {
             head: 'Your turn',
-            body: `${them} played ${turn.lead.san}. ${p.mateIn ? 'Find the checkmate.' : attempt.step ? 'What now?' : 'Find the best move.'}`,
+            body: `${them} played ${turn.lead.san}. ${p.mateIn ? 'You can force checkmate.' : attempt.step ? 'What now?' : 'Find the best move.'}`,
           };
 
   const lineRow = (line: Line, label: string, chance: string, tone: string) => (
