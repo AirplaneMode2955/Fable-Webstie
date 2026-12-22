@@ -14,5 +14,8 @@ cd ../.. && npm test                    # checks every puzzle is legal and playa
   stops at the first refusal. The first run takes a while; later runs need a request or two.
 - **What counts as a puzzle:** I was at least even, my move cost 25+ points of winning
   chances, and one move (two at most) was clearly better than everything else. One per game.
+- **How long a puzzle runs:** 2 to 4 moves. `solve` in `engine.mjs` keeps going while there is
+  one clear move to find. When the opponent has several equally good replies, it picks the one
+  that keeps the puzzle going. Positions with only one clear move are skipped.
 - **Published puzzles never move.** New ones are appended, so past days stay the same until
   the list wraps around. `LAUNCH` in `src/lib/blunder/game.ts` is day 0.

@@ -1,0 +1,306 @@
+/* The look of the other chess games (public/arcade/play-me-chess, fairway-chess), as a page of the site. */
+.game {
+  --panel: #18201a;
+  --panel-2: #1f291f;
+  --line: rgba(255, 255, 255, 0.08);
+  --ink: #e7ece6;
+  --dim: #9aa79a;
+  --gold: #c9a96e;
+  --good: #7fd493;
+  --bad: #e2725b;
+  --wood-light: #c07a4c;
+  --wood-dark: #4a3121;
+  --frame: #2f1e12;
+  --piece-light: #f0dcb8;
+  --piece-dark: #3a2010;
+  --edge: rgba(245, 228, 190, 0.95);
+  --sel: #f2c879;
+  --mark: rgba(242, 200, 121, 0.6);
+  color: var(--ink);
+}
+
+/* player bars */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  transition: border-color 0.25s;
+}
+.turn {
+  border-color: rgba(201, 169, 110, 0.55);
+}
+.avatar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 700;
+}
+.bot {
+  color: var(--gold);
+  font-size: 24px;
+  line-height: 1;
+}
+.name {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.name span {
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 400;
+}
+.sub {
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.think {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  vertical-align: middle;
+  animation: pulse 1s infinite ease-in-out;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.25; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1); }
+}
+.taken {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  max-width: 45%;
+  margin-left: auto;
+}
+.taken .piece {
+  font-size: 15px;
+  margin-left: -2px;
+}
+.ahead {
+  margin-left: 5px;
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* board */
+.frame {
+  margin: 10px 0;
+  border: 12px solid var(--frame);
+  border-radius: 8px;
+  background: var(--frame);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+.board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  aspect-ratio: 1;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  container-type: inline-size;
+}
+.sq {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 1;
+  outline: none;
+}
+.sq:focus-visible {
+  z-index: 1;
+  box-shadow: inset 0 0 0 4px var(--gold);
+}
+.light {
+  background-color: var(--wood-light);
+  background-image:
+    repeating-linear-gradient(var(--g, 88deg), rgba(60, 20, 0, 0.1) 0 1px, transparent 1px 3px, rgba(70, 25, 0, 0.07) 3px 4px, transparent 4px 9px),
+    linear-gradient(115deg, rgba(255, 225, 190, 0.14), rgba(80, 35, 10, 0.14));
+}
+.dark {
+  background-color: var(--wood-dark);
+  background-image:
+    repeating-linear-gradient(var(--g, 88deg), rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px, rgba(0, 0, 0, 0.1) 3px 4px, transparent 4px 10px),
+    linear-gradient(115deg, rgba(255, 220, 180, 0.07), rgba(0, 0, 0, 0.22));
+}
+.sq:nth-child(2n) { --g: 2deg; }
+.sq:nth-child(2n + 1) { --g: 92deg; }
+/* One tint per square that fades between states. */
+.tint {
+  position: absolute;
+  inset: 0;
+  transition: background-color 0.18s, box-shadow 0.18s;
+}
+.last { background-color: rgba(242, 200, 121, 0.36); }
+.sel { box-shadow: inset 0 0 0 3px var(--sel); }
+.right { background-color: rgba(127, 212, 147, 0.6); }
+.wrong { background-color: rgba(226, 90, 66, 0.65); }
+.check { background-image: radial-gradient(circle, rgba(214, 72, 54, 0.75), transparent 70%); }
+.hint { box-shadow: inset 0 0 0 4px #8fc3ff; }
+.coord {
+  position: absolute;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.6;
+  pointer-events: none;
+}
+.rank { top: 3px; left: 4px; }
+.file { right: 4px; bottom: 3px; }
+.light .coord { color: #3b1d0b; }
+.dark .coord { color: #e8c9a4; }
+.dot, .ring {
+  position: absolute;
+  z-index: 6;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: appear 0.14s ease-out;
+}
+.dot { inset: 37%; background: var(--mark); box-shadow: 0 0 6px rgba(242, 200, 121, 0.5); }
+.ring { inset: 7%; box-shadow: inset 0 0 0 4px var(--mark); }
+@keyframes appear {
+  from { opacity: 0; transform: scale(0.5); }
+}
+
+/* pieces: one layer over the squares, so each piece can glide */
+.slot {
+  position: absolute;
+  z-index: 3;
+  width: 12.5%;
+  height: 12.5%;
+  pointer-events: none;
+  will-change: transform;
+}
+.gone {
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.12s 0.14s;
+}
+.piece {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.piece svg { display: block; width: 0.82em; height: 0.82em; }
+.slot .piece { width: 100%; height: 100%; font-size: 8.4cqw; }
+.white {
+  color: var(--piece-light);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55), 0 -1px 0 rgba(120, 70, 30, 0.55), 1px 2px 1px rgba(60, 25, 0, 0.5), 0 3px 5px rgba(0, 0, 0, 0.4);
+}
+.white svg {
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.55)) drop-shadow(1px 2px 1px rgba(60, 25, 0, 0.5)) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.4));
+}
+.black {
+  color: var(--piece-dark);
+  text-shadow: 1.2px 0 0 var(--edge), -1.2px 0 0 var(--edge), 0 1.2px 0 var(--edge), 0 -1.2px 0 var(--edge),
+    1px 1px 0 var(--edge), -1px 1px 0 var(--edge), 1px -1px 0 var(--edge), -1px -1px 0 var(--edge), 0 4px 6px rgba(0, 0, 0, 0.6);
+}
+.black svg {
+  filter: drop-shadow(1.2px 0 0 var(--edge)) drop-shadow(-1.2px 0 0 var(--edge)) drop-shadow(0 1.2px 0 var(--edge)) drop-shadow(0 -1.2px 0 var(--edge)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6));
+}
+.taken .black { text-shadow: 0.7px 0 0 var(--edge), -0.7px 0 0 var(--edge), 0 0.7px 0 var(--edge), 0 -0.7px 0 var(--edge); }
+.taken .black svg { filter: drop-shadow(0.7px 0 0 var(--edge)) drop-shadow(-0.7px 0 0 var(--edge)) drop-shadow(0 0.7px 0 var(--edge)) drop-shadow(0 -0.7px 0 var(--edge)); }
+.taken .white, .taken .white svg { text-shadow: none; filter: none; }
+.badge {
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  top: 4%;
+  right: 4%;
+  width: 34%;
+  height: 34%;
+  border-radius: 50%;
+  color: #14100a;
+  font-size: 3cqw;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+  animation: appear 0.2s 0.16s backwards cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.arrows {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: appear-soft 0.25s ease-out;
+}
+@keyframes appear-soft {
+  from { opacity: 0; }
+}
+
+/* side card */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px;
+}
+.kicker {
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.steps { display: flex; gap: 6px; }
+.step {
+  flex: 1;
+  height: 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.09);
+  transition: background-color 0.3s;
+}
+.stepNow { background: rgba(201, 169, 110, 0.55); }
+.stepDone { background: var(--good); }
+.btn {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-2);
+  padding: 11px 14px;
+  font-size: 13px;
+  transition: transform 0.08s, border-color 0.15s;
+}
+.btn:hover:not(:disabled), .btn[aria-pressed='true'] { border-color: var(--gold); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { cursor: not-allowed; opacity: 0.45; }
+.primary { background: var(--gold); border-color: var(--gold); color: #20180c; font-weight: 700; }
+.moves {
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1.9;
+  font-variant-numeric: tabular-nums;
+}
+.move { border-radius: 6px; padding: 1px 5px; transition: background-color 0.15s, color 0.15s; }
+button.move:hover { color: var(--ink); }
+.moveNow { background: rgba(201, 169, 110, 0.28); color: var(--ink); font-weight: 700; }
+.link { color: var(--gold); text-underline-offset: 4px; }
+.link:hover { text-decoration: underline; }
+.quiet { color: var(--dim); font-size: 12px; transition: color 0.15s; }
+.quiet:hover { color: var(--gold); }
+
+@media (prefers-reduced-motion: reduce) {
+  .think { animation: none; opacity: 1; }
+  .gone { transition: none; }
+}

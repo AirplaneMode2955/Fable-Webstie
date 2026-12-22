@@ -41,7 +41,7 @@ export const arcadeGames: ArcadeGame[] = [
     slug: 'blunder-of-the-day',
     title: 'Blunder of the Day',
     blurb:
-      'A daily puzzle made from my own mistakes: a real position from one of my games, right before I blew it. Watch the move before it, then find the one I missed.',
+      'A daily puzzle made from my own mistakes: a real position from one of my games, right before I blew it. Watch the move before it, then find the move I missed and the ones that follow it.',
     tags: ['Game', 'Chess', 'Daily'],
     year: '2026',
     mode: 'route',

@@ -5,16 +5,20 @@ import puzzleData from '@/lib/blunder/puzzles.json';
 import {
   MAX_TRIES,
   applyVerdict,
+  captures,
   dailyIndex,
+  found,
   isOut,
   judge,
+  missText,
+  misses,
   moreTries,
+  movesToFind,
   newAttempt,
   numbered,
   parseAttempt,
   shareText,
   sideToMove,
-  slidesOf,
   steps,
   triesLeft,
   tryMove,
@@ -22,11 +26,15 @@ import {
   type BlunderPuzzle,
 } from '@/lib/blunder/game';
 import { dayKey, emptyState, isConsecutive, parseState, prettyDate, recordDaily, type GameState } from '@/lib/tableTalk/game';
-import Board, { pieceSrc, type Arrow } from './Board';
+import Board, { calm, type Arrow, type Flash } from './Board';
+import Piece from './Piece';
+import css from './blunder.module.css';
+import { knock } from './sound';
 
 const puzzles = puzzleData as unknown as BlunderPuzzle[];
 const STREAK_KEY = 'blunder:v1';
 const ATTEMPT_KEY = 'blunder:attempt';
+const SOUND_KEY = 'blunder:sound';
 
 function read(key: string): string | null {
   try {
@@ -43,21 +51,18 @@ function write(key: string, value: unknown) {
   }
 }
 
-const btn = 'rounded-lg bg-white/[0.07] px-5 py-3 text-sm font-semibold text-on-surface transition-colors hover:bg-white/[0.13] disabled:opacity-40 disabled:hover:bg-white/[0.07]';
-const btnMain = 'rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-fixed';
-const btnQuiet = 'px-2 py-3 text-sm text-on-surface-variant underline-offset-4 transition-colors hover:text-primary hover:underline disabled:opacity-40';
-
 const COLOR = { w: 'White', b: 'Black' } as const;
-const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** What the board shows right now. */
-type View = {
-  fen: string;
-  last?: [string, string];
-  slides?: [string, string][];
-  flash?: { squares: string[]; tone: 'good' | 'bad' };
-};
+type View = { fen: string; last?: [string, string]; flash?: Flash };
 type Line = 'best' | 'played';
+
+/** The position on the visitor's move number `at`, and the opponent's move that led to it. */
+function turnAt(p: BlunderPuzzle, at: number) {
+  const all = steps(p.fen, p.line);
+  const before = at === 0 ? p.prev.fen : all[2 * at - 2].fen;
+  return { before, reply: at === 0 ? steps(p.prev.fen, [p.prev.san])[0] : all[2 * at - 1], answer: all[2 * at] };
+}
 
 export default function Blunder() {
   const [today, setToday] = useState<string | null>(null);
@@ -66,54 +71,54 @@ export default function Blunder() {
   const [practice, setPractice] = useState(false);
   const [attempt, setAttempt] = useState<Attempt>(newAttempt(''));
   const [view, setView] = useState<View>({ fen: puzzles[0].fen });
-  const [moveNo, setMoveNo] = useState(0);
   /** theirs: the opponent is moving. mine: the visitor's turn. busy: judging a move. */
   const [phase, setPhase] = useState<'theirs' | 'mine' | 'busy'>('theirs');
   const [note, setNote] = useState<{ head: string; body: string } | null>(null);
   /** After the puzzle: which line is on the board, and how many moves in. */
   const [review, setReview] = useState<{ line: Line; at: number }>({ line: 'best', at: 0 });
   const [copied, setCopied] = useState(false);
+  const [sound, setSound] = useState(true);
+  const soundOn = useRef(true);
   const timer = useRef<number | undefined>(undefined);
 
   function later(fn: () => void, ms: number) {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(fn, ms);
   }
-  function show(v: View) {
-    setView(v);
-    setMoveNo((n) => n + 1);
-  }
+  const play = (san: string) => { if (soundOn.current) knock(san); };
 
-  /** Play the opponent's last move, then hand over the turn. */
-  function intro(p: BlunderPuzzle, wait: number) {
-    const [step] = steps(p.prev.fen, [p.prev.san]);
-    const after: View = { fen: p.fen, last: [step.from, step.to] };
-    setNote(null);
-    if (calm()) {
-      show(after);
-      setPhase('mine');
-      return;
-    }
-    show({ fen: p.prev.fen });
+  /** Play the opponent's move, then hand over the turn. */
+  function theirMove(p: BlunderPuzzle, at: number, wait: number) {
+    const { reply } = turnAt(p, at);
     setPhase('theirs');
     later(() => {
-      show({ ...after, slides: step.slides });
-      later(() => setPhase('mine'), 450);
-    }, wait);
+      setView({ fen: reply.fen, last: [reply.from, reply.to] });
+      play(reply.san);
+      later(() => setPhase('mine'), calm() ? 0 : 280);
+    }, calm() ? 0 : wait);
+  }
+  /** Go back to before the opponent's last move and show it again. */
+  function intro(p: BlunderPuzzle, at: number, wait: number) {
+    setNote(null);
+    setView({ fen: turnAt(p, at).before });
+    theirMove(p, at, wait);
   }
 
   // The day comes from the visitor's clock, so pick the puzzle after mount.
   useEffect(() => {
     const day = dayKey();
     const i = dailyIndex(day, puzzles.length);
-    const saved = parseAttempt(read(ATTEMPT_KEY), `${day}:${puzzles[i].id}`);
+    const p = puzzles[i];
+    const saved = parseAttempt(read(ATTEMPT_KEY), `${day}:${p.id}`, movesToFind(p));
+    soundOn.current = read(SOUND_KEY) !== 'false';
+    setSound(soundOn.current);
     setToday(day);
     setIndex(i);
     setStreak(parseState(read(STREAK_KEY)));
     setAttempt(saved);
-    if (saved.done) show({ fen: puzzles[i].fen });
+    if (saved.done) setView({ fen: p.fen });
     // On a first visit the site's loading screen covers the board for about two seconds.
-    else intro(puzzles[i], Math.max(1000, 2700 - performance.now()));
+    else intro(p, found(saved), Math.max(700, 2700 - performance.now()));
     return () => window.clearTimeout(timer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -122,11 +127,13 @@ export default function Blunder() {
 
   const p = puzzles[index];
   const side = sideToMove(p.fen);
-  const me = COLOR[side];
-  const them = COLOR[side === 'w' ? 'b' : 'w'];
+  const other = side === 'w' ? 'b' : 'w';
+  const total = movesToFind(p);
+  const at = found(attempt);
   const left = triesLeft(attempt);
   const out = isOut(attempt) && phase === 'mine';
   const solved = attempt.done === 'solved';
+  const myTurn = !attempt.done && phase === 'mine' && !out;
   const lines: Record<Line, string[]> = { best: p.line, played: [p.playedSan, ...p.punish] };
 
   function save(next: Attempt) {
@@ -135,55 +142,68 @@ export default function Blunder() {
     write(ATTEMPT_KEY, next);
     // Running out counts as today played, even if they never come back for more tries.
     if (next.done || isOut(next)) {
-      const s = recordDaily(streak, today!, next.done === 'solved' ? Math.max(0, MAX_TRIES - next.wrong.length) : 0);
+      const s = recordDaily(streak, today!, next.done === 'solved' ? Math.max(0, MAX_TRIES - misses(next)) : 0);
       setStreak(s);
       write(STREAK_KEY, s);
     }
   }
 
-  /** Put the board `at` moves into a line. 0 is the puzzle position. */
-  function goTo(line: Line, at: number, slide = true) {
+  /** Put the board `n` moves into a line. 0 is the puzzle position. */
+  function goTo(line: Line, n: number) {
     window.clearTimeout(timer.current);
-    const all = steps(p.fen, lines[line]);
-    const s = all[at - 1];
-    setReview({ line, at });
-    show(s ? { fen: s.fen, last: [s.from, s.to], slides: slide ? s.slides : [] } : { fen: p.fen });
+    const s = steps(p.fen, lines[line])[n - 1];
+    setReview({ line, at: n });
+    setView(s ? { fen: s.fen, last: [s.from, s.to] } : { fen: p.fen });
+    if (s) play(s.san);
   }
-  function playLine(line: Line, at = 1) {
-    if (calm()) return goTo(line, at, false);
-    goTo(line, at);
-    if (at < lines[line].length) later(() => playLine(line, at + 1), 1000);
+  function playLine(line: Line, n = 1) {
+    goTo(line, n);
+    if (!calm() && n < lines[line].length) later(() => playLine(line, n + 1), 850);
   }
 
-  function onMove(from: string, to: string, dragged: boolean) {
-    const r = tryMove(p.fen, from, to);
-    if (!r || attempt.done || phase !== 'mine' || left === 0) return;
-    const v = judge(p, from, to, r.mate);
+  function onMove(from: string, to: string) {
+    const r = tryMove(view.fen, from, to);
+    if (!r || !myTurn) return;
+    const { reply, answer } = turnAt(p, at);
+    const v = judge(p, at, answer, from, to, r.mate);
+    const san = r.move.san;
     const right = v === 'right';
-    const next = applyVerdict(attempt, v, from + to);
+    const next = applyVerdict(attempt, v, r.mate || at + 1 === total);
+    const flash: Flash = { from, to, tone: right || v === 'also' ? 'good' : 'bad' };
+    play(san);
     setPhase('busy');
-    show({ fen: r.fen, slides: dragged ? [] : slidesOf(r.move), flash: { squares: [from, to], tone: right ? 'good' : 'bad' } });
+    setView({ fen: r.fen, flash });
+
+    // Saved right away, so leaving mid-reply doesn't lose the move or hand back a try.
+    save(next);
+    if (right) {
+      setNote(null);
+      if (!next.done) theirMove(p, at + 1, 650);
+      else {
+        setReview({ line: 'best', at: p.line.length });
+        later(() => setPhase('mine'), 0);
+      }
+      return;
+    }
+    const again = triesLeft(next) === 0 ? '' : ' Try again.';
     setNote(
-      right
-        ? { head: `${r.move.san} is right`, body: 'That beats what I played.' }
+      v === 'also'
+        ? { head: `${san} is good too`, body: "There's another strong move. Find that one. No try lost." }
         : v === 'mine'
-          ? { head: `${r.move.san} is what I played`, body: 'It did not go well. Try again.' }
-          : { head: `Not ${r.move.san}`, body: 'Something better is there. Try again.' },
+          ? { head: `${san} is what I played`, body: `It did not go well.${again}` }
+          : { head: `Not ${san}`, body: `Something better is there.${again}` },
     );
     later(() => {
-      save(next);
+      setView({ fen: reply.fen, last: [reply.from, reply.to] });
       setPhase('mine');
-      if (!right) return show({ fen: p.fen, slides: slidesOf(r.move).map(([a, b]) => [b, a]) });
-      // Their move may be an equally good one; only play on when the stored line starts with it.
-      if (from + to === p.best[0].slice(0, 4) && p.line.length > 1) playLine('best', 2);
-      else setReview({ line: 'best', at: 1 });
-    }, 1000);
+    }, 800);
   }
 
   function reveal() {
     save({ ...attempt, done: 'missed' });
+    setNote(null);
     goTo('best', 0);
-    if (!calm()) later(() => playLine('best'), 1400);
+    if (!calm()) later(() => playLine('best'), 1800);
   }
 
   function another() {
@@ -193,7 +213,14 @@ export default function Blunder() {
     setIndex(i);
     setAttempt(newAttempt(puzzles[i].id));
     setReview({ line: 'best', at: 0 });
-    intro(puzzles[i], 900);
+    intro(puzzles[i], 0, 800);
+  }
+
+  function toggleSound() {
+    soundOn.current = !sound;
+    setSound(!sound);
+    write(SOUND_KEY, !sound);
+    play('');
   }
 
   async function share() {
@@ -216,118 +243,162 @@ export default function Blunder() {
   }
 
   const arrows: Arrow[] = attempt.done && review.at === 0
-    ? [{ move: p.played, tone: 'bad' }, { move: p.best[0], tone: 'good' }]
+    ? [{ move: steps(p.fen, p.line.slice(0, 1)).map((s) => s.from + s.to)[0], tone: 'good' }, { move: p.played, tone: 'bad' }]
     : [];
   // A streak only counts if the last solve was today or yesterday.
   const last = streak.lastCompletedDate;
   const liveStreak = last && (last === today || isConsecutive(last, today)) ? streak.streak : 0;
 
+  const theirSan = at === 0 ? p.prev.san : p.line[2 * at - 1];
+  const togo = total - at;
   const status = attempt.done
     ? solved
-      ? { head: `Solved in ${attempt.wrong.length + 1}`, body: 'You played it better than I did.' }
-      : { head: `It was ${p.bestSan}`, body: 'It got both of us.' }
+      ? { head: misses(attempt) ? 'Solved' : 'Solved clean', body: `${at} ${at === 1 ? 'move' : 'moves'}, ${missText(misses(attempt))}. You played it better than I did.` }
+      : { head: `It was ${p.line[0]}`, body: 'It got both of us.' }
     : out
       ? { head: 'Out of tries', body: 'Keep going, or see the answer?' }
       : phase === 'theirs'
-        ? { head: `You're ${me}`, body: `${them} is moving...` }
-        : note ?? {
-            head: 'Your turn',
-            body: `${them} played ${p.prev.san}. ${p.mateIn ? 'Find the checkmate.' : 'Find the best move.'}`,
-          };
+        ? at === 0
+          ? { head: `You're ${COLOR[side]}`, body: `Watch ${COLOR[other]}'s move first.` }
+          : { head: `${p.line[2 * at - 2]} is right`, body: togo === 1 ? 'One more to find.' : `${togo} more to find.` }
+        : note ?? (at === 0
+            ? { head: 'Your turn', body: `${COLOR[other]} played ${theirSan}. ${p.mateIn === total ? `Find the checkmate in ${total}.` : `Find the best move, then keep going. ${total} to find.`}` }
+            : { head: 'Keep going', body: `${COLOR[other]} played ${theirSan}. ${togo === 1 ? 'Find the last move.' : 'What now?'}` });
+
+  // Before it's solved, only the moves made so far. After, the whole line, and each move is a button.
+  const listed = attempt.done ? lines[review.line] : p.line.slice(0, phase === 'theirs' && at > 0 ? 2 * at - 1 : 2 * at);
+
+  const takenBy = (color: 'w' | 'b') => {
+    const { taken, ahead } = captures(view.fen, color);
+    return (
+      <div className={css.taken} aria-hidden>
+        {taken.map((t, i) => <Piece key={i} color={color === 'w' ? 'b' : 'w'} type={t} />)}
+        {ahead > 0 && <span className={css.ahead}>+{ahead}</span>}
+      </div>
+    );
+  };
 
   const lineRow = (line: Line, label: string, chance: string, tone: string) => (
-    <button
-      type="button"
-      aria-pressed={review.line === line}
-      onClick={() => playLine(line)}
-      className={`flex w-full items-center gap-4 rounded-lg px-4 py-3 text-left transition-colors hover:bg-white/[0.1] ${review.line === line ? 'bg-white/[0.07]' : ''}`}
-    >
+    <button type="button" aria-pressed={review.line === line} onClick={() => playLine(line)} className={`${css.btn} flex w-full items-center gap-3 text-left`}>
       <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: tone }} />
       <span className="min-w-0 flex-1">
-        <span className="block text-sm text-on-surface-variant">{label}</span>
-        <span className="block text-lg font-semibold">{lines[line][0]}</span>
+        <span className={`block ${css.sub}`}>{label}</span>
+        <span className="block text-base font-bold">{lines[line][0]}</span>
       </span>
-      <span className="text-sm text-on-surface-variant">{chance}</span>
+      <span className={css.sub}>{chance}</span>
     </button>
   );
-  const total = lines[review.line].length;
+  const end = lines[review.line].length;
 
   return (
-    <div className="grid grid-cols-[minmax(0,560px)] justify-center gap-x-12 gap-y-3 lg:grid-cols-[min(560px,calc(100dvh-13rem))_minmax(0,360px)] lg:justify-start lg:grid-rows-[auto_1fr] lg:gap-y-8">
-      <div className="flex min-h-14 items-center gap-3 lg:col-start-2 lg:gap-4 lg:pt-2" role="status">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={pieceSrc(side, 'k')} alt={`You are ${me}`} className="h-12 w-12 shrink-0 rounded-lg lg:h-14 lg:w-14 bg-[#739a78] p-1" />
-        <div>
-          <h2 className="text-xl font-semibold leading-tight text-on-surface lg:text-2xl">{status.head}</h2>
-          <p className="mt-0.5 text-[15px] text-on-surface-variant lg:text-base">{status.body}</p>
+    <div className={`${css.game} grid grid-cols-[minmax(0,560px)] justify-center gap-x-6 gap-y-3 lg:grid-cols-[clamp(320px,calc(100dvh-20rem),560px)_minmax(0,1fr)] lg:items-start`}>
+      <div>
+        <div className={`${css.bar} ${!attempt.done && phase === 'theirs' ? css.turn : ''}`}>
+          <div aria-hidden className={`${css.avatar} ${css.bot}`}>♞</div>
+          <div className="min-w-0">
+            <div className={css.name}>My opponent <span>{COLOR[other]}, {p.ratings[1]}</span></div>
+            <div className={css.sub}>
+              {attempt.done ? 'good game' : phase === 'theirs' ? <><span className={css.think} />moving</> : `played ${theirSan}`}
+            </div>
+          </div>
+          {takenBy(other)}
         </div>
-      </div>
 
-      <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
         <Board
           key={p.id}
           fen={view.fen}
           flipped={side === 'b'}
-          disabled={!!attempt.done || phase !== 'mine' || out}
-          hint={attempt.hint && !attempt.done && phase === 'mine' && !out ? p.best[0].slice(0, 2) : undefined}
+          disabled={!myTurn}
+          hint={attempt.hint === at && myTurn ? turnAt(p, at).answer.from : undefined}
           flash={view.flash}
           arrows={arrows}
           last={view.last}
-          slides={view.slides}
-          slideKey={moveNo}
           onMove={onMove}
         />
+
+        <div className={`${css.bar} ${myTurn ? css.turn : ''}`}>
+          <div aria-hidden className={css.avatar}>YOU</div>
+          <div className="min-w-0">
+            <div className={css.name}>You <span>{COLOR[side]}, in my seat ({p.ratings[0]})</span></div>
+            <div className={css.sub}>{/* On a phone the card is below the fold, so the verdict shows here too. */}
+              {attempt.done ? (solved ? 'solved it' : 'missed it too') : !myTurn ? status.head : note ? `${note.head}. Your move.` : `Your move, ${at + 1} of ${total}`}</div>
+          </div>
+          {takenBy(side)}
+        </div>
       </div>
 
-      <div className="lg:col-start-2">
+      <div className={css.card}>
+        <div className="flex items-center justify-between gap-4">
+          <span className={css.kicker}>{attempt.done ? 'Result' : `Move ${Math.min(at + 1, total)} of ${total}`}</span>
+          <button type="button" className={css.quiet} onClick={toggleSound}>Sound: {sound ? 'on' : 'off'}</button>
+        </div>
+        <div className={`${css.steps} mt-3`} aria-hidden>
+          {Array.from({ length: total }, (_, i) => (
+            <span key={i} className={`${css.step} ${i < at || solved ? css.stepDone : i === at && !attempt.done ? css.stepNow : ''}`} />
+          ))}
+        </div>
+        <div role="status" className="mt-4 min-h-[5.25rem]">
+          <h2 className="font-headline text-[1.75rem] font-semibold italic leading-tight">{status.head}</h2>
+          <p className="mt-1 text-sm leading-relaxed text-on-surface-variant">{status.body}</p>
+        </div>
+
         {attempt.done ? (
           <>
-            <div className="space-y-1">
-              {lineRow('best', 'Best move', p.mateIn ? `Mate in ${p.mateIn}` : `${p.chance[0]}% to win`, '#5cc07a')}
-              {lineRow('played', 'What I played', `${p.chance[1]}% to win`, '#e2725b')}
+            <div className="mt-3 space-y-2">
+              {lineRow('best', 'Best line', p.mateIn ? `Mate in ${p.mateIn}` : `${p.chance[0]}% to win`, 'var(--good)')}
+              {lineRow('played', 'What I played', `${p.chance[1]}% to win`, 'var(--bad)')}
             </div>
-            <div className="mt-4 flex items-center gap-2">
-              <button type="button" className={btn} aria-label="Back one move" disabled={review.at === 0} onClick={() => goTo(review.line, review.at - 1, false)}><span className="text-lg leading-none">&#8592;</span></button>
-              <button type="button" className={btn} aria-label="Forward one move" disabled={review.at >= total} onClick={() => goTo(review.line, review.at + 1)}><span className="text-lg leading-none">&#8594;</span></button>
-              <p className="min-w-0 pl-2 text-sm leading-snug text-on-surface-variant">{numbered(p.fen, lines[review.line])}</p>
+            <div className={`${css.moves} mt-3`}>
+              {numbered(p.fen, listed).map((m, i) => (
+                <button key={i} type="button" className={`${css.move} ${review.at === i + 1 ? css.moveNow : ''}`} onClick={() => goTo(review.line, i + 1)}>{m}</button>
+              ))}
             </div>
-            <p className="mt-5 text-sm text-on-surface-variant">
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button type="button" className={css.btn} aria-label="Back one move" disabled={review.at === 0} onClick={() => goTo(review.line, review.at - 1)}>&#8592;</button>
+              <button type="button" className={css.btn} aria-label="Forward one move" disabled={review.at >= end} onClick={() => goTo(review.line, review.at + 1)}>&#8594;</button>
+            </div>
+            <div className="mt-2 flex gap-2">
+              <button type="button" className={`${css.btn} ${css.primary} flex-1`} onClick={another}>Another blunder</button>
+              {!practice && <button type="button" className={`${css.btn} flex-1`} onClick={share}>{copied ? 'Copied' : 'Share result'}</button>}
+            </div>
+            <p className={`${css.sub} mt-4`}>
               {p.result === 'won' ? 'Somehow I still won' : p.result === 'drew' ? 'It ended in a draw' : 'I lost'}{' '}
               {p.movesLeft <= 1 ? 'almost immediately' : `${p.movesLeft} moves later`}.{' '}
-              <a className="text-primary underline-offset-4 hover:underline" href={p.url} target="_blank" rel="noopener noreferrer">See the full game</a>
+              <a className={css.link} href={p.url} target="_blank" rel="noopener noreferrer">See the full game</a>
             </p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <button type="button" className={btnMain} onClick={another}>Another blunder</button>
-              {!practice && <button type="button" className={btn} onClick={share}>{copied ? 'Copied' : 'Share result'}</button>}
-            </div>
           </>
-        ) : out ? (
-          <div className="flex flex-wrap gap-3">
-            <button type="button" className={btnMain} onClick={() => { setNote(null); save(moreTries(attempt)); }}>{MAX_TRIES} more tries</button>
-            <button type="button" className={btn} onClick={reveal}>Show the answer</button>
-          </div>
         ) : (
           <>
-            <p className="flex items-center gap-3 text-sm text-on-surface-variant">
-              <span aria-hidden className="flex gap-1.5">
-                {Array.from({ length: MAX_TRIES }, (_, i) => (
-                  <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < left ? 'bg-primary' : 'bg-white/15'}`} />
-                ))}
-              </span>
-              {left} {left === 1 ? 'try' : 'tries'} left
-            </p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <button type="button" className={btn} disabled={attempt.hint || phase !== 'mine'} onClick={() => save({ ...attempt, hint: true })}>
-                {attempt.hint ? 'Move the ringed piece' : 'Hint'}
-              </button>
-              <button type="button" className={btn} disabled={phase !== 'mine'} onClick={() => intro(p, 700)}>Replay last move</button>
-              <button type="button" className={btnQuiet} disabled={phase !== 'mine'} onClick={reveal}>Give up</button>
+            {out ? (
+              <div className="mt-3 flex gap-2">
+                <button type="button" className={`${css.btn} ${css.primary} flex-1`} onClick={() => { setNote(null); save(moreTries(attempt)); }}>{MAX_TRIES} more tries</button>
+                <button type="button" className={`${css.btn} flex-1`} onClick={reveal}>Show the answer</button>
+              </div>
+            ) : (
+              <>
+                <p className={`${css.sub} flex items-center gap-2`}>
+                  <span aria-hidden className="flex gap-1.5">
+                    {Array.from({ length: MAX_TRIES }, (_, i) => (
+                      <span key={i} className="h-2 w-2 rounded-full transition-colors" style={{ background: i < left ? 'var(--gold)' : 'rgba(255,255,255,.14)' }} />
+                    ))}
+                  </span>
+                  {left} {left === 1 ? 'try' : 'tries'} left
+                </p>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  <button type="button" className={css.btn} disabled={attempt.hint === at || !myTurn} onClick={() => save({ ...attempt, hint: at })}>Hint</button>
+                  <button type="button" className={css.btn} disabled={!myTurn} onClick={() => intro(p, at, 500)}>Replay</button>
+                  <button type="button" className={css.btn} disabled={!myTurn} onClick={reveal}>Give up</button>
+                </div>
+              </>
+            )}
+            <div className={`${css.moves} mt-3 min-h-[1.9em]`}>
+              {numbered(p.fen, listed).map((m, i) => <span key={i} className={css.move}>{m}</span>)}
             </div>
           </>
         )}
 
-        <p className="mt-6 text-sm text-outline">
-          {practice ? `My game from ${prettyDate(p.date)}, ${p.date.slice(0, 4)}` : `Puzzle for ${prettyDate(today)}`}. I was rated {p.ratings[0]}, they were {p.ratings[1]}.
+        <p className={`${css.sub} mt-3`}>
+          {practice ? `My game from ${prettyDate(p.date)}, ${p.date.slice(0, 4)}.` : `Puzzle for ${prettyDate(today)}.`}
           {streak.maxStreak > 0 && ` Days in a row: ${liveStreak}. Best: ${streak.maxStreak}.`}
         </p>
       </div>

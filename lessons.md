@@ -4,4 +4,5 @@
 - Roxie has floppy ears, tan cheeks and eyebrow dots, a slim deep-chested build, a pink collar and a teal tag. Draw her from the photos in public/, never with pointy ears; for Roxie Run, paper-cut styles are the direction.
 - For game variants, judge ideas by fun: every turn needs a new decision or a dramatic swing; static board obstacles alone feel like plain chess with clutter.
 - Keep chess variants grounded in real chess pieces and rules; progression should come from earning normal pieces, not inventing fantasy hybrids.
-- For Blunder of the Day, keep it clean and Chess.com-like: play the opponent's move first, say whose turn it is, and let people take more tries.
+- For Blunder of the Day, keep it clean and uncluttered: play the opponent's move first, say whose turn it is, and let people take more tries.
+- Blunder of the Day: match the wood look of the other chess games (Play Me in Chess, Fairway Chess), make people find 2 to 4 moves in a row, and draw knight moves as an L, never a diagonal line.
