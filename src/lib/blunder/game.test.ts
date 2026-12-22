@@ -1,15 +1,15 @@
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import {
-  LAUNCH, MAX_TRIES, applyVerdict, dailyIndex, isOut, judge, moreTries, newAttempt, numbered, parseAttempt, shareText,
-  sideToMove, steps, triesLeft, tryMove,
+  LAUNCH, MAX_TRIES, applyVerdict, dailyIndex, isOut, judge, moreTries, moveCount, newAttempt, numbered, parseAttempt, shareText,
+  sideToMove, steps, triesLeft, tryMove, turnAt,
   type BlunderPuzzle,
 } from './game';
 import data from './puzzles.json';
 
 const puzzles = data as unknown as BlunderPuzzle[];
 const BACK_RANK = '6k1/1p3ppp/pq6/3n4/3P4/P4N2/1r3PPP/2Q1R1K1 w - - 0 24';
-const sample = { best: ['e1e8'], played: 'f3g5' } as BlunderPuzzle;
+const sample = { best: ['e1e8'], played: 'f3g5', more: [{ reply: 'Kh7', best: ['c1c8'], san: 'Qc8' }] } as unknown as BlunderPuzzle;
 
 describe('daily pick', () => {
   it('starts at 0, walks forward, wraps, and copes with earlier dates', () => {
@@ -29,10 +29,15 @@ describe('moves', () => {
     expect(tryMove(BACK_RANK, 'e1', 'e8')?.mate).toBe(true);
   });
   it('judges right, mine and wrong', () => {
-    expect(judge(sample, 'e1', 'e8')).toBe('right');
-    expect(judge(sample, 'f3', 'g5')).toBe('mine');
-    expect(judge(sample, 'h2', 'h3')).toBe('wrong');
-    expect(judge(sample, 'c1', 'c8', true)).toBe('right');
+    expect(judge(sample, 0, 'e1', 'e8')).toBe('right');
+    expect(judge(sample, 0, 'f3', 'g5')).toBe('mine');
+    expect(judge(sample, 0, 'h2', 'h3')).toBe('wrong');
+    expect(judge(sample, 0, 'c1', 'c8', true)).toBe('right');
+  });
+  it('judges a later move against its own answer', () => {
+    expect(judge(sample, 1, 'c1', 'c8')).toBe('right');
+    expect(judge(sample, 1, 'e1', 'e8')).toBe('wrong');
+    expect(judge(sample, 1, 'f3', 'g5')).toBe('wrong');
   });
   it('moves the rook too when castling', () => {
     const fen = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';
@@ -63,7 +68,15 @@ describe('attempts', () => {
     const solved = applyVerdict(miss(more, 1), 'right', 'e1e8');
     expect(solved.done).toBe('solved');
     expect(applyVerdict(solved, 'wrong', 'a2a3')).toBe(solved);
-    expect(shareText('2026-12-22', solved)).toContain('solved in 5');
+    expect(shareText('2026-12-22', solved)).toContain('solved, 4 misses');
+  });
+  it('takes several right moves, and a hint only covers one of them', () => {
+    const first = applyVerdict({ ...newAttempt('x'), hint: true, hinted: true }, 'right', 'e1e8', 2);
+    expect(first).toMatchObject({ step: 1, done: null, hint: false, hinted: true });
+    expect(parseAttempt(JSON.stringify(first), 'x', 2)).toEqual(first);
+    const done = applyVerdict(miss(first, 1), 'right', 'c1c8', 2);
+    expect(done.done).toBe('solved');
+    expect(shareText('2026-12-22', done, 2)).toContain('2 moves, 1 miss, with a hint\n🟥🟩🟩');
   });
   it('restores extra rounds, and saves from before they existed', () => {
     const a = miss(moreTries(miss()), 2);
@@ -79,7 +92,7 @@ describe('attempts', () => {
   it('shares without giving the answer away', () => {
     const a = applyVerdict(applyVerdict(newAttempt('x'), 'wrong', 'a2a3'), 'right', 'e1e8');
     const t = shareText('2026-12-22', a);
-    expect(t).toContain('solved in 2');
+    expect(t).toContain('solved, 1 miss');
     expect(t).toContain('🟥🟩');
     expect(t).not.toContain('e1e8');
   });
@@ -102,6 +115,18 @@ describe('puzzle file', () => {
     expect(lead.fen).toBe(p.fen);
     expect(p.prev.move.slice(0, 4)).toBe(lead.from + lead.to);
     expect(steps(p.fen, p.line)).toHaveLength(p.line.length);
+    expect(p.line.length).toBeGreaterThanOrEqual(p.more.length * 2 + 1);
+    for (let i = 0; i < moveCount(p); i++) {
+      const turn = turnAt(p, i);
+      expect(sideToMove(turn.fen)).toBe(sideToMove(p.fen));
+      expect(steps(turn.lead.fen, [turn.lead.san])[0].fen).toBe(turn.fen);
+      expect(tryMove(turn.fen, ...from(turn.best[0]))?.move.san).toBe(turn.san);
+      expect(turn.san).toBe(p.line[i * 2]);
+      for (const b of turn.best) {
+        expect(tryMove(turn.fen, ...from(b))).not.toBeNull();
+        expect(b).not.toMatch(/[nbr]$/.test(b.slice(4)) ? /./ : /^$/);
+      }
+    }
     expect(steps(p.fen, [p.playedSan, ...p.punish])).toHaveLength(p.punish.length + 1);
     expect(p.chance[0]).toBeGreaterThan(p.chance[1]);
   });
