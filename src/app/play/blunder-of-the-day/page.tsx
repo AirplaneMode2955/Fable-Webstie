@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Blunder from './Blunder';
 
 const description =
-  'A daily chess puzzle built from my own mistakes. Real positions from my Chess.com games, right before I blew them. Find the move I missed.';
+  'A daily chess puzzle built from my own mistakes. Real positions from my Chess.com games, right before I blew them. Find the move I missed, then play out the rest of the line.';
 
 export const metadata: Metadata = {
   title: 'Blunder of the Day',

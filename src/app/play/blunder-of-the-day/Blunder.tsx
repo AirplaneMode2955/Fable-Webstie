@@ -8,7 +8,9 @@ import {
   dailyIndex,
   isOut,
   judge,
+  misses,
   moreTries,
+  moveCount,
   newAttempt,
   numbered,
   parseAttempt,
@@ -18,6 +20,7 @@ import {
   steps,
   triesLeft,
   tryMove,
+  turnAt,
   type Attempt,
   type BlunderPuzzle,
 } from '@/lib/blunder/game';
@@ -84,17 +87,18 @@ export default function Blunder() {
     setMoveNo((n) => n + 1);
   }
 
-  /** Play the opponent's last move, then hand over the turn. */
-  function intro(p: BlunderPuzzle, wait: number) {
-    const [step] = steps(p.prev.fen, [p.prev.san]);
-    const after: View = { fen: p.fen, last: [step.from, step.to] };
+  /** Play the opponent's move that led to this turn, then hand it over. */
+  function intro(p: BlunderPuzzle, at: number, wait: number) {
+    const turn = turnAt(p, at);
+    const [step] = steps(turn.lead.fen, [turn.lead.san]);
+    const after: View = { fen: turn.fen, last: [step.from, step.to] };
     setNote(null);
     if (calm()) {
       show(after);
       setPhase('mine');
       return;
     }
-    show({ fen: p.prev.fen });
+    show({ fen: turn.lead.fen });
     setPhase('theirs');
     later(() => {
       show({ ...after, slides: step.slides });
@@ -106,14 +110,14 @@ export default function Blunder() {
   useEffect(() => {
     const day = dayKey();
     const i = dailyIndex(day, puzzles.length);
-    const saved = parseAttempt(read(ATTEMPT_KEY), `${day}:${puzzles[i].id}`);
+    const saved = parseAttempt(read(ATTEMPT_KEY), `${day}:${puzzles[i].id}`, moveCount(puzzles[i]));
     setToday(day);
     setIndex(i);
     setStreak(parseState(read(STREAK_KEY)));
     setAttempt(saved);
     if (saved.done) show({ fen: puzzles[i].fen });
     // On a first visit the site's loading screen covers the board for about two seconds.
-    else intro(puzzles[i], Math.max(1000, 2700 - performance.now()));
+    else intro(puzzles[i], saved.step, Math.max(1000, 2700 - performance.now()));
     return () => window.clearTimeout(timer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -121,6 +125,8 @@ export default function Blunder() {
   if (!today) return <div className="aspect-square max-w-[560px] animate-pulse rounded-xl bg-surface-container-low" />;
 
   const p = puzzles[index];
+  const moves = moveCount(p);
+  const turn = turnAt(p, attempt.step);
   const side = sideToMove(p.fen);
   const me = COLOR[side];
   const them = COLOR[side === 'w' ? 'b' : 'w'];
@@ -156,28 +162,39 @@ export default function Blunder() {
   }
 
   function onMove(from: string, to: string, dragged: boolean) {
-    const r = tryMove(p.fen, from, to);
+    const r = tryMove(turn.fen, from, to);
     if (!r || attempt.done || phase !== 'mine' || left === 0) return;
-    const v = judge(p, from, to, r.mate);
+    const v = judge(p, attempt.step, from, to, r.mate);
     const right = v === 'right';
-    const next = applyVerdict(attempt, v, from + to);
+    const next = applyVerdict(attempt, v, from + to, r.mate ? attempt.step + 1 : moves);
+    const main = from + to === turn.best[0].slice(0, 4);
+    const san = r.move.san;
     setPhase('busy');
     show({ fen: r.fen, slides: dragged ? [] : slidesOf(r.move), flash: { squares: [from, to], tone: right ? 'good' : 'bad' } });
     setNote(
       right
-        ? { head: `${r.move.san} is right`, body: 'That beats what I played.' }
+        ? {
+            head: `${san} is right`,
+            body: next.done ? 'That is the whole line.' : main ? 'Keep going.' : `So is ${turn.san}. We'll follow that one.`,
+          }
         : v === 'mine'
-          ? { head: `${r.move.san} is what I played`, body: 'It did not go well. Try again.' }
-          : { head: `Not ${r.move.san}`, body: 'Something better is there. Try again.' },
+          ? { head: `${san} is what I played`, body: 'It did not go well. Try again.' }
+          : { head: `Not ${san}`, body: 'Something better is there. Try again.' },
     );
     later(() => {
       save(next);
+      if (!right) {
+        setPhase('mine');
+        return show({ fen: turn.fen, slides: slidesOf(r.move).map(([a, b]) => [b, a]) });
+      }
+      // Their reply, and it's the visitor's turn again.
+      if (!next.done) return intro(p, next.step, main ? 0 : 700);
       setPhase('mine');
-      if (!right) return show({ fen: p.fen, slides: slidesOf(r.move).map(([a, b]) => [b, a]) });
-      // Their move may be an equally good one; only play on when the stored line starts with it.
-      if (from + to === p.best[0].slice(0, 4) && p.line.length > 1) playLine('best', 2);
-      else setReview({ line: 'best', at: 1 });
-    }, 1000);
+      // An equally good move may not start the stored line; leave the board on what they played.
+      const at = next.step * 2 + 1;
+      if (main && p.line.length > at) playLine('best', at + 1);
+      else setReview({ line: 'best', at });
+    }, right && !main && !next.done ? 1600 : 1000);
   }
 
   function reveal() {
@@ -193,11 +210,11 @@ export default function Blunder() {
     setIndex(i);
     setAttempt(newAttempt(puzzles[i].id));
     setReview({ line: 'best', at: 0 });
-    intro(puzzles[i], 900);
+    intro(puzzles[i], 0, 900);
   }
 
   async function share() {
-    const text = shareText(today!, attempt);
+    const text = shareText(today!, attempt, moves);
     if (navigator.share) {
       try {
         await navigator.share({ text });
@@ -224,15 +241,15 @@ export default function Blunder() {
 
   const status = attempt.done
     ? solved
-      ? { head: `Solved in ${attempt.wrong.length + 1}`, body: 'You played it better than I did.' }
+      ? { head: 'Solved', body: `${moves > 1 ? `${moves} moves, ` : ''}${misses(attempt.wrong.length)}. Better than I did.`.replace(/^./, (c) => c.toUpperCase()) }
       : { head: `It was ${p.bestSan}`, body: 'It got both of us.' }
     : out
       ? { head: 'Out of tries', body: 'Keep going, or see the answer?' }
       : phase === 'theirs'
-        ? { head: `You're ${me}`, body: `${them} is moving...` }
+        ? { head: attempt.step ? 'Good move' : `You're ${me}`, body: `${them} is ${attempt.step ? 'replying' : 'moving'}...` }
         : note ?? {
             head: 'Your turn',
-            body: `${them} played ${p.prev.san}. ${p.mateIn ? 'Find the checkmate.' : 'Find the best move.'}`,
+            body: `${them} played ${turn.lead.san}. ${p.mateIn ? 'You can force checkmate.' : attempt.step ? 'What now?' : 'Find the best move.'}`,
           };
 
   const lineRow = (line: Line, label: string, chance: string, tone: string) => (
@@ -269,7 +286,7 @@ export default function Blunder() {
           fen={view.fen}
           flipped={side === 'b'}
           disabled={!!attempt.done || phase !== 'mine' || out}
-          hint={attempt.hint && !attempt.done && phase === 'mine' && !out ? p.best[0].slice(0, 2) : undefined}
+          hint={attempt.hint && !attempt.done && phase === 'mine' && !out ? turn.best[0].slice(0, 2) : undefined}
           flash={view.flash}
           arrows={arrows}
           last={view.last}
@@ -283,7 +300,7 @@ export default function Blunder() {
         {attempt.done ? (
           <>
             <div className="space-y-1">
-              {lineRow('best', 'Best move', p.mateIn ? `Mate in ${p.mateIn}` : `${p.chance[0]}% to win`, '#5cc07a')}
+              {lineRow('best', moves > 1 ? 'Best line' : 'Best move', p.mateIn ? `Mate in ${p.mateIn}` : `${p.chance[0]}% to win`, '#5cc07a')}
               {lineRow('played', 'What I played', `${p.chance[1]}% to win`, '#e2725b')}
             </div>
             <div className="mt-4 flex items-center gap-2">
@@ -309,6 +326,7 @@ export default function Blunder() {
         ) : (
           <>
             <p className="flex items-center gap-3 text-sm text-on-surface-variant">
+              {moves > 1 && <span className="mr-1 font-semibold text-on-surface">Move {attempt.step + 1} of {moves}</span>}
               <span aria-hidden className="flex gap-1.5">
                 {Array.from({ length: MAX_TRIES }, (_, i) => (
                   <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < left ? 'bg-primary' : 'bg-white/15'}`} />
@@ -317,10 +335,10 @@ export default function Blunder() {
               {left} {left === 1 ? 'try' : 'tries'} left
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <button type="button" className={btn} disabled={attempt.hint || phase !== 'mine'} onClick={() => save({ ...attempt, hint: true })}>
-                {attempt.hint ? 'Move the ringed piece' : 'Hint'}
+              <button type="button" className={btn} disabled={attempt.hint || phase !== 'mine'} onClick={() => save({ ...attempt, hint: true, hinted: true })}>
+                {attempt.hint ? 'Piece ringed' : 'Hint'}
               </button>
-              <button type="button" className={btn} disabled={phase !== 'mine'} onClick={() => intro(p, 700)}>Replay last move</button>
+              <button type="button" className={btn} disabled={phase !== 'mine'} onClick={() => intro(p, attempt.step, 700)}>Replay last move</button>
               <button type="button" className={btnQuiet} disabled={phase !== 'mine'} onClick={reveal}>Give up</button>
             </div>
           </>

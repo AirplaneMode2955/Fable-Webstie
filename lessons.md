@@ -5,3 +5,4 @@
 - For game variants, judge ideas by fun: every turn needs a new decision or a dramatic swing; static board obstacles alone feel like plain chess with clutter.
 - Keep chess variants grounded in real chess pieces and rules; progression should come from earning normal pieces, not inventing fantasy hybrids.
 - For Blunder of the Day, keep it clean and Chess.com-like: play the opponent's move first, say whose turn it is, and let people take more tries.
+- Blunder of the Day puzzles should take a few moves to solve, with the opponent replying in between, not a single move.

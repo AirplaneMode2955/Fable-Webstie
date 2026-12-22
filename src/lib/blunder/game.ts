@@ -14,7 +14,9 @@ export type BlunderPuzzle = {
   /** Every move that counts as right, best first, as from+to ("e1e8"). */
   best: string[];
   bestSan: string;
-  /** Best play from here, in SAN, starting with bestSan. */
+  /** The moves still to find after the first: their reply, then the moves that count as right (best first). */
+  more: { reply: string; best: string[]; san: string }[];
+  /** Best play from here, in SAN, starting with bestSan. Covers every move in `more`. */
   line: string[];
   mateIn: number | null;
   played: string;
@@ -81,13 +83,34 @@ export function steps(fen: string, sans: string[]): Step[] {
   });
 }
 
+export type Turn = {
+  /** The position to solve, and the opponent's move that led to it. */
+  fen: string;
+  lead: { fen: string; san: string };
+  /** Moves that count as right, best first, and the best one in SAN. */
+  best: string[];
+  san: string;
+};
+
+/** How many moves the visitor has to find. */
+export const moveCount = (p: BlunderPuzzle) => 1 + p.more.length;
+
+/** Everything about the visitor's nth move (0 is the first). */
+export function turnAt(p: BlunderPuzzle, step: number): Turn {
+  if (step === 0) return { fen: p.fen, lead: p.prev, best: p.best, san: p.bestSan };
+  const at = steps(p.fen, p.line.slice(0, step * 2));
+  const m = p.more[step - 1];
+  return { fen: at[step * 2 - 1].fen, lead: { fen: at[step * 2 - 2].fen, san: m.reply }, best: m.best, san: m.san };
+}
+
 export type Verdict = 'right' | 'mine' | 'wrong';
 
 /** Checkmate always counts, even if the engine listed a different mate. */
-export function judge(p: BlunderPuzzle, from: string, to: string, mate = false): Verdict {
+export function judge(p: BlunderPuzzle, step: number, from: string, to: string, mate = false): Verdict {
   const uci = from + to;
-  if (mate || p.best.some((b) => b.slice(0, 4) === uci)) return 'right';
-  return p.played.slice(0, 4) === uci ? 'mine' : 'wrong';
+  const best = step === 0 ? p.best : p.more[step - 1].best;
+  if (mate || best.some((b) => b.slice(0, 4) === uci)) return 'right';
+  return step === 0 && p.played.slice(0, 4) === uci ? 'mine' : 'wrong';
 }
 
 /** "12. Re8+ Kh7 13. Qg4", numbered from the position's own move count. */
@@ -107,26 +130,39 @@ export function numbered(fen: string, sans: string[]): string {
 /** What today's attempt looks like. Saved, so a refresh doesn't hand back tries. */
 export type Attempt = {
   id: string;
+  /** Right moves found so far. */
+  step: number;
   wrong: string[];
   /** Extra rounds of MAX_TRIES the visitor asked for. */
   extra: number;
+  /** Hint showing for the current move, and whether any was used. */
   hint: boolean;
+  hinted: boolean;
   done: 'solved' | 'missed' | null;
 };
 
-export const newAttempt = (id: string): Attempt => ({ id, wrong: [], extra: 0, hint: false, done: null });
+export const newAttempt = (id: string): Attempt => ({
+  id, step: 0, wrong: [], extra: 0, hint: false, hinted: false, done: null,
+});
 
 export const triesLeft = (a: Attempt) => Math.max(0, MAX_TRIES * (1 + a.extra) - a.wrong.length);
 /** Out of tries, and still to choose between more tries and the answer. */
 export const isOut = (a: Attempt) => !a.done && triesLeft(a) === 0;
 export const moreTries = (a: Attempt): Attempt => (isOut(a) ? { ...a, extra: a.extra + 1 } : a);
 
-export function parseAttempt(raw: string | null, id: string): Attempt {
+export function parseAttempt(raw: string | null, id: string, moves = 1): Attempt {
   try {
     const a = JSON.parse(raw ?? '') as Attempt;
     if (a.id === id && Array.isArray(a.wrong)) {
       const extra = Number.isInteger(a.extra) && a.extra > 0 ? a.extra : 0;
-      return { id, wrong: a.wrong.map(String).slice(0, MAX_TRIES * (1 + extra)), extra, hint: !!a.hint, done: a.done ?? null };
+      const step = Number.isInteger(a.step) && a.step > 0 && a.step < moves ? a.step : 0;
+      return {
+        id, step, extra,
+        wrong: a.wrong.map(String).slice(0, MAX_TRIES * (1 + extra)),
+        hint: !!a.hint,
+        hinted: !!(a.hinted || a.hint),
+        done: a.done ?? null,
+      };
     }
   } catch {
     /* nothing saved, or not ours */
@@ -134,18 +170,22 @@ export function parseAttempt(raw: string | null, id: string): Attempt {
   return newAttempt(id);
 }
 
-export function applyVerdict(a: Attempt, v: Verdict, uci: string): Attempt {
+/** `moves` is how many right moves finish the puzzle. Tries are shared across all of them. */
+export function applyVerdict(a: Attempt, v: Verdict, uci: string, moves = 1): Attempt {
   if (a.done || isOut(a)) return a;
-  return v === 'right' ? { ...a, done: 'solved' } : { ...a, wrong: [...a.wrong, uci] };
+  if (v !== 'right') return { ...a, wrong: [...a.wrong, uci] };
+  return a.step + 1 >= moves ? { ...a, done: 'solved' } : { ...a, step: a.step + 1, hint: false };
 }
 
 export const SITE = 'https://jettiverson.com/play/blunder-of-the-day';
 
-export function shareText(dateKey: string, a: Attempt): string {
-  const grid = '🟥'.repeat(Math.min(a.wrong.length, 9)) + (a.done === 'solved' ? '🟩' : '');
+export const misses = (n: number) => (n === 0 ? 'no misses' : n === 1 ? '1 miss' : `${n} misses`);
+
+export function shareText(dateKey: string, a: Attempt, moves = 1): string {
+  const grid = '🟥'.repeat(Math.min(a.wrong.length, 9)) + '🟩'.repeat(a.done === 'solved' ? moves : a.step);
   const head =
     a.done === 'solved'
-      ? `solved in ${a.wrong.length + 1}${a.hint ? ' with a hint' : ''}`
+      ? `${moves > 1 ? `${moves} moves` : 'solved'}, ${misses(a.wrong.length)}${a.hinted ? ', with a hint' : ''}`
       : 'also blundered it';
   return `Blunder of the Day · ${prettyDate(dateKey)}: ${head}\n${grid || '🏳️'}\nCan you play it better than Jett? ${SITE}`;
 }
