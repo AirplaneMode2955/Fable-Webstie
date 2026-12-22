@@ -23,7 +23,7 @@ export const arcadeGames: ArcadeGame[] = [
     slug: 'roxie-run',
     title: 'Roxie Run',
     blurb:
-      'My dog stole the laundry. A one-button runner through paper red rock: jump the hydrants and golf carts, grab the socks, and stay ahead of Izzy.',
+      'My dog stole the laundry. Jump the golf carts, crawl under the clotheslines, grab socks to unlock outfits, and stay ahead of Izzy from red rock to snow.',
     tags: ['Game', 'Runner', 'Canvas'],
     year: '2026',
     mode: 'hosted',

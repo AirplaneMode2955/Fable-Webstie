@@ -214,9 +214,9 @@ const projects: Project[] = [
   {
     group: 'game',
     title: 'Roxie Run',
-    description: 'A one-button runner starring my dog, a pile of stolen socks and my wife in pursuit.',
+    description: 'A paper cut-out runner starring my dog, a pile of stolen socks and my wife in pursuit.',
     longDescription:
-      'Tap to jump, hold to jump higher. Roxie runs through layered cut-paper red rock, past hydrants, flower pots, cactus and golf carts, picking up socks while the pace climbs. When she trips, Izzy catches her. Everything on screen is drawn in code, and an automated player runs the course in testing to make sure every obstacle can be cleared.',
+      'Jump what stands, crawl under what hangs. Roxie runs from red rock to a golf course, a snowy canyon and the desert at night, each on its own torn sheet of paper with its own obstacles. A bone sets off the zoomies, a tennis ball saves one crash, and every sock counts toward outfits. When she trips, Izzy catches her. Everything on screen is drawn in code, and an automated player runs the course in testing to make sure every obstacle can be cleared.',
     tags: ['Game', 'Canvas', 'JavaScript'],
     image: '/projects/roxie-run.jpg',
     imageAlt: 'Roxie Run: a black and tan paper dog jumping a cactus in front of orange mesas',

@@ -25,11 +25,15 @@ class Engine {
   constructor() {
     this.p = spawn(process.execPath, [ENGINE], { stdio: ['pipe', 'pipe', 'ignore'] });
     this.rl = createInterface({ input: this.p.stdout });
+    this.p.stdin.on('error', () => {}); // a write after a crash; the exit handler deals with it
+    this.p.on('exit', (code, sig) => { this.dead = `engine stopped (${sig ?? code})`; this.fail?.(new Error(this.dead)); });
     this.p.stdin.write('uci\nsetoption name Hash value 32\n');
   }
   /** Top `multi` lines: [{cp, mate, pv}] from the side to move's point of view. */
   go(fen, nodes, multi = 1) {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
+      if (this.dead) return reject(new Error(this.dead));
+      this.fail = reject;
       const lines = [];
       const on = (l) => {
         const m = l.match(/ multipv (\d+) score (cp|mate) (-?\d+) .*? pv (.+)$/);
@@ -45,15 +49,23 @@ class Engine {
   quit() { this.p.stdin.write('quit\n'); this.p.kill(); }
 }
 
-async function pool(items, label, work) {
+/** Share the items between engines. If an engine dies, retry its item once on a new one, then skip it (null). */
+async function pool(items, label, work, save) {
   const out = new Array(items.length);
   let next = 0, done = 0;
   await Promise.all(Array.from({ length: availableParallelism() }, async () => {
-    const e = new Engine();
+    let e = new Engine();
     while (next < items.length) {
       const i = next++;
-      out[i] = await work(e, items[i]);
-      if (++done % 25 === 0) console.log(`${label} ${done}/${items.length}`);
+      for (let tries = 1; out[i] === undefined; tries++) {
+        try { out[i] = await work(e, items[i]); } catch (err) {
+          if (!e.dead) throw err;
+          console.log(`${label} ${i}: ${e.dead}${tries > 1 ? ', skipped' : ', trying again'}`);
+          if (tries > 1) out[i] = null;
+          e = new Engine();
+        }
+      }
+      if (++done % 25 === 0) { console.log(`${label} ${done}/${items.length}`); await save?.(out); }
     }
     e.quit();
   }));
@@ -83,6 +95,10 @@ console.log(`${games.length} games`);
 await mkdir(path.dirname(SCAN_CACHE), { recursive: true });
 const cache = JSON.parse(await readFile(SCAN_CACHE, 'utf8').catch(() => '{}'));
 const fresh = games.filter((g) => !cache[g.url]);
+async function keep(done) {
+  fresh.forEach((g, i) => { if (done[i]) cache[g.url] = done[i]; });
+  await writeFile(SCAN_CACHE, JSON.stringify(cache));
+}
 const scanned = await pool(fresh, 'scan', async (e, g) => {
   const c = new Chess();
   try { c.loadPgn(g.pgn); } catch { return []; }
@@ -99,12 +115,11 @@ const scanned = await pool(fresh, 'scan', async (e, g) => {
     }
   });
   return hits;
-});
-fresh.forEach((g, i) => { cache[g.url] = scanned[i]; });
-await writeFile(SCAN_CACHE, JSON.stringify(cache));
+}, keep);
+await keep(scanned);
 
 /* ── pass 2: careful check. Keep only positions with one clearly right idea. ── */
-const cands = games.flatMap((g) => cache[g.url].map((h) => ({ ...h, g })));
+const cands = games.flatMap((g) => (cache[g.url] ?? []).map((h) => ({ ...h, g })));
 console.log(`${cands.length} candidates`);
 const checked = await pool(cands, 'check', async (e, h) => {
   const c = new Chess(h.fen);

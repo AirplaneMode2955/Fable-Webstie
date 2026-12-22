@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { RoxieBody, RoxieHead, RoxieLeg, RoxieTail } from '@/components/icons/RoxieParts';
 
 /**
  * Hidden extras, site-wide:
@@ -29,50 +30,27 @@ function isTyping(t: EventTarget | null) {
   return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName);
 }
 
-/** Roxie, same drawing as the About-page trail, facing right. */
+/** Roxie, same drawing as the About-page trail and Roxie Run, facing right. */
 function Roxie() {
   return (
     <svg viewBox="-16 -32 40 34" width={120} height={102} className="overflow-visible" aria-hidden>
       <ellipse cx={1} cy={0.5} rx={13} ry={3} fill="#000" opacity={0.3} />
-      <g className="egg-leg egg-leg-b">
-        <line x1={-8} y1={-10} x2={-9} y2={-0.8} stroke="#0d0f10" strokeWidth={2.8} strokeLinecap="round" />
-        <circle cx={-8.6} cy={-0.9} r={1.7} fill="#9a6a3c" />
-      </g>
-      <g className="egg-leg egg-leg-a" style={{ transformOrigin: '7px -10px' }}>
-        <line x1={7} y1={-10} x2={7.5} y2={-0.8} stroke="#0d0f10" strokeWidth={2.6} strokeLinecap="round" />
-        <circle cx={7.9} cy={-0.9} r={1.6} fill="#9a6a3c" />
-      </g>
-      <g className="egg-tail">
-        <path d="M -10.5 -14 Q -16 -17 -15.5 -23" fill="none" stroke="#17191b" strokeWidth={2.6} strokeLinecap="round" />
-      </g>
-      <path d="M -11.5 -13.5 Q -11 -19 -3 -18.6 L 8 -18.4 Q 12.5 -17.5 12 -12.5 Q 11 -8.2 5 -8.4 L -6 -8 Q -11.8 -8 -11.5 -13.5 Z" fill="#17191b" />
-      <path d="M 8.5 -12 Q 12.4 -12.5 11.6 -9.6 Q 9.5 -8 6 -8.4 Z" fill="#a8743f" />
-      <path d="M 8 -16 L 11 -21 L 14.5 -17.5 Z" fill="#17191b" />
-      <ellipse cx={13.4} cy={-20.2} rx={4.9} ry={4.4} fill="#17191b" />
-      <path d="M 9.6 -23.4 L 9.2 -29.6 L 13.4 -24.6 Z" fill="#17191b" />
-      <path d="M 12.6 -24.2 L 13.6 -29.8 L 16.6 -23.6 Z" fill="#0d0f10" />
-      <path d="M 15.2 -21.2 L 21.6 -20.4 Q 22.6 -18.6 21.2 -17.4 L 15 -16.6 Z" fill="#a8743f" />
-      <circle cx={21.7} cy={-19.6} r={1.15} fill="#0d0f10" />
-      <circle cx={15} cy={-21.8} r={0.75} fill="#a8743f" />
-      <circle cx={15.6} cy={-20.9} r={0.6} fill="#f4f1e6" />
-      <path d="M 9.5 -17.2 Q 12 -15.4 14.6 -16.4" fill="none" stroke="#ff5fa2" strokeWidth={1.5} strokeLinecap="round" />
-      <circle cx={12.2} cy={-14.9} r={0.95} fill="#ffd23f" />
-      <g className="egg-leg egg-leg-b" style={{ transformOrigin: '7px -10px' }}>
-        <line x1={7} y1={-10} x2={7.5} y2={-0.8} stroke="#17191b" strokeWidth={2.8} strokeLinecap="round" />
-        <circle cx={8} cy={-0.9} r={1.7} fill="#a8743f" />
-      </g>
-      <g className="egg-leg egg-leg-a">
-        <line x1={-8} y1={-10} x2={-9} y2={-0.8} stroke="#17191b" strokeWidth={3.2} strokeLinecap="round" />
-        <circle cx={-8.6} cy={-0.9} r={1.8} fill="#a8743f" />
-      </g>
+      <g className="egg-leg egg-leg-b"><RoxieLeg x={-14} far /></g>
+      <g className="egg-leg egg-leg-a egg-leg-front"><RoxieLeg x={18} far /></g>
+      <g className="egg-tail"><RoxieTail /></g>
+      <RoxieBody />
+      <g className="egg-leg egg-leg-b egg-leg-front"><RoxieLeg x={12} /></g>
+      <RoxieHead />
+      <g className="egg-leg egg-leg-a"><RoxieLeg x={-21} /></g>
     </svg>
   );
 }
 
 const CSS = `
-.egg-leg{transform-box:view-box;transform-origin:-8px -10px;animation:egg-gallop .32s ease-in-out infinite alternate}
+.egg-leg{transform-box:view-box;transform-origin:-6.5px -12.2px;animation:egg-gallop .32s ease-in-out infinite alternate}
+.egg-leg-front{transform-origin:5px -12.2px}
 .egg-leg-b{animation-delay:-.16s}
-.egg-tail{transform-box:view-box;transform-origin:-10.5px -14px;animation:egg-wag .2s ease-in-out infinite alternate}
+.egg-tail{transform-box:view-box;transform-origin:-10px -18px;animation:egg-wag .2s ease-in-out infinite alternate}
 .egg-bob{animation:egg-bob .16s ease-in-out infinite alternate}
 @keyframes egg-gallop{from{transform:rotate(-32deg)}to{transform:rotate(32deg)}}
 @keyframes egg-wag{from{transform:rotate(-14deg)}to{transform:rotate(18deg)}}

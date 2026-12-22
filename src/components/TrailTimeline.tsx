@@ -11,6 +11,7 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion";
+import { ROXIE_PIVOT, RoxieBody, RoxieHead, RoxieLeg, RoxieTail } from "@/components/icons/RoxieParts";
 
 export type TimelineEvent = {
   date: string;
@@ -761,12 +762,12 @@ export default function TrailTimeline({ events }: { events: TimelineEvent[] }) {
         set("dog", `translate(${x} ${dy - bob * ds}) scale(${face * ds} ${ds})`);
         set("dogBody", `rotate(${-24 * sit} -8 -9)`);
         const sw = Math.sin(ph * 2) * 32 * amp;
-        set("dogLegFA", `rotate(${sw + 22 * sit} 7 -10)`);
-        set("dogLegFB", `rotate(${-sw + 22 * sit} 7 -10)`);
-        set("dogLegBA", `rotate(${-sw - 78 * sit} -8 -10)`);
-        set("dogLegBB", `rotate(${sw - 78 * sit} -8 -10)`);
-        set("dogTail", `rotate(${wag} -10.5 -14)`);
-        set("dogHead", `rotate(${-10 * sit + 4 * amp * Math.sin(ph * 2)} 9 -16)`);
+        set("dogLegFA", `rotate(${sw + 22 * sit} ${ROXIE_PIVOT.front})`);
+        set("dogLegFB", `rotate(${-sw + 22 * sit} ${ROXIE_PIVOT.front})`);
+        set("dogLegBA", `rotate(${-sw - 78 * sit} ${ROXIE_PIVOT.back})`);
+        set("dogLegBB", `rotate(${sw - 78 * sit} ${ROXIE_PIVOT.back})`);
+        set("dogTail", `rotate(${wag} ${ROXIE_PIVOT.tail})`);
+        set("dogHead", `rotate(${-10 * sit + 4 * amp * Math.sin(ph * 2)} ${ROXIE_PIVOT.head})`);
         (el.dogShadow as SVGElement).setAttribute("rx", String(13 - 3 * sit));
       };
 
@@ -1015,41 +1016,15 @@ export default function TrailTimeline({ events }: { events: TimelineEvent[] }) {
               {/* Roxie, facing +x */}
               <g ref={part("dog")}>
                 <ellipse ref={part("dogShadow")} cx={1} cy={0.5} rx={13} ry={3} fill="#000" opacity={0.28} />
-                <g ref={part("dogLegBB")}>
-                  <line x1={-8} y1={-10} x2={-9} y2={-0.8} stroke="#0d0f10" strokeWidth={2.8} strokeLinecap="round" />
-                  <circle cx={-8.6} cy={-0.9} r={1.7} fill="#9a6a3c" />
-                </g>
+                <g ref={part("dogLegBB")}><RoxieLeg x={-14} far /></g>
                 <g ref={part("dogBody")}>
-                  <g ref={part("dogLegFB")}>
-                      <line x1={7} y1={-10} x2={7.5} y2={-0.8} stroke="#0d0f10" strokeWidth={2.6} strokeLinecap="round" />
-                      <circle cx={7.9} cy={-0.9} r={1.6} fill="#9a6a3c" />
-                  </g>
-                  <g ref={part("dogTail")}>
-                    <path d="M -10.5 -14 Q -16 -17 -15.5 -23" fill="none" stroke="#17191b" strokeWidth={2.6} strokeLinecap="round" />
-                  </g>
-                  <path d="M -11.5 -13.5 Q -11 -19 -3 -18.6 L 8 -18.4 Q 12.5 -17.5 12 -12.5 Q 11 -8.2 5 -8.4 L -6 -8 Q -11.8 -8 -11.5 -13.5 Z" fill="#17191b" />
-                  <path d="M 8.5 -12 Q 12.4 -12.5 11.6 -9.6 Q 9.5 -8 6 -8.4 Z" fill="#a8743f" />
-                  <g ref={part("dogHead")}>
-                    <path d="M 8 -16 L 11 -21 L 14.5 -17.5 Z" fill="#17191b" />
-                    <ellipse cx={13.4} cy={-20.2} rx={4.9} ry={4.4} fill="#17191b" />
-                    <path d="M 9.6 -23.4 L 9.2 -29.6 L 13.4 -24.6 Z" fill="#17191b" />
-                    <path d="M 12.6 -24.2 L 13.6 -29.8 L 16.6 -23.6 Z" fill="#0d0f10" />
-                    <path d="M 15.2 -21.2 L 21.6 -20.4 Q 22.6 -18.6 21.2 -17.4 L 15 -16.6 Z" fill="#a8743f" />
-                    <circle cx={21.7} cy={-19.6} r={1.15} fill="#0d0f10" />
-                    <circle cx={15} cy={-21.8} r={0.75} fill="#a8743f" />
-                    <circle cx={15.6} cy={-20.9} r={0.6} fill="#f4f1e6" />
-                    <path d="M 9.5 -17.2 Q 12 -15.4 14.6 -16.4" fill="none" stroke="#ff5fa2" strokeWidth={1.5} strokeLinecap="round" />
-                    <circle cx={12.2} cy={-14.9} r={0.95} fill="#ffd23f" />
-                  </g>
-                  <g ref={part("dogLegFA")}>
-                    <line x1={7} y1={-10} x2={7.5} y2={-0.8} stroke="#17191b" strokeWidth={2.8} strokeLinecap="round" />
-                    <circle cx={8} cy={-0.9} r={1.7} fill="#a8743f" />
-                  </g>
+                  <g ref={part("dogLegFB")}><RoxieLeg x={18} far /></g>
+                  <g ref={part("dogTail")}><RoxieTail /></g>
+                  <RoxieBody />
+                  <g ref={part("dogLegFA")}><RoxieLeg x={12} /></g>
+                  <g ref={part("dogHead")}><RoxieHead /></g>
                 </g>
-                <g ref={part("dogLegBA")}>
-                  <line x1={-8} y1={-10} x2={-9} y2={-0.8} stroke="#17191b" strokeWidth={3.2} strokeLinecap="round" />
-                  <circle cx={-8.6} cy={-0.9} r={1.8} fill="#a8743f" />
-                </g>
+                <g ref={part("dogLegBA")}><RoxieLeg x={-21} /></g>
               </g>
 
               {/* golfer, facing +x with the ball in front of his feet */}
