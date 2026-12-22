@@ -326,17 +326,17 @@ export default function Blunder() {
         ) : (
           <>
             <p className="flex items-center gap-3 text-sm text-on-surface-variant">
+              {moves > 1 && <span className="mr-1 font-semibold text-on-surface">Move {attempt.step + 1} of {moves}</span>}
               <span aria-hidden className="flex gap-1.5">
                 {Array.from({ length: MAX_TRIES }, (_, i) => (
                   <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < left ? 'bg-primary' : 'bg-white/15'}`} />
                 ))}
               </span>
               {left} {left === 1 ? 'try' : 'tries'} left
-              {moves > 1 && <span className="ml-auto font-semibold text-on-surface">Move {attempt.step + 1} of {moves}</span>}
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <button type="button" className={btn} disabled={attempt.hint || phase !== 'mine'} onClick={() => save({ ...attempt, hint: true, hinted: true })}>
-                {attempt.hint ? 'Move the ringed piece' : 'Hint'}
+                {attempt.hint ? 'Piece ringed' : 'Hint'}
               </button>
               <button type="button" className={btn} disabled={phase !== 'mine'} onClick={() => intro(p, attempt.step, 700)}>Replay last move</button>
               <button type="button" className={btnQuiet} disabled={phase !== 'mine'} onClick={reveal}>Give up</button>
