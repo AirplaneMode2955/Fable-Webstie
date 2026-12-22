@@ -9,6 +9,9 @@ node build.mjs                          # analyze new games, append new puzzles
 cd ../.. && npm test                    # checks every puzzle is legal and playable
 ```
 
+A scheduled Claude task does this on the 2nd of every month with `node fetch.mjs 45 2` (the
+newest two months only) and opens a pull request when there are new puzzles.
+
 - **Fetching is slow by design.** Chess.com blocks fast crawls. `fetch.mjs` sends one
   request every 45 seconds, remembers ETags, skips finished months it already has, and
   stops at the first refusal. The first run takes a while; later runs need a request or two.

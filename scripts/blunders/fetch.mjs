@@ -2,11 +2,13 @@
    gzip, If-None-Match and a low rate, so: one request at a time, a long pause between
    them, ETags remembered, and a full stop at the first refusal. Safe to re-run; it picks
    up where it left off.
-   Usage: node scripts/blunders/fetch.mjs [delaySeconds] */
+   Usage: node scripts/blunders/fetch.mjs [delaySeconds] [months]
+   `months` fetches only the newest few, for the monthly run, which starts with an empty cache. */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const DELAY = Math.max(20, Number(process.argv[2]) || 45) * 1000;
+const MONTHS = Number(process.argv[3]) || Infinity;
 const DIR = path.join(import.meta.dirname, '.cache/games');
 const META = path.join(DIR, '_etags.json');
 const API = 'https://api.chess.com/pub/player/eldricklover/games';
@@ -29,7 +31,7 @@ async function get(url, etag) {
 
 const { archives } = await (await get(`${API}/archives`)).json();
 const now = new Date().toISOString().slice(0, 7);
-for (const url of archives.reverse()) {
+for (const url of archives.reverse().slice(0, MONTHS)) {
   const month = url.split('/games/')[1].replace('/', '-');
   // A month that was already over when we saved it can't change.
   if (etags[month]?.closed) continue;
@@ -40,4 +42,4 @@ for (const url of archives.reverse()) {
   await writeFile(META, JSON.stringify(etags));
   console.log(`${month} ${res ? 'saved' : 'unchanged'}`);
 }
-console.log('all months up to date');
+console.log('up to date');
