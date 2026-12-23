@@ -83,15 +83,6 @@ export const arcadeGames: ArcadeGame[] = [
     mode: 'hosted',
   },
   {
-    slug: 'fairway-chess',
-    title: 'Fairway Chess',
-    blurb:
-      'My own 5×5 chess variant. Before the first move you and the bot draft water hazards and bunkers onto the board, even right under each other’s pieces.',
-    tags: ['Game', 'Chess', 'Golf', 'AI'],
-    year: '2026',
-    mode: 'hosted',
-  },
-  {
     slug: 'utah-golf-tinder',
     title: 'Utah Golf Tinder',
     blurb:
@@ -147,6 +138,16 @@ export const arcadeGames: ArcadeGame[] = [
       'A pixel-art World Cup bracket simulator — made in the run-up to 2026 to play with tournament probability somewhere more fun than a spreadsheet.',
     tags: ['Game', 'Simulation', 'Soccer'],
     year: '2025',
+    mode: 'hosted',
+    archived: true,
+  },
+  {
+    slug: 'fairway-chess',
+    title: 'Fairway Chess',
+    blurb:
+      'My own 5×5 chess variant. Before the first move you and the bot draft water hazards and bunkers onto the board, even right under each other’s pieces.',
+    tags: ['Game', 'Chess', 'Golf', 'AI'],
+    year: '2026',
     mode: 'hosted',
     archived: true,
   },

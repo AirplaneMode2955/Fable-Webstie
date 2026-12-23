@@ -9,3 +9,4 @@
 - Brilliant Moves: be as generous as Chess.com (already winning is fine, near-best is fine, winning the piece back elsewhere still counts), and check every "why does it work?" option against the board; a wrong option that is half true is a broken puzzle.
 - Brilliant Moves works like Blunder of the Day: one daily puzzle, then "another" for extras. No list of every puzzle. If checkmate is close, make people play it out.
 - Brilliant Moves explanations: check every option against the engine's best defense, not just the main line. A wrong answer that is half true counts as a mistake, and the explanation has to say what happens if they decline or take the piece.
+- Fairway Chess is archived because it wasn't good enough. Games that don't earn their spot go to /play/archived, and off the Projects page.
