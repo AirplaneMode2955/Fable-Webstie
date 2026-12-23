@@ -319,8 +319,29 @@ function TrophyIcon(props: IconProps) {
   );
 }
 
+/** Pixel stick golfer at the top of his swing, with the flag in the distance. */
+function RetroOpenIcon(props: IconProps) {
+  const px: [number, number, number, number, string][] = [
+    [4, 52, 56, 8, '#4CA846'], [4, 52, 56, 3, '#7FDC6A'],
+    [48, 20, 2, 32, '#FFF3D6'], [50, 20, 10, 4, '#F0505A'], [50, 24, 6, 3, '#C83848'],
+    [22, 8, 12, 4, '#F0505A'], [22, 12, 18, 3, '#C83848'], [22, 15, 12, 6, '#F4E6D0'],
+    [18, 22, 10, 15, '#F0505A'], [12, 22, 6, 4, '#F4E6D0'], [9, 16, 4, 8, '#F4E6D0'],
+    [11, 11, 3, 5, '#DFE6F4'], [14, 6, 3, 5, '#DFE6F4'], [16, 3, 5, 4, '#AAB4CC'],
+    [18, 37, 4, 14, '#F4E6D0'], [24, 37, 4, 14, '#D8C8B0'], [18, 50, 7, 3, '#FFFFFF'], [26, 49, 7, 3, '#FFFFFF'],
+    [38, 48, 4, 4, '#FFFFFF'],
+  ];
+  return (
+    <svg viewBox="0 0 64 64" fill="none" shapeRendering="crispEdges" {...props}>
+      {px.map(([x, y, width, height, fill], i) => (
+        <rect key={i} x={x} y={y} width={width} height={height} fill={fill} />
+      ))}
+    </svg>
+  );
+}
+
 export const arcadeIcons: Record<string, (props: IconProps) => React.JSX.Element> = {
   'roxie-run': RoxieIcon,
+  'retro-open': RetroOpenIcon,
   birthdle: CakeIcon,
   'play-me-chess': ChessIcon,
   'mini-chess': MiniBoardIcon,

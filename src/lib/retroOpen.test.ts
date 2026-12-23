@@ -1,0 +1,149 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+// The rules live inline in the hosted page. Pull them out and play them here.
+const html = readFileSync(join(process.cwd(), 'public/arcade/retro-open/index.html'), 'utf8');
+const scope: Record<string, any> = {};
+new Function('self', html.match(/<script id="engine">([\s\S]*?)<\/script>/)![1])(scope);
+const E = scope.RetroOpen;
+
+const calmShot = (n: number, over: object, perks: string[] = []) => {
+  const m = E.start(n, E.seeded(1), perks);
+  m.wind = { mph: 0, a: 0 };
+  return Object.assign(m, over);
+};
+/** Follow the caddie, with a given timing error, until the hole is over. */
+function playHole(n: number, seed: number, wobble: number) {
+  const rng = E.seeded(seed);
+  const m = E.start(n, rng, []);
+  let guard = 0;
+  while (m.state !== 'done' && guard++ < 20) {
+    const o = E.suggest(m);
+    expect(E.canUse(m, o.club)).toBe(true);
+    expect(o.dist).toBeLessThanOrEqual(E.reach(m, o.club) + 1e-6);
+    E.shoot(m, { ...o, acc: (rng() * 2 - 1) * wobble });
+    E.run(m);
+    expect(['aim', 'done']).toContain(m.state);
+    if (m.state === 'aim') expect([E.WATER, E.OUT]).not.toContain(m.lie);
+  }
+  expect(m.state).toBe('done');
+  return m.strokes;
+}
+
+describe('Retro Open', () => {
+  it('has a par 35 course with a tee, a green and a dry pin on every hole', () => {
+    expect(E.sum(E.HOLES.map((h: any) => h.par))).toBe(35);
+    for (const h of E.HOLES) {
+      expect(E.surfAt(h, 0, 0), h.name).toBe(E.TEE);
+      expect(E.surfAt(h, h.green[0], h.green[1]), h.name).toBe(E.GREEN);
+      // the hardest slope still lets a ball come to rest
+      expect(Math.hypot(h.slope[0], h.slope[1]) * 1.3 * 1.35).toBeLessThan(E.SURF[E.GREEN].mu);
+    }
+  });
+
+  it.each([0, 1, 2, 3, 4, 5, 6, 7, 8])('hole %i always finishes, however badly it is played', (n) => {
+    for (const w of [0, 0.3, 1]) for (let s = 1; s <= 4; s++) {
+      const k = playHole(n, s, w);
+      expect(k).toBeGreaterThan(0);
+      expect(k).toBeLessThanOrEqual(E.HOLES[n].par * 2);
+    }
+  });
+
+  it('good timing scores clearly better than bad timing', () => {
+    const total = (w: number) => {
+      let t = 0;
+      for (let n = 0; n < 9; n++) for (let s = 1; s <= 5; s++) t += playHole(n, s, w);
+      return t / 5;
+    };
+    expect(total(0.05)).toBeLessThan(total(0.7) - 3);
+  });
+
+  it('a flush shot with no wind lands on the target, and wind moves it one ring per 5 mph', () => {
+    const shot = (mph: number) => {
+      const m = calmShot(0, {});
+      m.wind = { mph, a: Math.PI / 2 };
+      E.shoot(m, { club: 0, dist: 250, aim: 0, acc: 0 });
+      E.run(m);
+      return m.landed;
+    };
+    expect(shot(0).x).toBeCloseTo(0, 1);
+    expect(Math.abs(shot(0).y - 250)).toBeLessThan(1);
+    expect(shot(10).x / E.ring(calmShot(0, {}), 0, 250)).toBeCloseTo(2, 0);
+  });
+
+  it('missing left goes left, missing right goes right, and better timing earns more spin', () => {
+    const hit = (acc: number) => {
+      const m = calmShot(0, {});
+      E.shoot(m, { club: 3, dist: 160, aim: 0, acc });
+      const meter = m.meter;
+      E.run(m);
+      return { x: m.landed.x, meter };
+    };
+    expect(hit(-0.6).x).toBeLessThan(-5);
+    expect(hit(0.6).x).toBeGreaterThan(5);
+    expect(hit(0).meter).toBeGreaterThan(hit(0.6).meter);
+  });
+
+  it('spin bends the ball and changes how it runs', () => {
+    const hit = (x: number, y: number) => {
+      const m = calmShot(0, {});
+      E.shoot(m, { club: 4, dist: 130, aim: 0, acc: 0 });
+      E.run(m, () => E.spinCtl(m, x, y));
+      return m;
+    };
+    expect(hit(1, 0).landed.x).toBeGreaterThan(4);
+    expect(hit(-1, 0).landed.x).toBeLessThan(-4);
+    expect(hit(0, 1).y).toBeGreaterThan(hit(0, -1).y + 3);
+  });
+
+  it('a straight putt at a sensible speed drops, and a hammered one does not', () => {
+    const putt = (dist: number) => {
+      const m = calmShot(0, { x: 8, y: 342, lie: E.GREEN });
+      E.shoot(m, { club: E.PUTTER, dist, aim: 0, acc: 0 });
+      E.run(m);
+      return m.state;
+    };
+    expect(putt(3.8)).toBe('done');
+    expect(putt(30)).toBe('aim');
+  });
+
+  it('water costs a stroke and drops on dry land; the skipper gets across; sticky stops dead', () => {
+    const go = (ball: string | null, dist: number) => {
+      const m = calmShot(1, {});
+      E.shoot(m, { club: 4, dist, aim: 0, acc: 0, ball });
+      E.run(m);
+      return m;
+    };
+    const wet = go(null, 100);
+    expect(wet.strokes).toBe(2);
+    expect(wet.lie).not.toBe(E.WATER);
+    expect(go('skip', 100).ev.map((e: any) => e.k)).toContain('skip');
+    const s = go('sticky', 145);
+    expect(Math.hypot(s.x - s.landed.x, s.y - s.landed.y)).toBeLessThan(0.01);
+  });
+
+  it('upgrades do what they say', () => {
+    const base = calmShot(0, {});
+    expect(E.reach(calmShot(0, {}, ['dog']), 0)).toBeCloseTo(E.reach(base, 0) * 1.1);
+    expect(E.zones(calmShot(0, {}, ['soft']), 0).perfect).toBeGreaterThan(E.zones(base, 0).perfect);
+    expect(E.cupR(calmShot(0, {}, ['cup']))).toBeGreaterThan(E.cupR(base));
+    expect(E.ring(calmShot(0, {}, ['wind']), 0, 250)).toBeCloseTo(E.ring(base, 0, 250) / 2);
+    expect(E.reach(calmShot(0, { lie: E.DEEP }, ['mud']), 3)).toBe(E.reach(calmShot(0, { lie: E.FAIRWAY }), 3));
+  });
+
+  it('the field is beatable but not soft, and the leaderboard adds up', () => {
+    const wins: number[] = [];
+    for (let s = 0; s < 200; s++) wins.push(Math.min(...E.round(9, s).pros.map((p: any) => E.sum(p.sc) - 35)));
+    wins.sort((a, b) => a - b);
+    expect(wins[100]).toBeGreaterThanOrEqual(-8);
+    expect(wins[100]).toBeLessThanOrEqual(-5);
+    const R = E.round(9, 5);
+    R.mine = [3, 2];
+    const b = E.board(R);
+    expect(b).toHaveLength(16);
+    expect(b.find((r: any) => r.me).rel).toBe(-2);
+    b.slice(1).forEach((r: any, i: number) => expect(r.rel).toBeGreaterThanOrEqual(b[i].rel));
+    expect(new Set(E.offers(R)).size).toBe(3);
+  });
+});

@@ -38,6 +38,15 @@ export const arcadeGames: ArcadeGame[] = [
     mode: 'hosted',
   },
   {
+    slug: 'retro-open',
+    title: 'Retro Open',
+    blurb:
+      'Pixel golf from behind a stick golfer. Read the wind, pull back, nail the timing, then bend the ball in the air. Nine holes against pros like Lion Forest and Bison DeShampoo.',
+    tags: ['Game', 'Golf', 'Canvas'],
+    year: '2026',
+    mode: 'hosted',
+  },
+  {
     slug: 'blunder-of-the-day',
     title: 'Blunder of the Day',
     blurb:
