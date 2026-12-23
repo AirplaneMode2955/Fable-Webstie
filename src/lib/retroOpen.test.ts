@@ -273,6 +273,19 @@ describe('Retro Open', () => {
     for (let c = 0; c < 6; c++) expect(E.reach(m, c) - E.reach(m, c + 1)).toBeGreaterThanOrEqual(24);
   });
 
+  it('the landing spot shown in flight is where the ball comes down', () => {
+    for (const n of [0, 2, 9, 12]) {
+      const m = E.start(n, E.seeded(3), []);
+      m.H = { ...m.H, trees2: [], rocks: [] };
+      E.shoot(m, { club: 3, dist: 150, aim: 0.05, acc: 0.1, shape: 1 });
+      for (let i = 0; i < 60; i++) E.step(m, 1 / 120);
+      const before = [m.x, m.y, m.z, m.ev.length], f = E.forecast(m);
+      expect([m.x, m.y, m.z, m.ev.length]).toEqual(before);
+      E.run(m);
+      expect(Math.hypot(m.landed.x - f.x, m.landed.y - f.y)).toBeLessThan(0.5);
+    }
+  });
+
   it('water costs a stroke and drops on dry land; the skipper gets across; sticky stops dead', () => {
     const go = (ball: string | null, dist: number) => {
       const m = calmShot(1, {});
