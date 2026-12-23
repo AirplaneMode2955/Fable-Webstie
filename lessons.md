@@ -14,3 +14,5 @@
 - Retro Open: always show what a shot will really do (carry, roll, wind) and report it afterward. A number that leaves out roll reads as a broken club.
 - Retro Open: never make people do two things at once. Power first, then the needle; freeze the needle on release so they see why the shot went where it did.
 - Retro Open: putting needs a visible line of the real roll. Bad swings should be funny (a reaction), not just a bad number.
+- Arcade games: a replay should never be the same course. Deal from a pool and remember what was played last.
+- Retro Open: size anything standing in the scene from the aiming camera, never from a scout or fly-over camera.

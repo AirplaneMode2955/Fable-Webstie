@@ -32,8 +32,8 @@ function playHole(n: number, seed: number, wobble: number) {
 }
 
 describe('Retro Open', () => {
-  it('has a par 35 course with a tee, a green and a dry pin on every hole', () => {
-    expect(E.sum(E.HOLES.map((h: any) => h.par))).toBe(35);
+  it('has a tee, a green and a dry pin on every hole', () => {
+    expect(E.HOLES.length).toBe(20);
     for (const h of E.HOLES) {
       expect(E.surfAt(h, 0, 0), h.name).toBe(E.TEE);
       expect(E.surfAt(h, h.green[0], h.green[1]), h.name).toBe(E.GREEN);
@@ -180,6 +180,57 @@ describe('Retro Open', () => {
     expect([m.state, m.gimme, m.strokes]).toEqual(['done', 1, 2]);
   });
 
+  it('every round is a new tour with mountains and desert in it', () => {
+    let seen: number[] = [], last = '';
+    for (let s = 0; s < 60; s++) {
+      const kind = s % 2 ? 9 : 3;
+      const { holes } = E.round(kind, s * 7 + 1, seen);
+      expect(new Set(holes).size).toBe(kind);
+      const lands = holes.map((n: number) => E.land(n));
+      expect(lands).toContain('mountain');
+      expect(lands).toContain('desert');
+      expect(E.sum(holes.map((n: number) => E.HOLES[n].par))).toBe(kind === 9 ? 36 : 12);
+      expect(holes.join()).not.toBe(last);
+      last = holes.join();
+      seen = seen.concat(holes).slice(-14);
+    }
+  });
+
+  it('back to back quick rounds do not repeat a hole', () => {
+    for (let s = 0; s < 40; s++) {
+      const a = E.round(3, s, []).holes, b = E.round(3, s + 500, a).holes;
+      expect(b.filter((n: number) => a.includes(n))).toEqual([]);
+    }
+  });
+
+  const holeAt = (place: string) => E.HOLES.findIndex((h: any) => h.place === place);
+
+  it('a high tee carries farther and still lands where you aim', () => {
+    const n = holeAt('LITTLE COTTONWOOD'), m = calmShot(n, {});
+    expect(m.z).toBe(32);
+    expect(E.reach(m, 6)).toBeGreaterThan(E.CLUBS[6].carry + 10);
+    E.shoot(m, { club: 6, dist: 170, aim: 0, acc: 0 });
+    E.run(m);
+    expect(Math.abs(m.landed.y - 170)).toBeLessThan(4);
+  });
+
+  it('you can fly through the arch but not through its legs', () => {
+    const n = holeAt('ARCHES');
+    const hit = (aim: number) => {
+      const m = calmShot(n, {});
+      m.H.trees2 && (m.H = { ...m.H, trees2: [] });
+      E.shoot(m, { club: 0, dist: 260, aim, acc: 0 });
+      let rock = false;
+      E.run(m, () => { rock ||= m.ev.some((e: any) => e.k === 'rock'); });
+      return { y: m.y, rock: rock || m.ev.some((e: any) => e.k === 'rock') };
+    };
+    expect(hit(0)).toMatchObject({ rock: false });
+    expect(hit(0).y).toBeGreaterThan(240);
+    const leg = hit(Math.atan2(13.5, 165));
+    expect(leg.rock).toBe(true);
+    expect(leg.y).toBeLessThan(165);
+  });
+
   it('water costs a stroke and drops on dry land; the skipper gets across; sticky stops dead', () => {
     const go = (ball: string | null, dist: number) => {
       const m = calmShot(1, {});
@@ -206,7 +257,7 @@ describe('Retro Open', () => {
 
   it('the field is beatable but not soft, and the leaderboard adds up', () => {
     const wins: number[] = [];
-    for (let s = 0; s < 200; s++) wins.push(Math.min(...E.round(9, s).pros.map((p: any) => E.sum(p.sc) - 35)));
+    for (let s = 0; s < 200; s++) wins.push(Math.min(...((R: any) => R.pros.map((p: any) => E.sum(p.sc) - E.parOf(R, 9)))(E.round(9, s))));
     wins.sort((a, b) => a - b);
     expect(wins[100]).toBeGreaterThanOrEqual(-8);
     expect(wins[100]).toBeLessThanOrEqual(-5);
