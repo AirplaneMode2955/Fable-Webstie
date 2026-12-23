@@ -208,7 +208,7 @@ describe('Retro Open', () => {
   it('a high tee carries farther and still lands where you aim', () => {
     const n = holeAt('LITTLE COTTONWOOD'), m = calmShot(n, {});
     expect(m.z).toBe(32);
-    expect(E.reach(m, 6)).toBeGreaterThan(E.CLUBS[6].carry + 10);
+    expect(E.reach(m, 6)).toBeGreaterThan(E.CLUBS[6].carry + 5);
     E.shoot(m, { club: 6, dist: 170, aim: 0, acc: 0 });
     E.run(m);
     expect(Math.abs(m.landed.y - 170)).toBeLessThan(4);
@@ -229,6 +229,48 @@ describe('Retro Open', () => {
     const leg = hit(Math.atan2(13.5, 165));
     expect(leg.rock).toBe(true);
     expect(leg.y).toBeLessThan(165);
+  });
+
+  it('the putting bar tells the truth about where the ball stops', () => {
+    for (const h of E.HOLES) for (const k of [0.6, 1, 1.5]) {
+      const m = E.start(h.n, E.seeded(1), []);
+      Object.assign(m, { x: h.green[0] - 4, y: h.green[1] - 6, z: 0, lie: E.GREEN });
+      const aim = E.pinAim(m) + 0.12, dist = E.puttPace(m, aim), tell = E.puttTell(m, aim, dist * k);
+      expect(tell.say).toBe(k === 1 ? 'good' : k < 1 ? 'short' : tell.say);
+      if (k > 1) expect(['firm', 'hard']).toContain(tell.say);
+      const x0 = m.x, y0 = m.y;
+      E.shoot(m, { club: E.PUTTER, dist, aim, acc: 0, over: k });
+      let far = 0;
+      E.run(m, () => { far = Math.max(far, (m.x - x0) * Math.sin(aim) + (m.y - y0) * Math.cos(aim)); });
+      if (m.state !== 'done' && !m.lip) expect(Math.abs(far - tell.far)).toBeLessThan(0.35);
+    }
+  });
+
+  it('the shading on the green falls the way the ball rolls', () => {
+    for (const h of E.HOLES) for (const [dx, dy] of [[0, 0], [5, 3], [-4, 6]]) {
+      const x = h.green[0] + dx, y = h.green[1] + dy, s = E.slopeAt(h, x, y), l = Math.hypot(s.x, s.y), e = 0.05;
+      const drop = (E.heightAt(h, x, y) - E.heightAt(h, x + (s.x / l) * e, y + (s.y / l) * e)) / e;
+      expect(drop).toBeCloseTo(l, 1);
+    }
+  });
+
+  it('drives stay believable, even with everything helping', () => {
+    const drive = (n: number, mph: number, over: number) => {
+      const m = E.start(n, E.seeded(1), []);
+      m.wind = { mph, a: 0 };
+      m.H = { ...m.H, trees2: [], rocks: [], water: [], sand: [], green: [900, 900, 5, 5] };
+      E.shoot(m, { club: 0, dist: E.reach(m, 0), aim: 0, acc: 0, over });
+      E.run(m);
+      return m.y;
+    };
+    expect(drive(0, 0, 1)).toBeGreaterThan(255);
+    expect(drive(0, 0, 1)).toBeLessThan(285);
+    for (const h of E.HOLES) expect(drive(h.n, 15, 1.5), h.place).toBeLessThan(360);
+  });
+
+  it('every club is a clear step from the next', () => {
+    const m = calmShot(0, {});
+    for (let c = 0; c < 6; c++) expect(E.reach(m, c) - E.reach(m, c + 1)).toBeGreaterThanOrEqual(24);
   });
 
   it('water costs a stroke and drops on dry land; the skipper gets across; sticky stops dead', () => {

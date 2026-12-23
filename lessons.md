@@ -16,3 +16,5 @@
 - Retro Open: putting needs a visible line of the real roll. Bad swings should be funny (a reaction), not just a bad number.
 - Arcade games: a replay should never be the same course. Deal from a pool and remember what was played last.
 - Retro Open: size anything standing in the scene from the aiming camera, never from a scout or fly-over camera.
+- Retro Open: putting is one pull, no needle. Show the stopping point on the ground as they pull, keep aim and speed on separate controls, and tilt the camera down so the green can be read.
+- Retro Open: check the longest possible shot with every bonus stacked, not just the normal one. Let players compare clubs side by side.
