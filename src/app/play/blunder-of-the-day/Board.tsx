@@ -10,7 +10,13 @@ const NAME: Record<string, string> = { k: 'king', q: 'queen', r: 'rook', b: 'bis
 export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export type Arrow = { move: string; tone: 'good' | 'bad' };
-export type Flash = { from: string; to: string; tone: 'good' | 'bad' };
+export type Flash = { from: string; to: string; tone: keyof typeof BADGE };
+/** The mark on the square a judged move landed on. */
+const BADGE = {
+  good: { mark: '✓', color: 'var(--good)' },
+  bad: { mark: '✕', color: 'var(--bad)' },
+  brilliant: { mark: '!!', color: 'var(--brilliant)' },
+};
 
 type Props = {
   fen: string;
@@ -198,7 +204,7 @@ export default function Board({ fen, flipped, disabled, hint, flash, arrows = []
             const lit = flash && (flash.from === sq || flash.to === sq);
             const tint = [
               css.tint,
-              lit ? (flash.tone === 'good' ? css.right : css.wrong) : last?.includes(sq) && css.last,
+              lit ? { good: css.right, bad: css.wrong, brilliant: css.bright }[flash.tone] : last?.includes(sq) && css.last,
               hint === sq ? css.hint : active === sq && css.sel,
               inCheck === sq && css.check,
             ].filter(Boolean).join(' ');
@@ -218,8 +224,8 @@ export default function Board({ fen, flipped, disabled, hint, flash, arrows = []
                 {y === 7 && <span aria-hidden className={`${css.coord} ${css.file}`}>{f}</span>}
                 {isTarget && <span aria-hidden className={p ? css.ring : css.dot} />}
                 {flash?.to === sq && (
-                  <span aria-hidden className={css.badge} style={{ background: flash.tone === 'good' ? 'var(--good)' : 'var(--bad)' }}>
-                    {flash.tone === 'good' ? '✓' : '✕'}
+                  <span aria-hidden className={css.badge} style={{ background: BADGE[flash.tone].color }}>
+                    {BADGE[flash.tone].mark}
                   </span>
                 )}
               </button>

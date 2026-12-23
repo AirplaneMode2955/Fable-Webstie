@@ -8,6 +8,7 @@
   --gold: #c9a96e;
   --good: #7fd493;
   --bad: #e2725b;
+  --brilliant: #3fc7bd;
   --wood-light: #c07a4c;
   --wood-dark: #4a3121;
   --frame: #2f1e12;
@@ -151,6 +152,7 @@
 .last { background-color: rgba(242, 200, 121, 0.36); }
 .sel { box-shadow: inset 0 0 0 3px var(--sel); }
 .right { background-color: rgba(127, 212, 147, 0.6); }
+.bright { background-color: rgba(63, 199, 189, 0.6); }
 .wrong { background-color: rgba(226, 90, 66, 0.65); }
 .check { background-image: radial-gradient(circle, rgba(214, 72, 54, 0.75), transparent 70%); }
 .hint { box-shadow: inset 0 0 0 4px #8fc3ff; }

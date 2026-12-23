@@ -1,0 +1,352 @@
+{
+  "120967209987-25": {
+    "line": "Bxb3 cxb3 Nxb3+ Kb2 Nxa1",
+    "options": [
+      "It opens the king up for a quick checkmate",
+      "If the pawn takes, a knight fork hits the king and queen",
+      "It trades my worst piece to reach an easy endgame"
+    ],
+    "answer": 1,
+    "because": "The white queen is stuck in the corner on a1. Once the c-pawn takes my bishop, the knight lands on b3 with check and hits the queen too. The king has to move, and the queen is gone."
+  },
+  "328924632-45": {
+    "line": "Nb4+ cxb4 Qxb2#",
+    "options": [
+      "It wins the queen, or it's checkmate if the pawn takes",
+      "It blocks the queen's attack and buys time to castle",
+      "It gives up the knight to win the rook on d1"
+    ],
+    "answer": 0,
+    "because": "The knight checks the king and attacks the queen on c6 at the same time. The pawn on c3 can take it, but that pawn was the only thing blocking my queen's path to b2, with the bishop on g7 backing it up."
+  },
+  "333947155-18": {
+    "line": "Bb5+ Bd7 Qxd7#",
+    "options": [
+      "It pulls their queen away so I can win the c5 pawn",
+      "It trades bishops before they can finish developing",
+      "The check comes before they can take my queen, and every answer loses"
+    ],
+    "answer": 2,
+    "because": "My queen was under attack, but a check has to be answered first. Blocking with the bishop runs into Qxd7, checkmate. If their queen takes the bishop, Qe5+ saves my queen with another check, and then my knight takes theirs."
+  },
+  "343261757-34": {
+    "line": "Nf4 Qxd4 exd4 Rxd4 Ne6",
+    "options": [
+      "It offers a queen trade and a pawn to set up a fork on both rooks",
+      "It clears the diagonal so my bishop can checkmate on g8",
+      "It attacks the bishop on c6, which has nowhere to go"
+    ],
+    "answer": 0,
+    "because": "Taking queens and then the d4 pawn looks free. But it puts the rook on d4, and my knight jumps to e6, where it attacks that rook and the one on f8. They can only save one."
+  },
+  "347312403-21": {
+    "line": "Qf6 Qxd5 Ba4+ b3 Rxd5",
+    "options": [
+      "It gives up the knight to win two pawns back",
+      "Taking the knight walks into a check that uncovers my rook on their queen",
+      "It threatens checkmate on f3"
+    ],
+    "answer": 1,
+    "because": "I left the knight on d5 for the taking. When their queen grabs it, my bishop moves off the d-file with check, and that opens my rook's line to the queen. They have to deal with the check, so the queen falls. If the pawn takes instead, I just take the queen on e5."
+  },
+  "380146153-33": {
+    "line": "Bxh3 gxh3 Qg3+ Kh1 Rxh3#",
+    "options": [
+      "It lines my bishop up to win the rook on f1",
+      "It forces their knight to leave e5",
+      "It rips open the pawns in front of the king for a checkmate"
+    ],
+    "answer": 2,
+    "because": "The g-pawn was holding the king's shelter together. Once it takes on h3, my queen gets to g3 with check, the king's only move is into the corner, and the rook finishes it down the h-file."
+  },
+  "190580932732-88": {
+    "line": "Qf8 Qxb5 Qh8+ Bh7 Qxh7#",
+    "options": [
+      "If they take my rook, my queen checkmates on the h-file",
+      "It pins the bishop on g6 to the king",
+      "It forces a queen trade into a winning endgame"
+    ],
+    "answer": 0,
+    "because": "The rook on b5 is free, but taking it pulls their queen away from the king. My queen checks on h8, the bishop can only block, and Qxh7 is checkmate."
+  },
+  "1079734306-36": {
+    "line": "Nxf6+ Qxf6 Qxc8+",
+    "options": [
+      "It forces the king into a quick checkmate",
+      "It trades knights to reach an easier endgame",
+      "It pulls their queen away from guarding the rook on c8"
+    ],
+    "answer": 2,
+    "because": "My queen on e6 was already looking at the rook on c8, and only their queen guarded it. The rook on f7 can't take the knight because it's pinned to the king. If the queen takes, Qxc8+ wins the rook."
+  },
+  "334703425-36": {
+    "line": "Qxf5 Rxe7 Qxh7#",
+    "options": [
+      "My queen and rook both aim at h7, so taking the knight allows checkmate",
+      "It attacks the rook on a8 and the knight on d7 at once",
+      "It stops them from taking the knight on e7"
+    ],
+    "answer": 0,
+    "because": "My knight on e7 is hanging, and that's fine. With the queen on f5 and the rook on h3 both pointing at h7, one slow move from Black and Qxh7 is checkmate."
+  },
+  "347322025-52": {
+    "line": "Rxb7 Qxb7 Qxd8#",
+    "options": [
+      "If the queen takes, nothing guards the rook on d8 and it's checkmate",
+      "It pins the queen on c7 to the king",
+      "It opens the a-file for my other rook"
+    ],
+    "answer": 0,
+    "because": "Their queen had one job: guard the rook on d8. If it takes my rook on b7, my queen slides from h4 to d8. The king is stuck behind its own pawns, so that's checkmate."
+  },
+  "355504315-51": {
+    "line": "Bf3 bxa8=Q Qg2#",
+    "options": [
+      "It attacks the knight on g5 to win it",
+      "It ignores the pawn that's about to promote and threatens checkmate on g2",
+      "It trades my bishop to reach an easier endgame"
+    ],
+    "answer": 1,
+    "because": "White can take my rook and get a brand new queen, and it doesn't matter. My bishop on f3 backs up my queen, and Qg2 is checkmate."
+  },
+  "28097944757-49": {
+    "line": "Qc5 Rxh1 Qb4#",
+    "options": [
+      "It threatens checkmate on b4, and taking my knight doesn't stop it",
+      "It protects the knight on h1",
+      "It pins the knight on c4 to the king"
+    ],
+    "answer": 0,
+    "because": "I left my knight on h1 behind on purpose. Their king is out in the open on a4, and if they spend a move grabbing the knight, Qb4 is checkmate."
+  },
+  "120303617702-90": {
+    "line": "Qc8+ Rxc8 Rxc8#",
+    "options": [
+      "Their rook has to take, and my rook takes back with checkmate",
+      "It wins the knight on f8",
+      "It forces the king out into the open"
+    ],
+    "answer": 0,
+    "because": "The king is boxed in behind its own pawns on a7 and b7. The queen gives itself up on c8, the rook has to take, and Rxc8 is checkmate on the back row."
+  },
+  "119702028696-43": {
+    "line": "Bxc3+ Bxc3 Qxb1+",
+    "options": [
+      "It wins the c3 pawn and gets my bishop back to safety",
+      "The check opens the b-file, and my queen takes theirs next",
+      "It sets up a checkmate on f3"
+    ],
+    "answer": 1,
+    "because": "My bishop on b2 was standing between the two queens. Moving it with check means White has no time to take my queen first. They deal with the check, and I take on b1."
+  },
+  "338763257-49": {
+    "line": "Nf3+ Bxf3 Rxe1+",
+    "options": [
+      "The check opens the e-file, and my rook takes theirs",
+      "It traps the bishop on b7",
+      "It clears the way for my f-pawn to attack"
+    ],
+    "answer": 0,
+    "because": "My knight was standing between the two rooks. It jumps away with check, so White has to answer that first. Whichever way they take the knight, Rxe1+ wins the rook."
+  },
+  "365471279-12": {
+    "line": "Nxg6 hxg6 Qxh8",
+    "options": [
+      "It gives check and wins the queen next",
+      "If the pawn takes, the h-file opens and my queen takes the rook",
+      "It wins the f5 pawn for free"
+    ],
+    "answer": 1,
+    "because": "The h7 pawn was the only thing between my queen and the rook on h8. Once it takes my knight on g6, the path is open and the rook falls."
+  },
+  "184533378342-40": {
+    "line": "Bxf7+ Kxf7 Qxc8",
+    "options": [
+      "It forces checkmate in two moves",
+      "It's check, and it opens my queen's path to the rook on c8",
+      "It traps the rook on g5"
+    ],
+    "answer": 1,
+    "because": "My own bishop on c4 was blocking my queen from the rook on c8. Taking on f7 clears the way with check, so they have to deal with the king while I take the rook."
+  },
+  "121029659863-49": {
+    "line": "Ng4 Rxe7 Qxf2+ Kh1 Qxh2#",
+    "options": [
+      "It moves the knight back to protect the bishop on e7",
+      "It adds an attacker on f2 and h2, so taking my bishop allows checkmate",
+      "It blocks the g-file so their queen can't attack"
+    ],
+    "answer": 1,
+    "because": "The bishop on e7 is hanging, but White has no time to take it. My knight joins the queen and the rook, Qxf2+ pushes the king into the corner, and h2 is checkmate."
+  },
+  "6493156379-92": {
+    "line": "Rf7+ Bxf7 Qh7#",
+    "options": [
+      "If the bishop takes, it stops guarding h7 and my queen mates there",
+      "It offers a rook trade to win the endgame",
+      "It wins the pawn on c7"
+    ],
+    "answer": 0,
+    "because": "The bishop on g8 was covering h7. Make it take on f7 and that square is open for the queen, with the knight on g5 backing it up. Qh7 is checkmate."
+  },
+  "174517409066-47": {
+    "line": "Nxg2 Kxg2 Qxe3",
+    "options": [
+      "It attacks the queen on d1",
+      "It pulls the king away from guarding the rook on e3",
+      "It pushes the king to g1, where my queen mates it"
+    ],
+    "answer": 1,
+    "because": "My queen on a7 looks all the way down the diagonal to the rook on e3, and only the king guards it. If the king takes on g2, the rook is free."
+  },
+  "778613385-26": {
+    "line": "Be5 Rxg8 Bxf6+",
+    "options": [
+      "It protects the bishop on g8",
+      "It wins the pawn on c7",
+      "It pins the queen to the king, so losing the bishop on g8 doesn't matter"
+    ],
+    "answer": 2,
+    "because": "The queen on f6 is stuck on the same diagonal as the king on h8. The best it can do is take my bishop on e5, and my pawn takes back. Grabbing the other bishop just loses the queen."
+  },
+  "332091898-48": {
+    "line": "Rfc1 gxf3 Rxc8+ Rxc8 Qxc8#",
+    "options": [
+      "It protects the knight on f3",
+      "It goes after the rook on c8, so taking my knight allows checkmate",
+      "It doubles my rooks to win the d5 pawn"
+    ],
+    "answer": 1,
+    "because": "The king on a8 has nowhere to go. If Black stops to take the knight, I trade on c8, and my queen lands there with checkmate."
+  },
+  "28686594343-33": {
+    "line": "Ke7 Rxh8 Qc3+ Bd2 Qxd2+ Kf1 Qf2#",
+    "options": [
+      "It protects the rook on h8",
+      "It gives up the rook, because my queen and bishop get to their king first",
+      "It attacks the rook on a8 to win it"
+    ],
+    "answer": 1,
+    "because": "Stepping out of check leaves my rook on h8 hanging. But White's king is stuck in the middle, and while their rook is far away grabbing mine, my queen and bishop finish the game."
+  },
+  "167456049588-36": {
+    "line": "Nd6+ Kb6 Bc5#",
+    "options": [
+      "It opens up the king, and running to b6 gets it mated",
+      "It forks the queen and the rook on a8",
+      "It trades my knight for the bishop on h6"
+    ],
+    "answer": 0,
+    "because": "The king ran to b6 in the game, and Bc5 was checkmate. My bishop gives check and opens the b-file for my queen at the same time. Taking the knight doesn't save Black either."
+  },
+  "365699483-43": {
+    "line": "c2 Nxd7 cxb1=Q",
+    "options": [
+      "It protects the bishop on d7",
+      "The pawn attacks both rooks and is about to promote",
+      "It blocks the rook on d1 from coming out"
+    ],
+    "answer": 1,
+    "because": "My bishop on d7 is hanging, but the pawn is worth more. It hits the rooks on b1 and d1 at the same time, so White can't stop it from taking one and becoming a queen."
+  },
+  "391293679-26": {
+    "line": "dxe6 bxc3 exf7+ Rxf7 Qxa8",
+    "options": [
+      "It opens the long diagonal, so my queen attacks the rook on a8",
+      "It attacks the bishop on d6",
+      "It protects the knight on c3"
+    ],
+    "answer": 0,
+    "because": "My pawn on d5 was blocking my own queen. Once it takes on e6, the queen on f3 sees all the way to a8. If they take my knight, exf7+ comes first with check, and then I take the rook."
+  },
+  "188656610774-81": {
+    "line": "Rxg3 Kxe1 Rg1+ Kd2 Rxc1",
+    "options": [
+      "It protects the knight on e1",
+      "If the king takes the knight, a check on g1 wins the rook on c1",
+      "It forces a rook trade right away"
+    ],
+    "answer": 1,
+    "because": "The knight on e1 is the bait. If the king takes it, the king and rook are on the same row. Rg1+ makes the king step aside, and the rook on c1 is mine."
+  },
+  "184632427818-31": {
+    "line": "Qxc3+ Nxc3 Bxd1",
+    "options": [
+      "It sets up a checkmate on e2",
+      "If the knight takes my queen, my bishop takes theirs",
+      "It breaks up their pawns on the queenside"
+    ],
+    "answer": 1,
+    "because": "The knight on e2 was the only thing between my bishop on g4 and their queen on d1. I take a bishop with my queen, the knight takes back, and my bishop takes their queen. I end up a piece ahead."
+  },
+  "180025085216-36": {
+    "line": "Ne4 Rxe4 Rxd8+",
+    "options": [
+      "It forks the king and the queen",
+      "It traps the rook on a8",
+      "It uncovers my rook's attack on their queen, so taking the knight loses it"
+    ],
+    "answer": 2,
+    "because": "My knight on d2 was blocking my own rook. Once it moves, the rook looks straight at the queen on d8. If they take the knight instead of saving the queen, Rxd8+ wins it."
+  },
+  "334408007-37": {
+    "line": "Be2 Nxe2 Rxc2",
+    "options": [
+      "It forces the king out into the open",
+      "It traps the queen on c2",
+      "It opens the c-file, so if the knight takes, I win their queen"
+    ],
+    "answer": 2,
+    "because": "My bishop was blocking my rook on the c-file. After it moves, the knight on c3 is all that's shielding the queen on c2. If the knight takes the bishop, the rook takes the queen. If the queen takes it, I take the knight."
+  },
+  "336221495-49": {
+    "line": "Qd8 Qxb5 Qxc7",
+    "options": [
+      "It protects the bishop on b5",
+      "If their queen takes my bishop, nothing guards the rook on c7",
+      "It threatens checkmate on the back row"
+    ],
+    "answer": 1,
+    "because": "My queen was under attack, so it had to move, and that leaves the bishop on b5 hanging. But their queen is the only thing guarding the rook on c7. Take the bishop, and I take the rook."
+  },
+  "6451013200-41": null,
+  "6454918289-44": null,
+  "7760590051-32": null,
+  "316999556-29": null,
+  "316999556-59": null,
+  "9229031345-30": null,
+  "9342359503-26": null,
+  "9573952531-52": null,
+  "331624024-33": null,
+  "331624024-55": null,
+  "336221495-33": null,
+  "340374231-28": null,
+  "340374231-34": null,
+  "340374231-38": null,
+  "340374231-42": null,
+  "340701219-44": null,
+  "341096429-39": null,
+  "343261757-38": null,
+  "347322025-54": null,
+  "347322025-56": null,
+  "347322025-58": null,
+  "347322025-60": null,
+  "353808047-31": null,
+  "363313245-24": null,
+  "363313245-32": null,
+  "364903279-72": null,
+  "364903279-80": null,
+  "378173037-39": null,
+  "378858713-20": null,
+  "392611955-17": null,
+  "392611955-51": null,
+  "392925321-54": null,
+  "120182417817-86": null,
+  "120967209987-45": null,
+  "122161778989-23": null,
+  "167456049588-34": null,
+  "174517409066-49": null,
+  "174523236456-64": null,
+  "180025271824-34": null,
+  "1091646114-46": null
+}

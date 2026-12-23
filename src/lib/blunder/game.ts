@@ -72,7 +72,14 @@ export function steps(fen: string, sans: string[]): Step[] {
 }
 
 /** How many moves the visitor has to find. */
-export const movesToFind = (p: BlunderPuzzle) => (p.line.length + 1) / 2;
+export const movesToFind = (p: Pick<BlunderPuzzle, 'line'>) => (p.line.length + 1) / 2;
+
+/** The position on the visitor's move number `at`, the opponent's move that led to it, and the answer. */
+export function turnAt(p: Pick<BlunderPuzzle, 'fen' | 'line' | 'prev'>, at: number) {
+  const all = steps(p.fen, p.line);
+  const before = at === 0 ? p.prev.fen : all[2 * at - 2].fen;
+  return { before, reply: at === 0 ? steps(p.prev.fen, [p.prev.san])[0] : all[2 * at - 1], answer: all[2 * at] };
+}
 
 /**
  * right: the solution's move, or any checkmate. also: about as good, but not the line we follow.
