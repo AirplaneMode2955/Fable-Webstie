@@ -37,7 +37,7 @@ const staticEntries: Entry[] = [
   { path: '/play/gut-check', priority: 0.4, changefreq: 'monthly' },
   { path: '/play/table-talk', priority: 0.4, changefreq: 'monthly' },
   { path: '/play/blunder-of-the-day', priority: 0.4, changefreq: 'daily' },
-  { path: '/play/brilliant-moves', priority: 0.4, changefreq: 'monthly' },
+  { path: '/play/brilliant-moves', priority: 0.4, changefreq: 'daily' },
 ];
 
 const dynamicEntries: Entry[] = [

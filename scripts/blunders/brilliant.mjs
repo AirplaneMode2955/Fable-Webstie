@@ -91,6 +91,17 @@ function withIdea(p, { line, ...why }) {
   return { ...p, line: moves, why };
 }
 
+/** When a line stops within three moves of a forced checkmate, play it out to the end. */
+async function finish(e, p) {
+  const c = new Chess(p.fen);
+  for (const san of p.line) c.move(san);
+  if (c.isGameOver()) return p;
+  const top = (await e.go(c.fen(), NODES))[0];
+  if (!(top.mate < 0 && top.mate >= -3)) return p;
+  const line = [...p.line, ...sans(c.fen(), top.pv)];
+  return line.at(-1).endsWith('#') ? { ...p, line } : p;
+}
+
 const games = [];
 for (const f of (await readdir(GAMES)).filter((f) => /^\d{4}-\d\d\.json$/.test(f)).sort()) {
   for (const g of JSON.parse(await readFile(path.join(GAMES, f), 'utf8')).games ?? []) {
@@ -119,7 +130,7 @@ for (const { notes, ...p } of all.filter((p) => !seen.has(p.id))) {
 // The reversed id mixes the years, as in build.mjs.
 const flip = (p) => [...p.id].reverse().join('');
 added.sort((a, b) => flip(a).localeCompare(flip(b)));
-const list = [...old.map((p) => (ideas[p.id] ? withIdea(p, ideas[p.id]) : p)), ...added];
+const list = await pool([...old.map((p) => (ideas[p.id] ? withIdea(p, ideas[p.id]) : p)), ...added], 'finish', finish);
 await mkdir(path.dirname(OUT), { recursive: true });
 await writeFile(OUT, '[\n' + list.map((p) => JSON.stringify(p)).join(',\n') + '\n]\n');
 console.log(`${old.length} kept, ${added.length} added -> ${path.relative(process.cwd(), OUT)}`);
