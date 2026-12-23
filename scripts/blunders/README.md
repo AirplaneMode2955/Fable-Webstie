@@ -19,3 +19,20 @@ cd ../.. && npm test                    # checks every puzzle is legal and playa
   that keeps the puzzle going. Positions with only one clear move are skipped.
 - **Published puzzles never move.** New ones are appended, so past days stay the same until
   the list wraps around. `LAUNCH` in `src/lib/blunder/game.ts` is day 0.
+
+## Brilliant Moves
+
+`brilliant.mjs` uses the same downloaded games to build `src/lib/brilliant/puzzles.json`, behind
+`/play/brilliant-moves`.
+
+```bash
+node fetch.mjs && node brilliant.mjs    # prints any new find that "needs an idea"
+```
+
+- **What counts as brilliant:** Chess.com doesn't share its "!!" labels, so this follows its
+  definition. They could take a piece and come out ahead on points (`sacrifice.mjs`), I had a
+  safer move, Stockfish still rates mine the best or level with it, and I wasn't already winning easily.
+- **Ideas are written by hand.** For each find, add an entry to `ideas.json`: the `line` to play
+  out, three `options` for "why does it work?" (exactly one true), the `answer` (0 to 2) and
+  `because`. Use `null` to reject one. Then run `brilliant.mjs` again.
+- Check every claim against the board. A wrong option that is half true is a broken puzzle.

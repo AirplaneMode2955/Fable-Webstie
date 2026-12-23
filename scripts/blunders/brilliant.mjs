@@ -13,7 +13,7 @@ const CACHE = path.join(HERE, '.cache/brilliant.json');
 const IDEAS = path.join(HERE, 'ideas.json');
 const OUT = path.join(HERE, '../../src/lib/brilliant/puzzles.json');
 
-const QUICK = 150_000; // is this sacrifice anywhere near the best move?
+const QUICK = 400_000; // is this sacrifice anywhere near the best move?
 const DEEP = 1_500_000; // careful look at the ones that are
 
 const uci = (m) => ({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] });
@@ -24,7 +24,7 @@ function sans(fen, moves) {
   return moves.map((m) => c.move(uci(m)).san);
 }
 
-/** The puzzle: my sacrifice, them taking it if that leaves me one clear move, and so on. */
+/** A suggested puzzle line: my sacrifice, them taking it if that leaves me one clear move, and so on. */
 async function lineFor(e, m) {
   const c = new Chess(m.after);
   let best = [m.lan];
@@ -54,8 +54,11 @@ async function study(e, g) {
       const hit = top.find((t) => t.pv[0] === m.lan);
       return hit && winPct(top[0].cp) - winPct(hit.cp);
     };
-    if (!(near((await e.go(m.before, QUICK, 3)).filter(Boolean)) <= 12)) continue;
-    const top = (await e.go(m.before, DEEP, 4)).filter(Boolean);
+    // Look at the position after my move too, because a quick look from before it can miss a sacrifice.
+    const best = (await e.go(m.before, QUICK))[0];
+    const reply = (await e.go(m.after, QUICK))[0];
+    if (reply && winPct(best.cp) - (100 - winPct(reply.cp)) > 12) continue;
+    const top = (await e.go(m.before, DEEP, 5)).filter(Boolean);
     if (!(near(top) <= 3)) continue; // the best move, or as good as
     const hit = top.find((t) => t.pv[0] === m.lan);
     const rest = top.filter((t) => t !== hit);
@@ -89,6 +92,14 @@ async function study(e, g) {
   return out;
 }
 
+/** ideas.json has the final say on the line, because the best "prove it" moves are a human call. */
+function withIdea(p, { line, ...why }) {
+  const c = new Chess(p.fen);
+  const moves = line.split(' ').map((san) => c.move(san).san); // throws if it isn't legal
+  if (moves[0] !== p.game[0]) throw new Error(`${p.id}: the line has to start with ${p.game[0]}`);
+  return { ...p, line: moves, why };
+}
+
 const games = [];
 for (const f of (await readdir(GAMES)).filter((f) => /^\d{4}-\d\d\.json$/.test(f)).sort()) {
   for (const g of JSON.parse(await readFile(path.join(GAMES, f), 'utf8')).games ?? []) {
@@ -112,10 +123,10 @@ const seen = new Set(old.map((p) => p.id));
 const added = [];
 for (const { notes, ...p } of all.filter((p) => !seen.has(p.id))) {
   if (ideas[p.id] === null) continue; // looked at, not good enough
-  if (ideas[p.id]) added.push({ ...p, why: ideas[p.id] });
+  if (ideas[p.id]) added.push(withIdea(p, ideas[p.id]));
   else console.log(`\nneeds an idea: ${JSON.stringify({ ...p, prev: p.prev.san, notes }, null, 1)}`);
 }
-const list = [...old.map((p) => ({ ...p, why: ideas[p.id] ?? p.why })), ...added];
+const list = [...old.map((p) => (ideas[p.id] ? withIdea(p, ideas[p.id]) : p)), ...added];
 await mkdir(path.dirname(OUT), { recursive: true });
 await writeFile(OUT, '[\n' + list.map((p) => JSON.stringify(p)).join(',\n') + '\n]\n');
 console.log(`${old.length} kept, ${added.length} added -> ${path.relative(process.cwd(), OUT)}`);
