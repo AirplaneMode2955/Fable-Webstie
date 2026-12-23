@@ -8,8 +8,10 @@ and no longer serves the domain.
 - Motion primitives: `src/components/motion/primitives.tsx` (SplitText,
   ScrollText, Parallax, ImageReveal, Magnetic, VelocityMarquee,
   HorizontalScroll, StickyStack, Counter, Stagger).
-- Shell: `src/components/shell/` (Lenis smooth scroll, scroll progress, cursor,
+- Shell: `src/components/shell/` (Lenis smooth scroll, scroll progress,
   preloader), `Nav.tsx`, `Footer.tsx`, `PageTransition.tsx`.
+- Mouse pointer: circle cursors set in CSS (`--cursor-ring`,
+  `--cursor-ring-active` in `src/app/globals.css`). No JS follower.
 - Home sections: `src/components/home/HomeSections.tsx`.
 - Inner-page banner: `src/components/PageHero.tsx`.
 - Every effect must keep a static fallback for `prefers-reduced-motion`.

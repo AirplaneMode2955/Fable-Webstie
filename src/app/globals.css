@@ -2,6 +2,31 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The mouse pointer is a circle on this site. These are native CSS cursors, so
+   they track the hand exactly (no JS, no trailing). Keep them at 32px: browsers
+   drop larger cursors near the window edge. Text fields keep the I-beam. */
+@layer base {
+  :root {
+    --cursor-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg fill='none'%3E%3Ccircle cx='16' cy='16' r='9' stroke='%230f140f' stroke-opacity='.7' stroke-width='4'/%3E%3Ccircle cx='16' cy='16' r='9' stroke='%23dbead6' stroke-width='2'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='2' fill='%23dbead6' stroke='%230f140f' stroke-opacity='.7'/%3E%3C/svg%3E") 16 16, default;
+    --cursor-ring-active: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23c9dbc3' fill-opacity='.35' stroke='%230f140f' stroke-opacity='.7' stroke-width='4'/%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23dbead6' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23dbead6' stroke='%230f140f' stroke-opacity='.7'/%3E%3C/svg%3E") 16 16, pointer;
+  }
+
+  html,
+  :disabled {
+    cursor: var(--cursor-ring);
+  }
+
+  a[href],
+  button:not(:disabled),
+  [role="button"],
+  summary,
+  select,
+  label,
+  .photo {
+    cursor: var(--cursor-ring-active);
+  }
+}
+
 body {
   font-family: var(--font-manrope), sans-serif;
 }
