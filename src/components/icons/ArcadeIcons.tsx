@@ -120,6 +120,28 @@ function BrilliantIcon(props: IconProps) {
   );
 }
 
+function FairwayBoardIcon(props: IconProps) {
+  // 5x5 board with water on the middle rank and two bunkers, plus a pin
+  const water = new Set(['2-1', '2-3']);
+  const sand = new Set(['0-3', '4-0']);
+  const cells = [];
+  for (let r = 0; r < 5; r++)
+    for (let c = 0; c < 5; c++) {
+      const k = `${r}-${c}`;
+      const fill = water.has(k) ? '#3F8FB0' : sand.has(k) ? '#E3C98F' : (r + c) % 2 === 0 ? '#8B4A2B' : '#F2A65A';
+      cells.push(<rect key={k} x={8 + c * 9.6} y={8 + r * 9.6} width="9.6" height="9.6" fill={fill} />);
+    }
+  return (
+    <svg viewBox="0 0 64 64" fill="none" {...props}>
+      <rect x="4" y="4" width="56" height="56" rx="6" fill="#4A2C1A" />
+      {cells}
+      <rect x="43" y="10" width="2.4" height="24" rx="1.2" fill="#FFFFFF" />
+      <path d="M45.4 11l10 4-10 4v-8z" fill="#E63946" />
+      <circle cx="44.2" cy="34" r="2.6" fill="#2D2A26" />
+    </svg>
+  );
+}
+
 function GauntletIcon(props: IconProps) {
   // a shield with a knight on it and three rising round pips
   return (
@@ -305,6 +327,7 @@ export const arcadeIcons: Record<string, (props: IconProps) => React.JSX.Element
   'blunder-of-the-day': BlunderIcon,
   'brilliant-moves': BrilliantIcon,
   'gauntlet': GauntletIcon,
+  'fairway-chess': FairwayBoardIcon,
   'utah-golf-tinder': GolfFlagIcon,
   'table-talk': SoccerBadgeIcon,
   'career-signature': SignatureIcon,

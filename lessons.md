@@ -5,8 +5,8 @@
 - For game variants, judge ideas by fun: every turn needs a new decision or a dramatic swing; static board obstacles alone feel like plain chess with clutter.
 - Keep chess variants grounded in real chess pieces and rules; progression should come from earning normal pieces, not inventing fantasy hybrids.
 - For Blunder of the Day, keep it clean and uncluttered: play the opponent's move first, say whose turn it is, and let people take more tries.
-- Blunder of the Day: match the wood look of the other chess games (Play Me in Chess), make people find 2 to 4 moves in a row, and draw knight moves as an L, never a diagonal line.
+- Blunder of the Day: match the wood look of the other chess games (Play Me in Chess, Fairway Chess), make people find 2 to 4 moves in a row, and draw knight moves as an L, never a diagonal line.
 - Brilliant Moves: be as generous as Chess.com (already winning is fine, near-best is fine, winning the piece back elsewhere still counts), and check every "why does it work?" option against the board; a wrong option that is half true is a broken puzzle.
 - Brilliant Moves works like Blunder of the Day: one daily puzzle, then "another" for extras. No list of every puzzle. If checkmate is close, make people play it out.
 - Brilliant Moves explanations: check every option against the engine's best defense, not just the main line. A wrong answer that is half true counts as a mistake, and the explanation has to say what happens if they decline or take the piece.
-- Fairway Chess was removed because it wasn't good enough. Don't bring it back, and old links go to /play.
+- Fairway Chess is archived because it wasn't good enough. Games that don't earn their spot go to /play/archived, and off the Projects page.
