@@ -575,22 +575,21 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rng=Math.random;
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('retrocup.'+k));localStorage.setItem('retrocup.'+k,JSON.stringify(v))}catch{return null}};
 
 /* ---------------- sound: recorded files made by scripts/retro-cup/make-audio.py ---------------- */
-const FILES=['crowd','drums','goal','groan','cheer','kick','net','whistle','tap','post','song'],buf={};
-let ac=null,on={music:store('music')!==false,crowd:store('crowd')!==false},loops={},scene='menu';
+const FILES=['crowd','drums','goal','groan','cheer','kick','net','whistle','tap','post','song','song2'],buf={};
+let ac=null,on={music:store('music')!==false,crowd:store('crowd')!==false},loops={},track=store('track')===1?1:0;const SONGS=[['song','ROW NINE',32*4*60/112],['song2','LAST BUS',32*4*60/126]];
 function audio(){
   if(ac){if(ac.state==='suspended')ac.resume();return}
   try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch{return}
-  FILES.forEach(async n=>{try{const r=await fetch((window.RC_AUDIO||{})[n]||'audio/'+n+'.mp3');buf[n]=await ac.decodeAudioData(await r.arrayBuffer());if(['crowd','drums','song'].includes(n))loop(n)}catch{}});
+  FILES.forEach(async n=>{try{const r=await fetch((window.RC_AUDIO||{})[n]||'audio/'+n+'.mp3');buf[n]=await ac.decodeAudioData(await r.arrayBuffer());if(['crowd','drums','song','song2'].includes(n))loop(n)}catch{}});
 }
-function loop(n){const s=ac.createBufferSource(),g=ac.createGain(),L={crowd:14,drums:8*60/112,song:32*4*60/126}[n],b=buf[n];
+function loop(n){const s=ac.createBufferSource(),g=ac.createGain(),b=buf[n],L={crowd:26,drums:11.35,song:SONGS[0][2],song2:SONGS[1][2]}[n];
   /* mp3 pads the ends, so loop inside the padding */
-  const pad=Math.max(0,Math.min(.05,b.duration-L));s.buffer=b;s.loop=true;s.loopStart=pad;s.loopEnd=pad+L;g.gain.value=0;s.connect(g);g.connect(ac.destination);if(n!=='song')s.start();loops[n]={s,g,started:n!=='song'}}
+  const pad=Math.max(0,Math.min(.05,b.duration-L));s.buffer=b;s.loop=true;s.loopStart=pad;s.loopEnd=pad+L;g.gain.value=0;s.connect(g);g.connect(ac.destination);const m=n.startsWith('song');if(!m)s.start();loops[n]={s,g,started:!m}}
 function play(n,v,rate){if(!ac||!buf[n]||!on.crowd)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n];s.playbackRate.value=rate||1;g.gain.value=v;s.connect(g);g.connect(ac.destination);s.start()}
 const vol=(n,v,t)=>{const l=loops[n];if(l)l.g.gain.setTargetAtTime(v,ac.currentTime,t)};
 function mix(m){ /* the song owns the menus, the stands own the match */
-  if(!ac)return;const inMatch=!!M&&!half,hid=document.hidden,l=loops.song;
-  if(l&&!l.started&&on.music&&!inMatch&&!hid){l.s.start();l.started=true}
-  vol('song',on.music&&!inMatch&&!hid?.5:0,inMatch?.25:.5);
+  if(!ac)return;const inMatch=!!M&&!half,hid=document.hidden;
+  SONGS.forEach(([n],i)=>{const l=loops[n],go=on.music&&i===track&&!inMatch&&!hid;if(l&&go&&!l.started){l.s.start();l.started=true}vol(n,go?.6:0,inMatch?.25:go?.5:.12)});
   const attack=M&&!M.carrier?0:M&&M.side===0?clamp((M.ball.x/W-.35)*2,0,1):0;
   vol('crowd',on.crowd&&M&&!hid?(paused||half?.12:.28+hype*.42):0,.25);
   vol('drums',on.crowd&&inMatch&&!paused&&!hid&&M.state==='play'?attack*.5:0,.5);
@@ -931,12 +930,14 @@ function trophy(x){const R=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},g='#
 $('new').onclick=()=>{audio();sfx.click();pick()};$('cont').onclick=()=>{audio();sfx.click();hub()};
 $('fast').onclick=()=>{fast=fast===2?1:2;store('fast',fast===2);$('fast').textContent=fast+'x';sfx.click();$('fast').blur()};$('fast').textContent=fast+'x';
 const flip=k=>()=>{on[k]=!on[k];store(k,on[k]);sl();audio();sfx.click()};
-const sl=()=>{$('snd').textContent=on.crowd?'SND':'OFF';for(const [id,k,n] of [['mu','music','MUSIC'],['cr','crowd','CROWD']]){$(id).textContent=n+(on[k]?' ON':' OFF');$(id).setAttribute('aria-pressed',on[k])}$('snd').setAttribute('aria-pressed',on.crowd)};
-$('snd').onclick=()=>{flip('crowd')();$('snd').blur()};$('mu').onclick=flip('music');$('cr').onclick=flip('crowd');sl();
+const sl=()=>{$('snd').textContent=on.crowd?'SND':'OFF';for(const [id,k,n] of [['mu','music','MUSIC'],['cr','crowd','CROWD']]){$(id).textContent=k==='music'&&on[k]?'SONG: '+SONGS[track][1]:n+(on[k]?' ON':' OFF');$(id).setAttribute('aria-pressed',on[k])}$('snd').setAttribute('aria-pressed',on.crowd)};
+$('snd').onclick=()=>{flip('crowd')();$('snd').blur()};$('mu').onclick=()=>{ /* first song, second song, off */
+  if(!on.music){on.music=true;track=0}else if(track===0)track=1;else on.music=false;
+  store('music',on.music);store('track',track);sl();audio();sfx.click()};$('cr').onclick=flip('crowd');sl();
 document.addEventListener('pointerdown',audio,{capture:true});document.addEventListener('keydown',audio,{capture:true});
 $('pse').onclick=pause;
 size();title();requestAnimationFrame(frame);
-window.__RC={get m(){return M},get cup(){return cup},toG,get S(){return S},get audio(){return {state:ac&&ac.state,files:Object.keys(buf).length,song:loops.song&&loops.song.g.gain.value,crowd:loops.crowd&&loops.crowd.g.gain.value,drums:loops.drums&&loops.drums.g.gain.value}}};
+window.__RC={get m(){return M},get cup(){return cup},toG,get S(){return S},get audio(){return {state:ac&&ac.state,files:Object.keys(buf).length,song:loops.song&&loops.song.g.gain.value,song2:loops.song2&&loops.song2.g.gain.value,crowd:loops.crowd&&loops.crowd.g.gain.value,drums:loops.drums&&loops.drums.g.gain.value}}};
 })();
 </script>
 </body>

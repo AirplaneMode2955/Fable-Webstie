@@ -1,12 +1,17 @@
-"""Makes every Retro Cup sound from scratch (no samples, nothing to license).
-Run: pip install numpy scipy && python3 scripts/retro-cup/make-audio.py   (needs ffmpeg)"""
-import subprocess, sys, tempfile, os
+"""Builds every Retro Cup sound from real recordings and sampled instruments.
+Sources (see audio/CREDITS.txt) are Ubuntu packages, unpacked side by side in one folder:
+  etw-data tuxfootball dustracing2d-data triplea lmms-common fluid-soundfont-gm
+  for p in ...; do apt-get download $p; dpkg-deb -x $p*.deb SRC/$p; done
+Run: pip install numpy scipy mido && python3 make-audio.py SRC [OUT] [crowd|songs|hits]   (needs ffmpeg, fluidsynth)"""
+import glob, os, subprocess, sys, tempfile
+import mido
 import numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve
 from scipy.io import wavfile
 
 SR = 44100
-OUT = sys.argv[1] if len(sys.argv) > 1 else 'public/arcade/retro-world-cup/audio'
+SRC = sys.argv[1]
+OUT = sys.argv[2] if len(sys.argv) > 2 else 'public/arcade/retro-world-cup/audio'
 os.makedirs(OUT, exist_ok=True)
 rng = np.random.default_rng(1995)
 
@@ -36,24 +41,33 @@ def wrap(x, n):
     return y
 
 
-# ------------------------------------------------------------------ crowd
-VOWEL = {'ah': [(730, 1), (1090, .6), (2440, .22)], 'oh': [(480, 1), (850, .5), (2400, .1)], 'eh': [(560, 1), (1750, .4), (2500, .25)]}
+
+def load(name):
+    """find a recording by file name and bring it in at 44.1k mono, level-matched"""
+    f = glob.glob(f'{SRC}/**/{name}', recursive=True)[0]
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, np.float32).astype(float)
+    return x / np.sqrt((x ** 2).mean())
 
 
-def voices(n, dur, f0, shape, vowel, spread=.0):
-    """a crowd is many slightly different people: sum n buzzing throats, then shape the mouth"""
-    N = int(dur * SR); t = np.arange(N) / SR; out = np.zeros((2, N))
-    for _ in range(n):
-        base = f0(rng) * (1 + rng.normal(0, .02))
-        drift = np.interp(t, np.linspace(0, dur, 12), rng.normal(0, .035, 12))
-        ph = np.cumsum(base * shape(t) * (1 + drift + .012 * np.sin(2 * np.pi * rng.uniform(4, 7) * t + rng.uniform(0, 6)))) / SR
-        s = 2 * (ph % 1) - 1 + rng.normal(0, .35, N)
-        d = int(rng.uniform(0, spread) * SR); s = np.roll(s, d); s[:d] = 0
-        p = rng.uniform(.15, .85); g = rng.uniform(.4, 1)
-        out[0] += s * g * np.cos(p * np.pi / 2); out[1] += s * g * np.sin(p * np.pi / 2)
-    y = np.zeros_like(out)
-    for f, g in VOWEL[vowel]: y += g * filt(out, f * .82, f * 1.2)
-    return y / np.sqrt(n)
+def wide(x, wet=.35, sec=1.2, hi=None):
+    """mono recording -> a stand you are sitting in"""
+    if hi: x = filt(x, hi=hi)
+    return stadium(np.vstack([x, x]), wet, sec)
+
+
+def stretch(x, n, cross=1.0):
+    """repeat a clip to n samples with equal-power crossfades, starting somewhere new each time"""
+    k = int(cross * SR); out = np.zeros(n + len(x)); i = -int(rng.uniform(0, len(x) - 2 * k)); w = np.ones(len(x))
+    w[:k] = np.sin(np.linspace(0, np.pi / 2, k)); w[-k:] = np.cos(np.linspace(0, np.pi / 2, k))
+    while i < n:
+        a = max(0, i); out[a:i + len(x)] += (x * w)[a - i:]; i += len(x) - k
+    return out[:n]
+
+
+def seam(x, n):
+    """equal-power loop seam: the tail past n fades out while the head fades in"""
+    k = x.shape[1] - n; y = x[:, :n].copy(); y[:, :k] = y[:, :k] * np.sin(np.linspace(0, np.pi / 2, k)) + x[:, n:] * np.cos(np.linspace(0, np.pi / 2, k)); return y
 
 
 def stadium(x, wet=.45, sec=1.6):
@@ -64,54 +78,43 @@ def stadium(x, wet=.45, sec=1.6):
     return r
 
 
-def pink(N):
-    f = np.fft.rfftfreq(N, 1 / SR); f[0] = 1
-    return np.fft.irfft(np.fft.rfft(rng.normal(0, 1, N)) / np.sqrt(f), N)
-
-
 def env(t, pts): return np.interp(t, [p[0] for p in pts], [p[1] for p in pts])
-man = lambda r: r.choice([r.uniform(105, 180), r.uniform(190, 290)], p=[.72, .28])
 
 
+# ------------------------------------------------------------------ crowd: real terraces
 def crowd_bed():
-    n = 14 * SR; N = n + 2 * SR; t = np.arange(N) / SR
-    bed = np.vstack([filt(pink(N), 200, 5000) for _ in range(2)]); bed /= bed.std()
-    talk = voices(70, N / SR, man, lambda t: 1 + 0 * t, 'ah'); talk /= talk.std()
-    low = voices(40, N / SR, man, lambda t: 1 + 0 * t, 'oh'); low /= low.std()
-    swell = lambda: 1 + .22 * np.interp(t, np.linspace(0, N / SR, 14), rng.normal(0, 1, 14))
-    x = .85 * bed * swell() + .42 * talk * swell() + .45 * low * swell()
-    for _ in range(26):  # single shouts and whistles far away
-        a = int(rng.uniform(0, 13.2) * SR); d = rng.uniform(.25, .7); q = voices(1, d, man, lambda t: 1.35 - .3 * t, rng.choice(['ah', 'eh', 'oh']))
-        q *= np.sin(np.linspace(0, np.pi, q.shape[1])) ** .7; q /= np.abs(q).max(); x[:, a:a + q.shape[1]] += q * rng.uniform(.5, 1.1)
-    fade = np.ones(N); k = N - n; fade[:k] = np.sin(np.linspace(0, np.pi / 2, k)); fade[-k:] = np.cos(np.linspace(0, np.pi / 2, k))
-    save('crowd', wrap(x * fade, n), .5)
+    n = 26 * SR; N = n + 2 * SR; t = np.arange(N) / SR; x = np.zeros((2, N))
+    for f, g in (('crowd12.wav', .4), ('crowd07.wav', .3), ('fondo.wav', .16), ('raving_crowd01.ogg', .15)):
+        s = load(f)
+        for c in (0, 1): x[c] += g * stretch(s, N)  # different moment on each side
+    for f, at, g in (('crowd14.wav', 1.5, 1.15), ('crowd09.wav', 13.5, 1.05), ('crowd16.wav', 20.5, .9)):  # singing from the far end
+        s = load(f); k = SR; s[:k] *= np.linspace(0, 1, k); s[-k:] *= np.linspace(1, 0, k)
+        w = wide(filt(s, 220), .45, 1.5, 3400); i = int(at * SR); w = w[:, :N - i]; x[:, i:i + w.shape[1]] += g * w
+    x = np.vstack([.75 * filt(c, 140, 4200) + .25 * filt(c, 140) for c in x])
+    save('crowd', seam(x, n), .6, '112k')
 
 
-def roar():
-    d = 4.6; t = np.arange(int(d * SR)) / SR
-    e = env(t, [(0, 0), (.09, .8), (.35, 1), (1.8, .85), (3.2, .4), (d, 0)])
-    v = voices(110, d, man, lambda t: env(t, [(0, 1.1), (.3, 1.75), (1.6, 1.6), (d, 1.2)]), 'ah', .12)
-    w = np.vstack([filt(pink(len(t)), 350, 5200) for _ in range(2)])
-    save('goal', stadium((v / v.std() + .75 * w / w.std()) * e)[:, :int(5.2 * SR)] * env(np.arange(int(5.2 * SR)) / SR, [(0, 1), (4.2, 1), (5.2, 0)]), .85)
+def attack_chant():
+    """drums, claps and singing for when you push forward, looped on the beat"""
+    s = load('crowd05.wav'); s = filt(s, 90) - .55 * filt(s, 90, 300); e = np.abs(filt(s, 2000)); h = 441; e = e[:len(e) // h * h].reshape(-1, h).mean(1); e -= e.mean()
+    ac = np.correlate(e, e, 'full')[len(e) - 1:]; lag = np.arange(len(ac)); lo, hi = 800, len(e) - 60
+    L = lo + int(np.argmax(ac[lo:hi] / (len(e) - lag[lo:hi]))); n = L * h; k = min(len(s) - n, int(.35 * SR))
+    print('chant loop', round(n / SR, 3), 's'); save('drums', seam(wide(s, .25)[:, :n + k], n), .7, '112k')
 
 
-def groan():
-    d = 1.9; t = np.arange(int(d * SR)) / SR
-    e = env(t, [(0, 0), (.12, 1), (.6, .85), (d, 0)])
-    v = voices(90, d, man, lambda t: env(t, [(0, 1.3), (.25, 1.35), (d, .85)]), 'oh', .1)
-    save('groan', stadium(v / v.std() * e)[:, :int(2.6 * SR)] * env(np.arange(int(2.6 * SR)) / SR, [(0, 1), (2, 1), (2.6, 0)]), .6)
-
-
-def applause():
-    d = 2.8; N = int(d * SR); x = np.zeros((2, N))
-    for _ in range(85):
-        p = rng.uniform(.1, .9); step = rng.uniform(.17, .27); a = rng.uniform(0, .25); fc = rng.uniform(900, 2200); g = rng.uniform(.3, 1)
-        while a < d - .06:
-            n = int(.035 * SR); c = filt(rng.normal(0, 1, n), fc * .7, fc * 1.5) * np.exp(-np.arange(n) / SR * 130); i = int(a * SR)
-            x[0, i:i + n] += c * g * (1 - p); x[1, i:i + n] += c * g * p; a += step * rng.uniform(.93, 1.07)
-    t = np.arange(N) / SR; v = voices(60, d, man, lambda t: env(t, [(0, 1.2), (.4, 1.6), (d, 1.1)]), 'eh', .15)
-    e = env(t, [(0, .1), (.2, 1), (1.3, .8), (d, 0)])
-    save('cheer', stadium((x / x.std() * .8 + v / v.std() * .8) * e, .3)[:, :int(3.2 * SR)] * env(np.arange(int(3.2 * SR)) / SR, [(0, 1), (2.6, 1), (3.2, 0)]), .7)
+def reactions():
+    def mix(d, parts, pts):
+        N = int(d * SR); x = np.zeros((2, N)); t = np.arange(N) / SR
+        for f, at, g, p in parts:
+            w = wide(load(f), .3)[:, :N - int(at * SR)]; i = int(at * SR)
+            x[0, i:i + w.shape[1]] += w[0] * g * (1 - p) * 2; x[1, i:i + w.shape[1]] += w[1] * g * p * 2
+        return x * env(t, pts)
+    save('goal', mix(6.5, [('cheering.ogg', 0, 1, .5), ('crowdcheer.wav', 0, .8, .3), ('game_won_01*.mp3', .1, .8, .7), ('crowd13.wav', .5, .45, .5)],
+                     [(0, .3), (.12, 1), (3.2, .9), (5, .45), (6.5, 0)]), .95, '128k')
+    save('cheer', mix(3, [('crowdcheer.wav', 0, 1, .6), ('cheering.ogg', 0, .45, .4)], [(0, .4), (.1, 1), (1.4, .8), (3, 0)]), .75)
+    save('groan', mix(2.6, [('crowdooh.wav', 0, 1, .5), ('crowdooh.wav', .05, .6, .3), ('boou.wav', .35, .45, .6), ('crowd12.wav', 0, .3, .5)],
+                      [(0, 1), (.9, .9), (2.6, 0)]), .7)
+    w = load('refwhistleshort.wav'); save('whistle', wide(w, .2, .8)[:, :int(1.2 * SR)], .4, '64k')
 
 
 # ------------------------------------------------------------------ one-shots
@@ -120,95 +123,141 @@ def drum(f0, f1, d, k, click=.3):
     return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 5 / d) + click * filt(rng.normal(0, 1, len(t)), 1500) * np.exp(-t * 190)
 
 
-def clap(d=.22):
-    N = int(d * SR); t = np.arange(N) / SR; e = sum(np.where(t >= o, np.exp(-(t - o) * (60 if o < .02 else 24)), 0) for o in (0, .011, .023))
-    return filt(rng.normal(0, 1, N) * e, 800, 4200)
-
-
-def stands_drums():
-    """boom boom, clap clap clap: loops under your attacks"""
-    bpm = 112; b = 60 / bpm; n = int(8 * b * SR); x = np.zeros((2, n + 2 * SR))
-    def put(s, at, g, p=.5):
-        i = int(at * b * SR); x[0, i:i + len(s)] += s * g * (1 - p); x[1, i:i + len(s)] += s * g * p
-    for bar in (0, 4):
-        for at in (0, 1): put(drum(120, 62, .5, 30, .15), bar + at, 1.6)
-        for at in (2, 2.5, 3):
-            for _ in range(16): put(clap(), bar + at + max(0, rng.normal(.02, .018)), rng.uniform(.08, .2), rng.uniform(.1, .9))
-    save('drums', wrap(stadium(x, .3)[:, :n + 2 * SR], n), .6)
-
-
 def oneshots():
     save('kick', drum(210, 70, .16, 55, .55), .7, '64k')
     t = np.arange(int(.45 * SR)) / SR
     save('net', filt(rng.normal(0, 1, len(t)), 1800, 7500) * env(t, [(0, 0), (.03, 1), (.12, .5), (.45, 0)]), .35, '64k')
-    t = np.arange(int(.62 * SR)) / SR; g = env(t, [(0, 0), (.015, 1), (.16, 1), (.19, 0), (.25, 0), (.265, 1), (.55, 1), (.62, 0)])
-    pea = 1 + .035 * np.sign(np.sin(2 * np.pi * 38 * t)); w = sum(np.sin(2 * np.pi * np.cumsum(f * pea) / SR) for f in (2350, 2420)) + .5 * filt(rng.normal(0, 1, len(t)), 2000, 3200)
-    save('whistle', stadium(np.vstack([w * g] * 2), .25, .8)[:, :int(1.1 * SR)], .35, '64k')
     t = np.arange(int(.09 * SR)) / SR
     save('tap', (np.sin(2 * np.pi * 620 * t) + .4 * np.sin(2 * np.pi * 1490 * t)) * np.exp(-t * 75), .35, '64k')
     t = np.arange(int(.9 * SR)) / SR
     save('post', sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t * k) for f, a, k in ((415, 1, 6), (1130, .6, 9), (2210, .35, 14))) + .5 * drum(240, 90, .9, 40), .6, '64k')
 
 
-# ------------------------------------------------------------------ the song: "Roxie FC", 126 bpm in C
-def song():
-    bpm = 126; b = 60 / bpm; bars = 32; n = int(bars * 4 * b * SR); L = np.zeros((2, n + 3 * SR)); W = np.zeros_like(L)
-    def put(s, at, g, p=.5, wet=0):
-        i = int(round(at * b * SR)); s = s[:L.shape[1] - i]
-        for c, q in ((0, 1 - p), (1, p)): L[c, i:i + len(s)] += s * g * q * 2; W[c, i:i + len(s)] += s * g * q * 2 * wet
-    hz = lambda m: 440 * 2 ** ((m - 69) / 12)
-    def tone(m, beats, kind):
-        d = beats * b; N = int((d + .25) * SR); t = np.arange(N) / SR
-        if kind == 'bass':
-            f = hz(m); s = np.sin(2 * np.pi * f * t) + .5 * np.sign(np.sin(2 * np.pi * f * t)) * .6
-            return filt(s, hi=700) * env(t, [(0, 0), (.006, 1), (.12, .75), (d * .85, .6), (d * .95, 0)])
-        if kind == 'brass':
-            s = sum(2 * ((hz(m) * q * t + r) % 1) - 1 for q, r in ((.996, .1), (1, .5), (1.004, .8)))
-            bright = filt(s, hi=3400); dark = filt(s, hi=1100); a = env(t, [(0, 0), (.05, 1), (.25, .35), (d, .2)])
-            return (bright * a + dark * (1 - a)) * env(t, [(0, 0), (.02, 1), (.15, .8), (d * .8, .7), (d + .05, 0)]) / 3
-        if kind == 'lead':
-            v = 1 + .006 * np.sin(2 * np.pi * 5.6 * t) * np.clip((t - .14) * 5, 0, 1); ph = np.cumsum(hz(m) * v) / SR
-            s = np.where(ph % 1 < .32, 1., -1.) * .55 + .6 * np.sin(2 * np.pi * ph)
-            return filt(s, hi=4200) * env(t, [(0, 0), (.008, 1), (.1, .7), (max(.11, d * .85), .6), (d + .06, 0)])
-        s = np.sin(2 * np.pi * hz(m) * t) + .35 * np.sin(4 * np.pi * hz(m) * t)
-        return s * np.exp(-t * 9)
-    def choir(m, beats):
-        d = beats * b; v = voices(14, d + .2, lambda r: hz(m) * (1 + r.normal(0, .004)) * r.choice([.5, 1]), lambda t: 1 + 0 * t, 'oh', .03)
-        t = np.arange(v.shape[1]) / SR; return v.mean(0) / v.std() * env(t, [(0, 0), (.06, 1), (d * .85, .85), (d + .15, 0)])
-    C, G, Am, F, Em, Dm = (48, [60, 64, 67]), (43, [59, 62, 67]), (45, [60, 64, 69]), (41, [60, 65, 69]), (40, [59, 64, 67]), (38, [62, 65, 69])
-    A = [C, G, Am, F, C, G, F, G]; B = [F, G, Em, Am, F, G, C, C]; chords = A + A + B + A
-    # (beat, midi, length): an easy tune you can hum after one pass
-    va = [(0, 67, .5), (.5, 72, .5), (1, 76, 1), (2, 74, .5), (2.5, 72, .5), (3, 74, 1), (4, 71, 1), (5, 67, 1), (6, 71, .5), (6.5, 74, 1.5),
-          (8, 72, .5), (8.5, 76, .5), (9, 81, 1), (10, 79, .5), (10.5, 76, .5), (11, 79, 1), (12, 77, 1), (13, 76, .5), (13.5, 74, .5), (14, 72, 1.5)]
-    vb = va[:10] + [(8, 69, .5), (8.5, 72, .5), (9, 77, 1), (10, 76, .5), (10.5, 77, .5), (11, 81, 1), (12, 79, 1), (13, 77, .5), (13.5, 76, .5), (14, 74, 2)]
-    hook = [(0, 81, 1.5), (1.5, 79, .5), (2, 77, 2), (4, 79, 1.5), (5.5, 77, .5), (6, 74, 2), (8, 79, 1.5), (9.5, 76, .5), (10, 71, 2), (12, 72, 1), (13, 74, 1), (14, 76, 2),
-            (16, 81, 1.5), (17.5, 79, .5), (18, 77, 2), (20, 79, 1), (21, 81, 1), (22, 83, 2), (24, 84, 3), (28, 79, .5), (28.5, 79, .5), (29, 81, .5), (29.5, 83, 1.5)]
-    for s, tune in ((32, va), (48, vb), (96, va), (112, vb)):
-        for at, m, d in tune: put(tone(m, d, 'lead'), s + at, .36, .46, .3)
-    for at, m, d in hook: put(tone(m, d, 'brass'), 64 + at, .62, .42, .35); put(tone(m - 12, d, 'lead'), 64 + at, .13, .6, .3); put(choir(m - 12, d), 64 + at, .2, .5, .6)
-    for s in (96, 112):  # last time round the stands sing along
-        for at, m, d in (va if s == 96 else vb): put(choir(m - 12, d), s + at, .15, .5, .6)
-    for i, (root, ch) in enumerate(chords):
-        o = i * 4
-        for at, k in ((0, 0), (.75, 0), (1.5, 12), (2, 0), (2.75, 7), (3.5, 12)): put(tone(root + (k if root + k < 58 else 0), .6 if at != 2 else .7, 'bass'), o + at, .21)
-        for at in ((.5, 1.5, 2.5, 3.5) if i % 2 == 0 else (.5, 1.5, 2.25, 3, 3.5)):
-            for m, p in zip(ch, (.25, .5, .75)): put(tone(m, .4, 'brass'), o + at, .19, p, .25)
-        if 4 <= i: # plucked arpeggio
-            for q in range(8): put(tone(ch[(q * 2) % 3] + 12 * (1 + (q % 4 == 3)), .4, 'pluck'), o + q * .5 + .25 * (q % 2 == 1), .05, .2 + .6 * (q % 2), .4)
-        for q in range(4):
-            put(drum(150, 48, .3, 40, .3), o + q, .44 if q % 2 == 0 else .3)
-            put(filt(rng.normal(0, 1, int(.05 * SR)), 7000) * np.exp(-np.arange(int(.05 * SR)) / SR * 90), o + q + .5, .13, .6)
-        for q in (1, 3): put(clap(), o + q, .5, .5, .3)
-        for q in range(16): put(filt(rng.normal(0, 1, int(.06 * SR)), 5000, 11000) * np.sin(np.linspace(0, np.pi, int(.06 * SR))), o + q / 4, .075 if q % 4 in (0, 3) else .035, .3)
-        if i % 8 == 7:
-            for q in range(8): put(filt(rng.normal(0, 1, int(.13 * SR)), 300, 6000) * np.exp(-np.arange(int(.13 * SR)) / SR * 32), o + 2 + q / 4, .1 + q * .03, .5, .2)
-        if i % 8 == 0:
-            t = np.arange(int(1.4 * SR)) / SR; put(filt(rng.normal(0, 1, len(t)), 3500) * np.exp(-t * 3.4), o, .16, .55, .3)
-    # sidechain the reverb-free mix a touch, add the hall, glue
-    x = L + .5 * stadium(W, 1, 1.3)[:, :L.shape[1]]
-    x = np.vstack([filt(c, 55) for c in x]); x = x + .5 * np.vstack([filt(c, 2200) for c in x])
-    save('song', wrap(x, n), .75, '112k')
+# ------------------------------------------------------------------ songs: original stomp-and-clap folk, sampled instruments
+PROG = {'gtr': 25, 'gtr2': 25, 'bass': 32, 'piano': 0, 'fiddle': 110, 'glock': 9, 'choir': 52, 'banjo': 105, 'accord': 21, 'drum': None}
+E2, A2, D3, G3, B3, E4 = 40, 45, 50, 55, 59, 64
+SHAPE = {'G': [43, 47, 50, 55, 59, 67], 'C': [48, 52, 55, 60, 64], 'D': [50, 57, 62, 66], 'Em': [40, 47, 52, 55, 59, 64], 'Am': [45, 52, 57, 60, 64], 'A': [45, 52, 57, 61, 64], 'Bm': [47, 54, 59, 62, 66]}
+
+
+class Song:
+    def __init__(s, bpm, bars): s.bpm, s.bars, s.b, s.ev = bpm, bars, 60 / bpm, {k: [] for k in PROG}
+    def note(s, k, at, m, d, v, loose=.006):
+        a = max(0, at * s.b + rng.normal(0, loose)); s.ev[k].append((a, m, d * s.b, int(np.clip(v + rng.normal(0, 4), 1, 127))))
+    def strum(s, at, ch, d, v, up=False, tracks=('gtr', 'gtr2')):
+        for k in tracks:
+            st = SHAPE[ch][::-1][:4] if up else SHAPE[ch]; lag = rng.normal(.004, .006); gap = rng.uniform(.006, .011)
+            for i, m in enumerate(st): s.ev[k].append((max(0, at * s.b + lag + i * gap), m, d * s.b, int(np.clip(v - i * 2 + rng.normal(0, 5), 1, 127))))
+    def stem(s, k):
+        tr = mido.MidiTrack(); mid = mido.MidiFile(ticks_per_beat=1000); mid.tracks.append(tr); ch = 9 if k == 'drum' else 0
+        tr.append(mido.MetaMessage('set_tempo', tempo=1000000))
+        if PROG[k] is not None: tr.append(mido.Message('program_change', program=PROG[k], channel=0))
+        q = []
+        for a, m, d, v in s.ev[k]: q += [(a, 1, m, v), (a + d, 0, m, 0)]
+        now = 0
+        for a, on, m, v in sorted(q): tk = int(a * 1000); tr.append(mido.Message('note_on' if on else 'note_off', note=m, velocity=v, time=tk - now, channel=ch)); now = tk
+        n = int(s.bars * 4 * s.b * SR) + 3 * SR; out = np.zeros((2, n))
+        if not q: return out
+        with tempfile.TemporaryDirectory() as t:
+            mid.save(t + '/a.mid'); sf = glob.glob(f'{SRC}/**/FluidR3_GM.sf2', recursive=True)[0]
+            subprocess.run(['fluidsynth', '-ni', '-q', '-R', '0', '-C', '0', '-g', '.6', '-r', str(SR), '-F', t + '/a.wav', sf, t + '/a.mid'], check=True, capture_output=True)
+            x = wavfile.read(t + '/a.wav')[1].T / 32768
+        out[:, :min(n, x.shape[1])] = x[:, :n]; return out
+
+
+def hands(n=9):
+    """a room full of people clapping almost together"""
+    N = int(.5 * SR); x = np.zeros((2, N)); c = [load(f'clap0{i}.ogg') for i in (2, 3)]
+    for _ in range(n):
+        s = c[rng.integers(2)]; r = rng.uniform(.8, 1.15); s = np.interp(np.arange(0, len(s), r), np.arange(len(s)), s); i = int(abs(rng.normal(0, .011)) * SR); p = rng.uniform(.15, .85); m = min(len(s), N - i)
+        x[0, i:i + m] += s[:m] * (1 - p); x[1, i:i + m] += s[:m] * p
+    return filt(x, 350, 7500) / np.sqrt(n)
+
+
+def stomp():
+    t = np.arange(int(.45 * SR)) / SR; s = np.sin(2 * np.pi * np.cumsum(58 + 60 * np.exp(-t * 45)) / SR) * np.exp(-t * 13)
+    return np.vstack([s + .25 * filt(rng.normal(0, 1, len(t)), 150, 900) * np.exp(-t * 38) for _ in range(2)])
+
+
+def shout():
+    """one real burst of the stands on the off beat, cut from a chant"""
+    s = load('crowd02.wav')[:int(.42 * SR)]; t = np.linspace(0, 1, len(s)); return wide(filt(s, 300, 5000) * np.minimum(1, t * 12) * (1 - t) ** 1.2, .4, .9)
+
+
+def finish(name, s, hits, level):
+    n = int(s.bars * 4 * s.b * SR); N = n + 3 * SR; dry = np.zeros((2, N)); send = np.zeros((2, N))
+    #        gain, pan, reverb, low cut
+    mixer = {'gtr': (1.05, .16, .12, 90), 'gtr2': (1.05, .84, .12, 90), 'bass': (.95, .5, 0, 35), 'piano': (.8, .42, .2, 120), 'fiddle': (.5, .62, .35, 200), 'glock': (.35, .6, .4, 400),
+             'choir': (.95, .5, .5, 160), 'banjo': (.6, .3, .15, 150), 'accord': (.4, .7, .25, 180), 'drum': (.7, .55, .12, 200)}
+    for k, (g, p, w, lo) in mixer.items():
+        if not s.ev[k]: continue
+        x = s.stem(k); x = filt(x, lo); act = np.abs(x) > 1e-3; x = x / (np.sqrt((x[act] ** 2).mean()) + 1e-9) * .062 * g
+        x = np.vstack([x[0] * np.cos(p * np.pi / 2), x[1] * np.sin(p * np.pi / 2)]) * 1.41; dry += x; send += x * w
+    bank = {'clap': [hands() for _ in range(6)], 'stomp': [stomp() for _ in range(4)], 'hey': [shout()]}
+    for k, at, g in hits:
+        h = bank[k][rng.integers(len(bank[k]))]; h = h / np.abs(h).max(); i = int(at * s.b * SR); m = min(h.shape[1], N - i); dry[:, i:i + m] += h[:, :m] * g * (1.1 if k == 'stomp' else 1.6); send[:, i:i + m] += h[:, :m] * g * (.12 if k == 'stomp' else .3)
+    x = dry + .8 * stadium(send, 1, 1.1)[:, :N]
+    # gentle bus compression so it stays lively without spiking
+    e = np.sqrt(np.convolve((x ** 2).mean(0), np.ones(4410) / 4410, 'same')); x = x * np.minimum(1, (.16 / np.maximum(e, 1e-6)) ** .25)
+    print(name, 'loop', round(n / SR, 4)); save(name, wrap(x, n), level, '128k')
+
+
+def song_one():
+    """Row Nine: 112 bpm, G"""
+    s = Song(112, 32); hits = []; P = ['G', 'G', 'C', 'G', 'Em', 'C', 'G', 'D']; Q = ['C', 'G', 'D', 'Em', 'C', 'G', 'D', 'D']; prog = P + P + Q + P
+    root = {'G': 43, 'C': 36, 'D': 38, 'Em': 40}
+    verse = [(0, 71, 1), (1, 74, 1), (2, 74, .5), (2.5, 76, .5), (3, 74, 1), (4.5, 71, .5), (5, 69, .5), (5.5, 67, 1.5), (8, 72, 1), (9, 72, .5), (9.5, 71, .5), (10, 69, .5), (10.5, 67, 1.5), (13, 67, .5), (13.5, 69, .5), (14, 71, 2),
+             (16, 71, 1), (17, 76, 1), (18, 76, .5), (18.5, 74, .5), (19, 71, 1), (20.5, 72, .5), (21, 71, .5), (21.5, 69, 1.5), (24, 71, 1), (25, 69, .5), (25.5, 67, .5), (26, 64, .5), (26.5, 67, 1.5), (28, 69, 3)]
+    chorus = [(0, 76, 2), (2, 74, 1), (3, 72, 1), (4, 74, 3), (8, 74, 2), (10, 72, 1), (11, 69, 1), (12, 71, 3), (16, 76, 2), (18, 79, 1), (19, 76, 1), (20, 74, 3), (24, 72, 1), (25, 71, 1), (26, 69, 2), (28, 69, 1), (29, 71, 1), (30, 74, 2)]
+    for i, c in enumerate(prog):
+        o = i * 4; big = i >= 16; v = 92 if big else 78
+        for at, up, g in ((0, 0, 1), (1, 0, .8), (1.5, 1, .7), (2.5, 1, .75), (3, 0, .85), (3.5, 1, .7)): s.strum(o + at, c, .9, v * g + 8, up)
+        if i >= 4:
+            for at, d in ((0, 1.4), (1.5, .5), (2, 1.4), (3.5, .5)): s.note('bass', o + at, root[c] + (7 if at == 3.5 and c != 'D' else 0), d, 92)
+        if i >= 2:
+            for q in (0, 2): hits.append(('stomp', o + q, .5))
+            for q in (1, 3): hits.append(('clap', o + q, .3 if not big else .36))
+        if big:
+            hits.append(('stomp', o + 2.5, .3))
+            for q in range(8): s.note('drum', o + q / 2, 54, .2, 74 if q % 2 else 52)
+            for m in SHAPE[c][-3:]: s.note('piano', o, m + 12, 1.8, 72); s.note('piano', o + 2, m + 12, 1.8, 66)
+        if i % 2 and i >= 8: hits.append(('hey', o + 3, .2))
+    for base in (32, 96):
+        for at, m, d in verse: s.note('piano', base + at, m, d, 88); s.note('glock', base + at, m + 12, d, 62); base == 96 and s.note('fiddle', base + at, m, d * .95, 84)
+    for at, m, d in chorus:
+        s.note('choir', 64 + at, m, d, 96); s.note('choir', 64 + at, m - 12, d, 92); s.note('fiddle', 64 + at, m - (3 if m in (74, 79) else 4), d, 66); s.note('piano', 64 + at, m, d, 84)
+    finish('song', s, hits, .8)
+
+
+def song_two():
+    """Last Bus Home: 126 bpm, D, banjo and a train beat"""
+    s = Song(126, 32); hits = []; P = ['D', 'D', 'G', 'D', 'Bm', 'G', 'A', 'A']; Q = ['G', 'A', 'D', 'Bm', 'G', 'A', 'D', 'D']; prog = P + P + Q + Q
+    root = {'D': 38, 'G': 43, 'A': 45, 'Bm': 47}
+    tune = [(0, 69, .5), (.5, 74, 1), (1.5, 74, .5), (2, 76, .5), (2.5, 78, 1.5), (4.5, 78, .5), (5, 76, .5), (5.5, 74, 1), (6.5, 71, .5), (7, 69, 1), (8, 71, .5), (8.5, 74, 1), (9.5, 74, .5), (10, 76, .5), (10.5, 74, 1.5), (12.5, 69, .5), (13, 71, .5), (13.5, 74, 2),
+            (16, 78, .5), (16.5, 78, 1), (17.5, 76, .5), (18, 74, .5), (18.5, 71, 1.5), (20.5, 71, .5), (21, 74, .5), (21.5, 76, 1), (22.5, 74, .5), (23, 71, 1), (24, 73, 1), (25, 76, 1), (26, 81, 2), (28, 79, .5), (28.5, 78, .5), (29, 76, 2)]
+    lift = [(0, 83, 1.5), (1.5, 81, .5), (2, 79, 2), (4, 81, 1.5), (5.5, 79, .5), (6, 76, 2), (8, 78, 1.5), (9.5, 76, .5), (10, 74, 2), (12, 78, 1), (13, 76, 1), (14, 74, 2), (16, 79, 1.5), (17.5, 78, .5), (18, 76, 2), (20, 76, 1), (21, 78, 1), (22, 79, 1), (23, 76, 1), (24, 74, 4), (30, 74, .5), (30.5, 76, .5), (31, 78, 1)]
+    for i, c in enumerate(prog):
+        o = i * 4; big = i >= 16
+        for q in range(4): s.strum(o + q + .5, c, .45, 88 if big else 76, q % 2 == 1); q in (0, 2) and s.strum(o + q, c, .5, 70)
+        for q in range(4): s.note('bass', o + q, root[c] - (5 if q % 2 and c != 'D' else 0) + (7 if q % 2 and c == 'D' else 0), .8, 90)
+        if i >= 4 and not 24 <= i < 26:
+            for q in range(4): hits.append(('stomp', o + q, .42 if q % 2 == 0 else .28)); hits.append(('clap', o + q + .5, .15 if not big else .2))
+            hits.append(('clap', o + 3, .24)); hits.append(('clap', o + 1, .24))
+        r = SHAPE[c][-3:]
+        if i >= 4:
+            for q in range(8): s.note('banjo', o + q / 2, r[(0, 2, 1, 2, 0, 2, 1, 2)[q]] + (12 if q % 4 == 3 else 0), .5, 70 if q % 2 else 84)
+        if big:
+            for m in r: s.note('accord', o, m, 3.8, 70)
+            for q in range(8): s.note('drum', o + q / 2, 54, .2, 78 if q % 2 else 54)
+        if big and i % 2: hits.append(('hey', o + 3, .2))
+    for at, m, d in tune: s.note('fiddle', 32 + at, m, d * .95, 92); s.note('piano', 32 + at, m, d, 76)
+    for base in (64, 96):
+        for at, m, d in lift: s.note('fiddle', base + at, m, d * .97, 92); s.note('choir', base + at, m - 12, d, 98); base == 96 and s.note('glock', base + at, m, d, 66)
+    finish('song2', s, hits, .8)
 
 
 if __name__ == '__main__':
-    crowd_bed(); roar(); groan(); applause(); stands_drums(); oneshots(); song()
+    want = sys.argv[3:] or ['crowd', 'songs', 'hits']
+    if 'crowd' in want: crowd_bed(); attack_chant(); reactions()
+    if 'hits' in want: oneshots()
+    if 'songs' in want or 'one' in want: song_one()
+    if 'songs' in want or 'two' in want: song_two()

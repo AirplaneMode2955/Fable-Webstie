@@ -1,0 +1,17 @@
+Retro Cup audio
+
+Music
+  song.mp3 "Row Nine" and song2.mp3 "Last Bus Home" are original tunes written for this game.
+  Instruments: FluidR3 GM soundfont, (c) 2000-2002, 2008 Frank Wen, MIT license.
+  Claps: LMMS samples, GPL-2.0-or-later.
+
+Crowd (crowd, drums, goal, cheer, groan, whistle .mp3) is edited from recordings in:
+  Eat the Whistle, (c) 1997-2011 Gabriele Greco, GPL-2.0-or-later, http://www.ggsoft.org/etw/
+  Tux Football, (c) 2003, 2007 Jason Wood, 2010 Christoph Brill, GPL-2.0-or-later, http://tuxfootball.sourceforge.net/
+  Dust Racing 2D, (c) Jussi Lind, GPL-3.0-or-later, https://juzzlin.github.io/DustRacing2D/
+  TripleA, GPL-2.0-or-later, https://triplea-game.org/
+  LMMS, GPL-2.0-or-later, https://lmms.io/
+
+The edited crowd and song files are shared under GPL-3.0-or-later. The script that builds them is
+scripts/retro-cup/make-audio.py. License text: https://www.gnu.org/licenses/gpl-3.0.txt
+Kick, net, tap and post were made from scratch for this game.
