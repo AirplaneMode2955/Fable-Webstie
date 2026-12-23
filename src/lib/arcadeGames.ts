@@ -135,7 +135,7 @@ export const arcadeGames: ArcadeGame[] = [
     slug: 'retro-world-cup',
     title: 'Retro Cup',
     blurb:
-      'Pick one of 32 countries and take it through a World Cup. Watch the match unfold, then take over for the big moments: thread the pass, fake out the keeper, make the save.',
+      'Pick one of 32 countries and take it through a World Cup. You are the manager: pick the seven, make the subs, then take over for the big moments. Thread the pass, fake out the keeper, make the save.',
     tags: ['Game', 'Soccer', 'Pixel art'],
     year: '2026',
     mode: 'hosted',

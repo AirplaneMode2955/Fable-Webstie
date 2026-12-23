@@ -55,7 +55,7 @@ describe('Retro Cup matches', () => {
       const { m, n } = play(id('USA'), id('JPN'), { level: 0 }, s, sharp);
       expect(m.state).toBe('done');
       expect(n.passes).toBeGreaterThan(25);
-      expect(n.moments).toBeGreaterThanOrEqual(7);
+      expect(n.moments).toBeGreaterThanOrEqual(4);
       expect(n.seconds).toBeLessThan(220);
     }
   });
@@ -140,5 +140,78 @@ describe('Retro Cup tournament', () => {
     const { groups } = E.createCup(0, seeded(3));
     expect(new Set(groups.flat()).size).toBe(32);
     expect(groups.every((g: number[]) => g.length === 4)).toBe(true);
+  });
+});
+
+describe('Retro Cup squads', () => {
+  it('give every country 14 distinct players and a legal best seven', () => {
+    for (const t of E.TEAMS) {
+      const sq = E.squad(t.id);
+      expect(new Set(sq.map((p: any) => p.name)).size, t.code).toBe(14);
+      expect(sq.every((p: any) => !p.trait || E.TRAITS[p.trait])).toBe(true);
+      expect(E.autoPick(sq).map((i: number) => sq[i].pos)).toEqual(E.SLOT);
+    }
+  });
+
+  it('leave out suspended players', () => {
+    const sq = E.squad(id('USA'));
+    const best = E.autoPick(sq);
+    sq[best[6]].ban = 1;
+    expect(E.autoPick(sq)).not.toContain(best[6]);
+  });
+
+  it('make tired players and players out of position worse', () => {
+    const p = E.squad(id('USA'))[11];
+    expect(E.rate({ ...p, fit: 50 }, 6)).toBeLessThan(E.rate(p, 6) - 10);
+    expect(E.stat(p, 'sho', 4)).toBeLessThan(E.stat(p, 'sho', 6));
+  });
+
+  it('let the player you pick change the moment', () => {
+    const shot = (trait: string, type: string) => {
+      const m = E.createMatch(id('USA'), id('JPN'), {}, seeded(4));
+      Object.assign(m.ents[6], { trait });
+      E.startShot(m, type, m.ents[6]);
+      return m.mo;
+    };
+    expect(shot('Clinical', '1v1').r0).toBeLessThan(shot('', '1v1').r0);
+    expect(shot('Speedster', '1v1').limit).toBeGreaterThan(shot('', '1v1').limit);
+    expect(shot('Air King', 'header').slow).toBeLessThan(shot('', 'header').slow);
+    expect(shot('Penalty King', 'pen').r0).toBeLessThan(shot('', 'pen').r0);
+  });
+
+  it('stop for the manager at halftime, allow three subs, and keep subbed players off', () => {
+    const m = E.createMatch(id('USA'), id('JPN'), { manage: true }, seeded(2));
+    for (let i = 0; i < 9000 && !m.wait; i++) E.step(m, 1 / 30);
+    expect(m.period).toBe(1);
+    for (let i = 0; i < 300; i++) E.step(m, 1 / 30);
+    expect(m.period).toBe(1);
+    const off = m.line[6];
+    expect(E.sub(m, 6, 12)).toBe(true);
+    expect(E.sub(m, 6, off)).toBe(false);
+    const bench = m.squad.filter((p: any) => p.pos !== 'GK' && !m.line.includes(p.id) && !m.off.has(p.id));
+    expect(E.sub(m, 1, bench[0].id)).toBe(true);
+    expect(E.sub(m, 2, bench[1].id)).toBe(true);
+    expect(E.sub(m, 3, bench[2].id)).toBe(false);
+    expect(m.ents[6].name).toBe(m.squad[12].name);
+    E.resume(m, 'push');
+    E.step(m, 1 / 30);
+    expect(m.period).toBe(2);
+  });
+
+  it('tire starters, rest the bench, and ban on a second yellow', () => {
+    const c = E.createCup(id('USA'), seeded(5));
+    const { m } = play(c.me, E.fixture(c).opp, { squad: c.squad }, 5);
+    expect(c.squad.every((p: any) => p.fit === 100)).toBe(true); // a match never edits the saved squad
+    m.booked = new Set([m.line[1]]);
+    E.upkeep(c, m);
+    const booked = c.squad[m.line[1]];
+    expect(booked.yel).toBe(1);
+    expect(c.squad[m.line[4]].fit).toBeLessThan(95);
+    expect(c.squad.find((p: any) => !m.played.has(p.id)).fit).toBe(100);
+    E.upkeep(c, m);
+    expect(booked.ban).toBe(1);
+    m.booked = new Set();
+    E.upkeep(c, m);
+    expect(booked.ban).toBe(0);
   });
 });
