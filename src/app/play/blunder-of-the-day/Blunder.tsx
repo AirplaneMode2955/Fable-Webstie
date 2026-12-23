@@ -22,6 +22,7 @@ import {
   steps,
   triesLeft,
   tryMove,
+  turnAt,
   type Attempt,
   type BlunderPuzzle,
 } from '@/lib/blunder/game';
@@ -56,13 +57,6 @@ const COLOR = { w: 'White', b: 'Black' } as const;
 /** What the board shows right now. */
 type View = { fen: string; last?: [string, string]; flash?: Flash };
 type Line = 'best' | 'played';
-
-/** The position on the visitor's move number `at`, and the opponent's move that led to it. */
-function turnAt(p: BlunderPuzzle, at: number) {
-  const all = steps(p.fen, p.line);
-  const before = at === 0 ? p.prev.fen : all[2 * at - 2].fen;
-  return { before, reply: at === 0 ? steps(p.prev.fen, [p.prev.san])[0] : all[2 * at - 1], answer: all[2 * at] };
-}
 
 export default function Blunder() {
   const [today, setToday] = useState<string | null>(null);

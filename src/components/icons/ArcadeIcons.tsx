@@ -99,6 +99,27 @@ function BlunderIcon(props: IconProps) {
   );
 }
 
+/** A crowned queen with the teal "!!" chess notation gives a brilliant move. */
+function BrilliantIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" {...props}>
+      <ellipse cx="28" cy="58" rx="20" ry="3.5" fill="#2D2A26" opacity="0.35" />
+      <path d="M13 50L7 25l10 9 2-16 9 14 9-14 2 16 10-9-6 25z" fill="#F2C94C" />
+      <rect x="11" y="49" width="34" height="8" rx="2" fill="#C98F22" />
+      <g fill="#E8B33D">
+        <circle cx="7" cy="24" r="3" />
+        <circle cx="19" cy="17" r="3" />
+        <circle cx="37" cy="17" r="3" />
+        <circle cx="49" cy="24" r="3" />
+      </g>
+      <circle cx="48" cy="15" r="13" fill="#1BACA6" />
+      <path d="M43.5 8v8.5M52.5 8v8.5" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" />
+      <circle cx="43.5" cy="21.5" r="2.1" fill="#fff" />
+      <circle cx="52.5" cy="21.5" r="2.1" fill="#fff" />
+    </svg>
+  );
+}
+
 function FairwayBoardIcon(props: IconProps) {
   // 5x5 board with water on the middle rank and two bunkers, plus a pin
   const water = new Set(['2-1', '2-3']);
@@ -304,6 +325,7 @@ export const arcadeIcons: Record<string, (props: IconProps) => React.JSX.Element
   'play-me-chess': ChessIcon,
   'mini-chess': MiniBoardIcon,
   'blunder-of-the-day': BlunderIcon,
+  'brilliant-moves': BrilliantIcon,
   'gauntlet': GauntletIcon,
   'fairway-chess': FairwayBoardIcon,
   'utah-golf-tinder': GolfFlagIcon,
