@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyVerdict, movesToFind, sideToMove, steps, tryMove } from '../blunder/game';
-import { judge, medal, newTry, owesWhy, parseTries, shareText, type BrilliantPuzzle } from './game';
+import { applyVerdict, sideToMove, steps, tryMove } from '../blunder/game';
+import { endsInMate, judge, newTry, owesWhy, parseTry, shareText, type BrilliantPuzzle } from './game';
+import { Chess } from 'chess.js';
 import data from './puzzles.json';
 
 const puzzles = data as unknown as BrilliantPuzzle[];
@@ -21,25 +22,17 @@ describe('a try', () => {
     expect(judge(p, 0, line[0], 'a1', 'a1', true)).toBe('right');
     expect(judge(p, 0, line[0], 'a1', 'a1')).toBe('wrong');
   });
-  it('gives gold only for no misses, no hint and the right idea', () => {
-    const marks = 'o'.repeat(movesToFind(p));
-    const clean = { ...newTry(p.id), marks, why: p.why.answer, done: 'solved' as const };
-    expect(medal(p, clean)).toBe('gold');
-    expect(medal(p, { ...clean, marks: `x${marks}` })).toBe('done');
-    expect(medal(p, { ...clean, hint: 0 })).toBe('done');
-    expect(medal(p, { ...clean, why: (p.why.answer + 1) % p.why.options.length })).toBe('done');
-    expect(medal(p, { ...clean, done: 'missed' })).toBe('missed');
-    expect(medal(p, newTry(p.id))).toBeNull();
-  });
-  it('survives a round trip and ignores junk', () => {
-    const t = { ...newTry(p.id), marks: 'xo', why: 1 };
-    expect(parseTries(JSON.stringify({ [p.id]: t, gone: t }), puzzles)).toEqual({ [p.id]: t });
-    expect(parseTries(JSON.stringify({ [p.id]: { ...t, why: 9 } }), puzzles)[p.id].why).toBeNull();
-    for (const junk of [null, 'nope', 'null', '[]']) expect(parseTries(junk, puzzles)).toEqual({});
+  it('survives a refresh, and starts fresh on another day or with junk', () => {
+    const id = `2026-12-24:${p.id}`;
+    const t = { ...newTry(id), marks: 'xo', why: 1 };
+    expect(parseTry(JSON.stringify(t), id, p)).toEqual(t);
+    expect(parseTry(JSON.stringify(t), `2026-12-25:${p.id}`, p)).toEqual(newTry(`2026-12-25:${p.id}`));
+    expect(parseTry(JSON.stringify({ ...t, why: 9 }), id, p).why).toBeNull();
+    for (const junk of [null, 'nope', 'null', '[]']) expect(parseTry(junk, id, p)).toEqual(newTry(id));
   });
   it('never gives the move away when shared', () => {
     const t = { ...newTry(p.id), marks: 'xoo', why: p.why.answer, done: 'solved' as const };
-    const text = shareText(p, 1, t);
+    const text = shareText('2026-12-24', p, t);
     expect(text).toContain('🟥🟩🟩🧠');
     expect(text).not.toContain(p.line[0]);
   });
@@ -57,6 +50,7 @@ describe('puzzle file', () => {
     all.forEach((s, i) => {
       if (i % 2 === 0) expect(tryMove(i ? all[i - 1].fen : q.fen, s.from, s.to)?.fen).toBe(s.fen);
     });
+    expect(endsInMate(q)).toBe(new Chess(all[all.length - 1].fen).isCheckmate());
     expect(steps(q.fen, q.game).map((s) => s.san)).toEqual(q.game);
     expect(q.game[0]).toBe(q.line[0]); // the answer is the move I played
     for (const m of q.also) expect(m).not.toBe(all[0].from + all[0].to);

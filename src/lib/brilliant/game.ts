@@ -3,6 +3,7 @@
  * Puzzles are sacrifices I played in my own Chess.com games, found offline by
  * scripts/blunders/brilliant.mjs. The board rules are shared with Blunder of the Day.
  */
+import { prettyDate } from '../tableTalk/game';
 import { found, misses, missText, movesToFind, newAttempt, parseAttempt, type Attempt, type BlunderPuzzle, type Step, type Verdict } from '../blunder/game';
 
 export type BrilliantPuzzle = Pick<
@@ -31,37 +32,28 @@ export function judge(p: BrilliantPuzzle, at: number, answer: Step, from: string
   return at === 0 && p.also.some((m) => m.slice(0, 4) === from + to) ? 'also' : 'wrong';
 }
 
-/** Read everything saved, keeping only puzzles that still exist. */
-export function parseTries(raw: string | null, puzzles: BrilliantPuzzle[]): Record<string, Try> {
-  let all: Record<string, Partial<Try>> = {};
+/** Read today's saved try. Anything else (another day, junk) starts fresh. */
+export function parseTry(raw: string | null, id: string, p: BrilliantPuzzle): Try {
+  const attempt = parseAttempt(raw, id, movesToFind(p));
+  let why: unknown = null;
   try {
-    all = JSON.parse(raw ?? '{}') ?? {};
+    const saved = JSON.parse(raw ?? '');
+    if (saved.id === id) why = saved.why;
   } catch {
-    /* not ours */
+    /* nothing saved, or not ours */
   }
-  const out: Record<string, Try> = {};
-  for (const p of puzzles) {
-    const t = all[p.id];
-    if (!t) continue;
-    const { why } = t;
-    const ok = Number.isInteger(why) && why! >= 0 && why! < p.why.options.length;
-    out[p.id] = { ...parseAttempt(JSON.stringify(t), p.id, movesToFind(p)), why: ok ? why! : null };
-  }
-  return out;
+  const ok = Number.isInteger(why) && (why as number) >= 0 && (why as number) < p.why.options.length;
+  return { ...attempt, why: ok ? (why as number) : null };
 }
 
-/** gold: every move without a miss, and the right idea. done: solved. missed: saw the answer. */
-export function medal(p: BrilliantPuzzle, t?: Try): 'gold' | 'done' | 'missed' | null {
-  if (!t?.done) return null;
-  if (t.done === 'missed') return 'missed';
-  return misses(t) === 0 && t.hint === null && t.why === p.why.answer ? 'gold' : 'done';
-}
+/** The line ends in checkmate, so the visitor plays it all the way out. */
+export const endsInMate = (p: Pick<BrilliantPuzzle, 'line'>) => p.line[p.line.length - 1].endsWith('#');
 
 export const SITE = 'https://jettiverson.com/play/brilliant-moves';
 
-export function shareText(p: BrilliantPuzzle, number: number, t: Try): string {
+export function shareText(dateKey: string, p: BrilliantPuzzle, t: Try): string {
   const grid = [...t.marks].slice(0, 12).map((m) => (m === 'o' ? '🟩' : '🟥')).join('');
   const why = t.why === null ? '' : t.why === p.why.answer ? '🧠' : '🤷';
   const head = t.done === 'solved' ? `found it, ${missText(misses(t))}${t.hint !== null ? ', with a hint' : ''}` : 'could not find it';
-  return `Brilliant Moves #${number}: ${head}\n${grid || '🏳️'}${why}\nCan you find Jett's best sacrifices? ${SITE}`;
+  return `Brilliant Moves · ${prettyDate(dateKey)}: ${head}\n${grid || '🏳️'}${why}\nCan you find Jett's best sacrifices? ${SITE}`;
 }

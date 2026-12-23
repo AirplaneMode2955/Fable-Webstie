@@ -38,4 +38,5 @@ node fetch.mjs && node brilliant.mjs    # prints any new find that "needs an ide
 - **Ideas are written by hand.** For each find, add an entry to `ideas.json`: the `line` to play
   out, three `options` for "why does it work?" (exactly one true), the `answer` (0 to 2) and
   `because`. Use `null` to reject one. Then run `brilliant.mjs` again.
+- If the line can end in checkmate, end it there. The builder also plays out any mate in three or less.
 - Check every claim against the board. A wrong option that is half true is a broken puzzle.

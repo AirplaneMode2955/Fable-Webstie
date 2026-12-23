@@ -7,3 +7,4 @@
 - For Blunder of the Day, keep it clean and uncluttered: play the opponent's move first, say whose turn it is, and let people take more tries.
 - Blunder of the Day: match the wood look of the other chess games (Play Me in Chess, Fairway Chess), make people find 2 to 4 moves in a row, and draw knight moves as an L, never a diagonal line.
 - Brilliant Moves: be as generous as Chess.com (already winning is fine, near-best is fine, winning the piece back elsewhere still counts), and check every "why does it work?" option against the board; a wrong option that is half true is a broken puzzle.
+- Brilliant Moves works like Blunder of the Day: one daily puzzle, then "another" for extras. No list of every puzzle. If checkmate is close, make people play it out.

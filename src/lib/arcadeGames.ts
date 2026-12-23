@@ -50,8 +50,8 @@ export const arcadeGames: ArcadeGame[] = [
     slug: 'brilliant-moves',
     title: 'Brilliant Moves',
     blurb:
-      'The flip side of Blunder of the Day: the best sacrifices from my own games. Find the move I gave something up with, pick why it works, then finish the job.',
-    tags: ['Game', 'Chess', 'Puzzles'],
+      'The flip side of Blunder of the Day: a daily puzzle from my best sacrifices. Find the move, pick why it works, then finish the job. Play as many extras as you like.',
+    tags: ['Game', 'Chess', 'Daily'],
     year: '2026',
     mode: 'route',
   },

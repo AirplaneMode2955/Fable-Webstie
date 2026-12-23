@@ -6,39 +6,3 @@
   border-radius: 12px;
   background: var(--panel-2);
 }
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
-  gap: 8px;
-  margin-top: 12px;
-}
-.tile {
-  position: relative;
-  min-height: 44px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel-2);
-  color: var(--dim);
-  font-size: 14px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  transition: border-color 0.15s, color 0.15s;
-}
-.tile:hover,
-.tile[aria-current='true'] {
-  border-color: var(--gold);
-  color: var(--ink);
-}
-.gold { background: var(--brilliant); color: #0d2422; }
-.done { background: rgba(63, 199, 189, 0.28); color: var(--ink); }
-.missed { background: rgba(226, 114, 91, 0.25); color: var(--ink); }
-.gold:hover, .gold[aria-current='true'] { color: #0d2422; }
-.today {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--gold);
-}

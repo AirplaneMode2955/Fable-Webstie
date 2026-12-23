@@ -280,14 +280,14 @@
     "because": "The knight on e2 was the only thing between my bishop on g4 and their queen on d1. I take a bishop with my queen, the knight takes back, and my bishop takes their queen. I end up a piece ahead."
   },
   "180025085216-36": {
-    "line": "Ne4 Rxe4 Rxd8+",
+    "line": "Ne4 Qf8 Nxf6 Rf7 Qxh7#",
     "options": [
       "It forks the king and the queen",
       "It traps the rook on a8",
       "It uncovers my rook's attack on their queen, so taking the knight loses it"
     ],
     "answer": 2,
-    "because": "My knight on d2 was blocking my own rook. Once it moves, the rook looks straight at the queen on d8. If they take the knight instead of saving the queen, Rxd8+ wins it."
+    "because": "My knight on d2 was blocking my own rook. Once it moves, the rook looks straight at the queen on d8. If they take the knight, Rxd8+ wins the queen. They saved the queen instead, so I took the knight guarding h7, and they missed the checkmate there."
   },
   "334408007-37": {
     "line": "Be2 Nxe2 Rxc2",

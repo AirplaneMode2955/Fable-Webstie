@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Brilliant from './Brilliant';
 
 const description =
-  'The best sacrifices from my own Chess.com games. Find the move I played, work out why it wins, then finish it off.';
+  'A daily chess puzzle from the best sacrifices in my own Chess.com games. Find the move I played, work out why it wins, then finish it off.';
 
 export const metadata: Metadata = {
   title: 'Brilliant Moves',
