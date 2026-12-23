@@ -10,3 +10,4 @@
 - Brilliant Moves works like Blunder of the Day: one daily puzzle, then "another" for extras. No list of every puzzle. If checkmate is close, make people play it out.
 - Brilliant Moves explanations: check every option against the engine's best defense, not just the main line. A wrong answer that is half true counts as a mistake, and the explanation has to say what happens if they decline or take the piece.
 - Retro Cup: watching alone is not a game. Matches play out by themselves, but every real chance is decided by the player (pass, shot, save). Check each sim by counting goals, passes and possession over many matches.
+- Fairway Chess is archived because it wasn't good enough. Games that don't earn their spot go to /play/archived, and off the Projects page.

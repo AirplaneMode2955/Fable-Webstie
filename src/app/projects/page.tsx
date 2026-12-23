@@ -239,20 +239,6 @@ const projects: Project[] = [
   },
   {
     group: 'game',
-    title: 'Fairway Chess',
-    description:
-      'A 5×5 chess variant I designed: before the first move, you and the bot draft water hazards and bunkers onto the board.',
-    longDescription:
-      'Each side places one water hazard and two bunkers before the game starts, and a bunker can go right under an enemy piece. Water can be flown over but never landed on. Sand stops anything moving through it, and a bishop, rook or queen in a bunker only moves one square until it climbs out. The bot drafts by testing every legal square with a short search, so it really will bury your queen. Built on the Mini Chess engine, with the same four levels and post-game review.',
-    tags: ['Game', 'Chess', 'Golf', 'AI', 'JavaScript'],
-    image: '/projects/fairway-chess.jpg',
-    imageAlt: 'Fairway Chess: a 5×5 wooden board with water and sand squares',
-    proof: 'Original variant; the bot drafts hazards by searching every placement',
-    play: '/play/fairway-chess',
-    status: 'live',
-  },
-  {
-    group: 'game',
     title: 'Table Talk',
     description:
       'Order five Premier League clubs by a hidden stat — founding year, ground size, titles won. One shot a day.',

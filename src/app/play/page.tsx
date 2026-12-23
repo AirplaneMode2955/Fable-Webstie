@@ -155,7 +155,7 @@ export default function PlayPage() {
           {archivedGames.length > 0 && (
             <FadeIn>
               <p className="text-on-surface-variant/70 text-sm mt-14">
-                A couple of earlier experiments that didn&apos;t earn their spot.{' '}
+                A few earlier experiments that didn&apos;t earn their spot.{' '}
                 <Link
                   href="/play/archived"
                   className="inline-flex items-center gap-1 text-primary/80 hover:text-primary font-label text-xs uppercase tracking-luxe transition-colors align-middle"
