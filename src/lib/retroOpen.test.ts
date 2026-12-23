@@ -108,6 +108,78 @@ describe('Retro Open', () => {
     expect(putt(30)).toBe('aim');
   });
 
+  it('a draw starts right, a fade starts left, and both finish on the target', () => {
+    const hit = (shape: number) => {
+      const m = calmShot(0, {});
+      E.shoot(m, { club: 2, dist: 190, aim: 0, acc: 0, shape });
+      let mid = 0;
+      E.run(m, () => { if (!m.bounces && Math.abs(m.y - 95) < 2) mid = m.x; });
+      return { mid, x: m.landed.x, y: m.landed.y, roll: m.y - m.landed.y };
+    };
+    const draw = hit(-1), fade = hit(1);
+    expect(draw.mid).toBeGreaterThan(3);
+    expect(fade.mid).toBeLessThan(-3);
+    for (const s of [draw, fade]) {
+      expect(Math.abs(s.x)).toBeLessThan(1.5);
+      expect(Math.abs(s.y - 190)).toBeLessThan(3);
+    }
+    expect(draw.roll).toBeGreaterThan(fade.roll + 3);
+  });
+
+  it('a badly timed swing is a mishit you can name, and it costs distance or direction', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 30; seed++) for (const acc of [-0.95, -0.6, 0.6, 0.95]) {
+      const m = E.start(0, E.seeded(seed), []);
+      m.wind = { mph: 0, a: 0 };
+      E.shoot(m, { club: 0, dist: 260, aim: 0, acc });
+      const { flub } = m;
+      seen.add(flub);
+      E.run(m);
+      const at = m.landed ?? m;
+      if (flub === 'top' || flub === 'fat') expect(at.y).toBeLessThan(150);
+      if (flub === 'hook') expect(at.x).toBeLessThan(-15);
+      if (flub === 'slice') expect(at.x).toBeGreaterThan(15);
+      if (flub === 'shank') expect(at.x).toBeGreaterThan(20);
+    }
+    expect([...seen].sort()).toEqual(['fat', 'hook', 'shank', 'slice', 'top']);
+  });
+
+  it('the distances on the club label are what a flush shot does', () => {
+    for (const club of [0, 3, 6]) {
+      const m = calmShot(0, {}), o = { club, dist: E.reach(m, club), aim: 0, shape: 0 };
+      const p = E.plan(m, o);
+      expect(m.strokes).toBe(0);
+      E.shoot(m, { ...o, acc: 0 });
+      E.run(m);
+      expect(p.total).toBeCloseTo(Math.hypot(m.x, m.y), 1);
+    }
+  });
+
+  it('the caddie pace and the drawn line make putts on every green', () => {
+    for (const h of E.HOLES) for (const [dx, dy] of [[-5, -6], [5, -5], [3, 6], [-4, 4]]) {
+      const m = E.start(h.n, E.seeded(1), []);
+      Object.assign(m, { x: h.green[0] + dx, y: h.green[1] + dy, lie: E.GREEN });
+      const dist = E.puttPace(m, E.pinAim(m));
+      let best = { d: 9, aim: 0 };
+      for (let a = -0.6; a <= 0.6; a += 0.004) {
+        const aim = E.pinAim(m) + a;
+        const d = Math.min(...E.puttPath(m, aim, dist).map((p: number[]) => Math.hypot(p[0] - h.green[0], p[1] - h.green[1])));
+        if (d < best.d) best = { d, aim };
+      }
+      E.shoot(m, { club: E.PUTTER, dist, aim: best.aim, acc: 0 });
+      E.run(m);
+      expect(m.state, `${h.name} ${dx},${dy}`).toBe('done');
+      expect(m.strokes, `${h.name} ${dx},${dy}`).toBe(1);
+    }
+  });
+
+  it('inside two feet is a tap-in that still counts', () => {
+    const m = calmShot(0, { x: 8, y: 344.1, lie: E.GREEN });
+    E.shoot(m, { club: E.PUTTER, dist: 0.4, aim: 0, acc: 0 });
+    E.run(m);
+    expect([m.state, m.gimme, m.strokes]).toEqual(['done', 1, 2]);
+  });
+
   it('water costs a stroke and drops on dry land; the skipper gets across; sticky stops dead', () => {
     const go = (ball: string | null, dist: number) => {
       const m = calmShot(1, {});

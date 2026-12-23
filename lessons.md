@@ -11,3 +11,6 @@
 - Brilliant Moves explanations: check every option against the engine's best defense, not just the main line. A wrong answer that is half true counts as a mistake, and the explanation has to say what happens if they decline or take the piece.
 - Fairway Chess is archived because it wasn't good enough. Games that don't earn their spot go to /play/archived, and off the Projects page.
 - Retro Open (golf): same pixel look as the new Retro Cup, camera behind the golfer, and every shot needs a real choice (club, line, wind, spin, trick ball). Pros get joke names, never real ones. Balance it by simulating rounds: the field's winner should land around -6.
+- Retro Open: always show what a shot will really do (carry, roll, wind) and report it afterward. A number that leaves out roll reads as a broken club.
+- Retro Open: never make people do two things at once. Power first, then the needle; freeze the needle on release so they see why the shot went where it did.
+- Retro Open: putting needs a visible line of the real roll. Bad swings should be funny (a reaction), not just a bad number.
