@@ -71,7 +71,7 @@ const spot = (fen) => fen.split(' ').slice(0, 4).join(' ');
 const uci = (m) => ({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] });
 
 /** Is the top move clearly the one to play? Any mate in one counts, since the game accepts every checkmate. */
-export function clear([a, b], legal) {
+function clear([a, b], legal) {
   if (!a || legal < 2 || /[nbr]$/.test(a.pv[0].slice(4))) return false; // forced, or an underpromotion the board can't play
   if (a.mate === 1 || !b) return true;
   if (b.mate > 0) return false;

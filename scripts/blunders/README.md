@@ -29,9 +29,12 @@ cd ../.. && npm test                    # checks every puzzle is legal and playa
 node fetch.mjs && node brilliant.mjs    # prints any new find that "needs an idea"
 ```
 
-- **What counts as brilliant:** Chess.com doesn't share its "!!" labels, so this follows its
-  definition. They could take a piece and come out ahead on points (`sacrifice.mjs`), I had a
-  safer move, Stockfish still rates mine the best or level with it, and I wasn't already winning easily.
+- **What counts as brilliant:** Chess.com doesn't share its "!!" labels, so this matches them by
+  feel, checked against ones I remember (45. Qf8 on 2026-12-23, 19. Nxf6+ against Goobmeister02).
+  A piece can simply be taken on its square (`sacrifice.mjs`), even if I win it back elsewhere;
+  my move is within 5 points of Stockfish's best; and taking the bait backfires. Already winning is fine.
+- Moves about as good as mine go in `also`, so a visitor never loses a try for a good move.
+- Only finished games. Never run the engine on a daily game in progress (Chess.com fair play).
 - **Ideas are written by hand.** For each find, add an entry to `ideas.json`: the `line` to play
   out, three `options` for "why does it work?" (exactly one true), the `answer` (0 to 2) and
   `because`. Use `null` to reject one. Then run `brilliant.mjs` again.
