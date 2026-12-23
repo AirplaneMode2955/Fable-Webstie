@@ -217,7 +217,7 @@ export default function Board({ fen, flipped, disabled, hint, flash, arrows = []
                 aria-label={`${sq}${p ? `, ${p.color === 'w' ? 'white' : 'black'} ${NAME[p.type]}` : ''}${isTarget ? ', legal move' : ''}${hint === sq ? ', hint' : ''}`}
                 aria-pressed={active === sq}
                 className={`${css.sq} ${(x + y) % 2 ? css.dark : css.light}`}
-                style={{ cursor: disabled ? 'default' : isTarget ? 'pointer' : p?.color === turn ? 'grab' : 'default' }}
+                style={{ cursor: disabled ? 'var(--cursor-ring)' : isTarget ? 'var(--cursor-ring-active)' : p?.color === turn ? 'grab' : 'var(--cursor-ring)' }}
               >
                 <span aria-hidden className={tint} />
                 {x === 0 && <span aria-hidden className={`${css.coord} ${css.rank}`}>{r}</span>}

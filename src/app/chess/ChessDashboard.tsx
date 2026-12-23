@@ -121,7 +121,7 @@ function ResultPill({ g }: { g: Game }) {
 function TableToggle({ children }: { children: React.ReactNode }) {
   return (
     <details className="mt-4 text-sm">
-      <summary className="cursor-pointer select-none text-xs text-on-surface/50 hover:text-primary">View as table</summary>
+      <summary className="select-none text-xs text-on-surface/50 hover:text-primary">View as table</summary>
       <div className="mt-3 max-h-72 overflow-auto rounded-lg border border-white/5">{children}</div>
     </details>
   );
