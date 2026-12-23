@@ -144,9 +144,9 @@ export const arcadeGames: ArcadeGame[] = [
     slug: 'retro-world-cup',
     title: 'Retro Cup',
     blurb:
-      'A pixel-art World Cup bracket simulator — made in the run-up to 2026 to play with tournament probability somewhere more fun than a spreadsheet.',
-    tags: ['Game', 'Simulation', 'Soccer'],
-    year: '2025',
+      'Pick one of 32 countries and take it through a World Cup. Watch the match unfold, then take over for the big moments: thread the pass, fake out the keeper, make the save.',
+    tags: ['Game', 'Soccer', 'Pixel art'],
+    year: '2026',
     mode: 'hosted',
     archived: true,
   },
