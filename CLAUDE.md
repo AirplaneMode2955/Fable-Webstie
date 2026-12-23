@@ -8,7 +8,7 @@ and no longer serves the domain.
 - Motion primitives: `src/components/motion/primitives.tsx` (SplitText,
   ScrollText, Parallax, ImageReveal, Magnetic, VelocityMarquee,
   HorizontalScroll, StickyStack, Counter, Stagger).
-- Shell: `src/components/shell/` (Lenis smooth scroll, scroll progress, cursor,
+- Shell: `src/components/shell/` (Lenis smooth scroll, scroll progress,
   preloader), `Nav.tsx`, `Footer.tsx`, `PageTransition.tsx`.
 - Home sections: `src/components/home/HomeSections.tsx`.
 - Inner-page banner: `src/components/PageHero.tsx`.

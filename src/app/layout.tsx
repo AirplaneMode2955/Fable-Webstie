@@ -9,7 +9,6 @@ import PageTransition from '@/components/PageTransition';
 import ChatBot from '@/components/ChatBot';
 import SmoothScroll from '@/components/shell/SmoothScroll';
 import ScrollProgress from '@/components/shell/ScrollProgress';
-import Cursor from '@/components/shell/Cursor';
 import Preloader from '@/components/shell/Preloader';
 import EasterEggs from '@/components/shell/EasterEggs';
 
@@ -115,7 +114,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </main>
           <Footer />
         </SmoothScroll>
-        <Cursor />
         <ChatBot />
         <EasterEggs />
         <Analytics />
