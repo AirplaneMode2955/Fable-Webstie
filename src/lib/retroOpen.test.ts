@@ -462,4 +462,36 @@ describe('Retro Open', () => {
     expect(wet).toBeGreaterThan(3);
     expect(spun).toBeGreaterThan(20);
   });
+
+  it('pays tokens for holes and only sells what you can afford', () => {
+    const pay = (s: number, par: number, chip = false) => E.wages(s, par, chip).reduce((a: number, p: [string, number]) => a + p[1], 0);
+    expect([pay(6, 4), pay(4, 4), pay(3, 4), pay(2, 4), pay(1, 3), pay(3, 4, true)]).toEqual([1, 1, 2, 4, 11, 3]);
+    const w = E.wallet(null);
+    expect(E.buy(w, 'party')).toBe(false);
+    for (let i = 0; i < 4; i++) E.bank(w, E.wages(4, 4));
+    expect(w).toMatchObject({ tokens: 4, holes: 4 });
+    expect(E.wear(w, 'party')).toBe(false);
+    expect(E.buy(w, 'party')).toBe(true);
+    expect(E.buy(w, 'party')).toBe(false);
+    expect(w.tokens).toBe(0);
+    E.wear(w, 'party');
+    expect(w.wear.hat).toBe('party');
+    E.wear(w, 'party');
+    expect(w.wear.hat).toBeUndefined();
+  });
+
+  it('hands out milestone costumes once, at the right hole, and never sells them', () => {
+    const w = E.wallet(null), got: [number, string][] = [];
+    for (let i = 1; i <= 120; i++) for (const id of E.bank(w, E.wages(5, 4))) got.push([i, id]);
+    expect(got).toEqual([[10, 'ball'], [25, 'oldtimer'], [50, 'bigfoot'], [100, 'gold']]);
+    expect(E.buy(w, 'gold')).toBe(false);
+    expect(E.nextUp(w)).toBe(null);
+  });
+
+  it('survives a broken or edited locker room save', () => {
+    for (const bad of [null, 5, 'x', [], { tokens: 'lots', own: 'all', wear: 3 }, { tokens: -4, own: ['__proto__', 'nope', 7, null], wear: { hat: 'constructor' } }])
+      expect(E.wallet(bad)).toMatchObject({ tokens: 0, holes: 0, own: [], wear: {} });
+    // wearing something you do not own, or in the wrong place, does not stick
+    expect(E.wallet({ tokens: 3, holes: 5, own: ['cone', 'cone', 'gold'], wear: { hat: 'cone', suit: 'gold', club: 'cone' } })).toEqual({ v: 1, tokens: 3, holes: 5, own: ['cone'], wear: { hat: 'cone' } });
+  });
 });

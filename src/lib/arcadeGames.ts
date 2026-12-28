@@ -34,7 +34,7 @@ export const arcadeGames: ArcadeGame[] = [
     slug: 'retro-open',
     title: 'Retro Open',
     blurb:
-      'Pixel golf from behind a stick golfer. Read the wind, pull back, nail the timing, then bend the ball in the air. Play nine holes against pros like Lion Forest and Bison DeShampoo, walk six holes along the ocean cliffs, or take on three brutal daily holes and send your scorecard to a friend.',
+      'Pixel golf from behind a stick golfer. Read the wind, pull back, nail the timing, then bend the ball in the air. Play nine holes against pros like Lion Forest and Bison DeShampoo, walk six holes along the ocean cliffs, or take on three brutal daily holes and send your scorecard to a friend. Every hole earns a token for the locker room, where the hot dog suit lives.',
     tags: ['Game', 'Golf', 'Canvas'],
     year: '2026',
     mode: 'hosted',
