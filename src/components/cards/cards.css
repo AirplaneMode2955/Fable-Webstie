@@ -132,6 +132,45 @@
 .cg .gmiss { position: relative; z-index: 1; padding: 10px 0; border-top: 1px solid rgba(255,255,255,0.08); }
 .cg .gmiss:first-of-type { border-top: none; }
 
+/* End-of-game stats */
+.cg .cover { --you: #1e9fdc; --comp: #c98a45; }
+.cg .cstat table { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+.cg .cstat caption { text-align: left; font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+.cg .cstat th, .cg .cstat td { padding: 9px 2px; border-top: 1px solid rgba(255,255,255,0.08); text-align: center; font-weight: 400; color: #c7ccc3; }
+.cg .cstat thead th, .cg .cstat thead td { border-top: none; padding-top: 2px; white-space: nowrap; }
+.cg .cstat:not(.chands) td, .cg .cstat:not(.chands) thead th { width: 27%; }
+.cg .cstat tbody td { font-size: 18px; }
+.cg .cstat td.up { color: #fff; font-weight: 800; }
+.cg .cstat td .grade { display: inline-grid; }
+.cg .cstat p { margin-top: 10px; line-height: 1.45; }
+.cg .cover .k0::before, .cg .cover .k1::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; background: var(--you); }
+.cg .cover .k1::before { background: var(--comp); }
+.cg .chands tbody td { font-size: 16px; }
+.cg .chands small { display: block; font-size: 14px; font-weight: 400; color: #c7ccc3; white-space: nowrap; }
+.cg .ckey { display: flex; gap: 18px; color: #c7ccc3; }
+.cg .crace-box { position: relative; margin-top: 8px; touch-action: pan-y; border-radius: 8px; }
+.cg .crace-box:focus-visible { outline: 3px solid #facc15; outline-offset: 2px; }
+.cg .crace svg { display: block; }
+.cg .crace text { fill: #c7ccc3; font-size: 14px; font-variant-numeric: tabular-nums; }
+.cg .cgrid { stroke: #383e38; stroke-width: 1; }
+.cg .chair { stroke: #c7ccc3; stroke-width: 1; }
+.cg .crace polyline { fill: none; stroke: var(--you); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.cg .crace polyline.cl1 { stroke: var(--comp); }
+.cg .crace circle { fill: var(--you); stroke: var(--panel); stroke-width: 2; }
+.cg .crace circle.cd1 { fill: var(--comp); }
+.cg .ctip { position: absolute; top: 14px; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 10px; background: #141c14; border: 1px solid rgba(255,255,255,0.16); color: #c7ccc3; font-size: 15px; white-space: nowrap; pointer-events: none; }
+.cg .ctip b { color: #fff; font-size: 17px; }
+.cg .cover .ctip .k0::before, .cg .cover .ctip .k1::before { width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; }
+.cg .cbest { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 12px; padding: 12px 0; border-top: 1px solid rgba(255,255,255,0.08); }
+.cg .card-h + .cbest { border-top: none; }
+.cg .cbest > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.cg .cbest-cards { grid-row: 2; display: flex; align-items: center; gap: 2px; }
+.cg .cbest strong { grid-column: 2; grid-row: 1 / 3; font-family: var(--display); font-size: 34px; }
+.cg .ctiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 8px; text-align: center; margin-top: 10px; }
+.cg .ctiles > div { display: flex; flex-direction: column; gap: 2px; }
+.cg .ctiles dd { font-size: 24px; font-weight: 700; margin: 0; }
+.cg .ctiles dt { font-size: 15px; color: #c7ccc3; }
+
 /* The deal: cards fly face down from the deck, then yours turn over. */
 .cg .dealing .pc, .cg .sol-card.dealt { animation: cg-fly .34s cubic-bezier(.2,.8,.3,1) backwards; animation-delay: calc(var(--i) * var(--gap) + var(--lag, 0ms)); }
 .cg .dealing { --gap: 130ms; }

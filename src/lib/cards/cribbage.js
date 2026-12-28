@@ -205,7 +205,17 @@ function guessHands({ unseen, theirPlayed, left, theyDeal, maxValue }, rand, n) 
 
 // Every legal card for `who`, best first, by average net points for the rest of
 // the pegging. Only uses what that player can actually see.
-export function rankPlays(g, who, samples = 120) {
+// Choosing a card and then grading it asks the same question twice, so keep the answer.
+const answers = new WeakMap();
+export function rankPlays(g, who) {
+  const had = answers.get(g);
+  if (had?.who === who) return had.ranked;
+  const ranked = workOutPlays(g, who, 120);
+  answers.set(g, { who, ranked });
+  return ranked;
+}
+
+function workOutPlays(g, who, samples) {
   const mine = g.hands[who];
   const legal = mine.filter((c) => g.count + value(c) <= 31);
   if (legal.length < 2) return legal.map((card) => ({ card, ev: 0 }));
@@ -263,7 +273,7 @@ export function newGame(level, rand = Math.random) {
   do { [a, b] = shuffle(DECK, rand); } while (rank(a) === rank(b));
   const dealer = rank(a) < rank(b) ? 0 : 1;
   const id = Date.now().toString(36) + Math.floor(rand() * 1e9).toString(36);
-  return deal({ id, level, scores: [0, 0], back: [0, 0], hand: 0, moves: [], dealer, cutForDeal: [a, b] }, rand);
+  return deal({ id, level, scores: [0, 0], back: [0, 0], hand: 0, moves: [], theirs: [], log: [], past: [], dealer, cutForDeal: [a, b] }, rand);
 }
 
 export function deal(g, rand = Math.random) {
@@ -284,6 +294,12 @@ function addPoints(g, who, pts) {
   return scores[who] >= WIN ? { ...n, phase: "over", winner: who } : n;
 }
 
+// Note a score for the end-of-game stats: what counted (pts) and what it was worth (raw).
+function logged(before, n, who, kind, raw, parts) {
+  if (!before.log) return n; // started before games kept a log
+  return { ...n, log: [...before.log, { hand: before.hand, dealer: before.dealer, who, kind, raw, pts: n.scores[who] - before.scores[who], parts, scores: n.scores }] };
+}
+
 // Throw both players' cards, turn the starter, start pegging.
 export function discard(g, toss) {
   const need = [WIN - g.scores[0], WIN - g.scores[1]];
@@ -294,9 +310,15 @@ export function discard(g, toss) {
   const theirs = chooseDiscard(g.hands[1], g.dealer === 1, g.level, [need[1], need[0]]);
   const kept = [mine.keep, g.hands[1].filter((c) => !theirs.includes(c))];
   let n = { ...g, moves: [...g.moves, move], kept, hands: kept, crib: [...mine.toss, ...theirs], cut: g.spare, phase: "peg", note: null };
+  if (g.log) {
+    const all = rankDiscards(g.hands[1], g.dealer === 1, [need[1], need[0]]);
+    const his = all.find((o) => o.toss.every((c) => theirs.includes(c)));
+    n.theirs = [...g.theirs, { kind: "discard", hand: g.hand, dealer: g.dealer === 1, chose: his.toss, best: all[0].toss, from: g.hands[1], loss: all[0].ev - his.ev }];
+    n.past = [...g.past, { hand: g.hand, dealer: g.dealer, dealt: g.dealt, kept, crib: n.crib, cut: n.cut }];
+  }
   if (rank(n.cut) === 10) {
     n.note = { who: g.dealer, pts: 2, text: "Jack turned up" };
-    n = addPoints(n, g.dealer, 2);
+    n = logged(n, addPoints(n, g.dealer, 2), g.dealer, "jack", 2, [["Jack turned up", 2]]);
   }
   return n;
 }
@@ -305,9 +327,10 @@ export const canPlay = (g, who, c) => g.phase === "peg" && g.turn === who && g.h
 
 export function play(g, who, card) {
   if (!canPlay(g, who, card)) throw new Error("that card can't be played");
-  let moves = g.moves;
-  if (who === 0) {
-    const ranked = rankPlays(g, 0);
+  const key = who ? "theirs" : "moves";
+  let moves = g[key];
+  if (moves) {
+    const ranked = rankPlays(g, who);
     // A choice between equal ranks isn't a choice.
     if (new Set(ranked.map((o) => rank(o.card))).size > 1) {
       moves = [...moves, { kind: "peg", hand: g.hand, count: g.count, chose: [card], best: [ranked[0].card], loss: ranked[0].ev - ranked.find((o) => o.card === card).ev }];
@@ -319,6 +342,7 @@ export function play(g, who, card) {
   let count = g.count + value(card);
   const scored = pegPoints(pile);
   const labels = scored.parts.map((p) => p.label);
+  const parts = scored.parts.map((p) => [p.label, p.pts]);
   let pts = scored.pts;
   const fits = (i) => hands[i].some((c) => count + value(c) <= 31);
   const goes = [...g.goes];
@@ -330,6 +354,7 @@ export function play(g, who, card) {
     if (count !== 31) {
       pts += 1;
       labels.push(done ? "last card" : "go");
+      parts.push([labels.at(-1), 1]);
       for (const i of [0, 1]) if (hands[i].length) goes.push({ who: i, count });
     }
     pile = []; count = 0;
@@ -339,12 +364,12 @@ export function play(g, who, card) {
     if (hands[other].length) { goes.push({ who: other, count }); goBy = other; }
   }
   const n = {
-    ...g, moves, hands, pile, count, goes, turn,
+    ...g, [key]: moves, hands, pile, count, goes, turn,
     played: [...g.played, { who, card, end: !pile.length }],
     note: { who, pts, text: labels.join(" + "), count: shown, goBy },
     phase: done ? "pegged" : "peg",
   };
-  return addPoints(n, who, pts);
+  return pts ? logged(n, addPoints(n, who, pts), who, "peg", pts, parts) : n;
 }
 
 // Counting order: other player's hand, dealer's hand, dealer's crib.
@@ -362,7 +387,7 @@ export function advance(g, rand = Math.random) {
   if (g.phase === "graded") return deal({ ...g, dealer: 1 - g.dealer }, rand);
   return g;
 }
-const score = (g) => { const s = showing(g); return addPoints(g, s.who, s.total); };
+const score = (g) => { const s = showing(g); return logged(g, addPoints(g, s.who, s.total), s.who, s.crib ? "crib" : "hand", s.total, s.parts.map((p) => [p.label, p.pts])); };
 
 /* ---------- Computer player ---------- */
 
