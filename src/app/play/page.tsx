@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import FadeIn from '@/components/FadeIn';
-import { featuredGames, archivedGames } from '@/lib/arcadeGames';
+import { cardGames, featuredGames, archivedGames } from '@/lib/arcadeGames';
 import { GameIcon } from '@/components/icons/ArcadeIcons';
 import PageHero from '@/components/PageHero';
 
@@ -44,8 +44,8 @@ export default function PlayPage() {
             </div></>}
       >
             <p className="text-on-surface-variant text-xl max-w-xl">
-              Small things I&apos;ve built for the fun of building them — games, simulators,
-              and one daily test of marketing instinct.
+              Small things I&apos;ve built for the fun of building them — card games,
+              simulators, and one daily test of marketing instinct.
             </p>
       </PageHero>
 
@@ -73,6 +73,43 @@ export default function PlayPage() {
               </span>
             </Link>
           </FadeIn>
+        </div>
+      </section>
+
+      {/* ── Card Table ── */}
+      <section className="pt-16 px-8 bg-background">
+        <div className="max-w-screen-2xl mx-auto">
+          <FadeIn>
+            <h2 className="font-headline italic text-5xl md:text-7xl text-primary mb-4">
+              Card Table
+            </h2>
+            <p className="text-on-surface-variant text-lg max-w-2xl mb-10">
+              I got tired of the ads in my card game apps, so I built my own. Play as many
+              hands as you like.
+            </p>
+          </FadeIn>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {cardGames.map((game, i) => (
+              <FadeIn key={game.slug} delay={i * 0.05} className="h-full">
+                <Link
+                  href={`/play/${game.slug}`}
+                  className="group flex flex-col h-full bg-surface-container-highest rounded-[1.5rem] border border-white/[0.08] shadow-soft hover:border-primary/25 hover:shadow-premium transition-all p-8 md:p-10"
+                >
+                  <GameIcon slug={game.slug} className="w-20 h-20 mb-6" />
+                  <h3 className="font-headline italic text-3xl md:text-4xl text-primary mb-4 group-hover:text-primary-fixed transition-colors">
+                    {game.title}
+                  </h3>
+                  <p className="text-on-surface-variant leading-relaxed flex-1">{game.blurb}</p>
+                  <span className="mt-8 inline-flex items-center gap-1.5 text-primary font-label text-base font-semibold">
+                    Deal me in
+                    <span className="material-symbols-outlined text-base" aria-hidden="true">
+                      arrow_forward
+                    </span>
+                  </span>
+                </Link>
+              </FadeIn>
+            ))}
+          </div>
         </div>
       </section>
 

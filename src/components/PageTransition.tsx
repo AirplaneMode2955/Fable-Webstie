@@ -28,7 +28,7 @@ export default function PageTransition({ children }: { children: React.ReactNode
   return (
     <>
       {curtain && !reduce && (
-        <div key={curtain} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[58]">
+        <div key={`curtain-${curtain}`} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[58]">
           <motion.div
             className="absolute inset-0 origin-top bg-primary-container"
             initial={{ scaleY: 1 }}

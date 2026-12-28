@@ -339,6 +339,36 @@ function RetroOpenIcon(props: IconProps) {
   );
 }
 
+function CribBoardIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" {...props}>
+      <rect x="4" y="18" width="56" height="28" rx="6" fill="#7A4F31" />
+      <rect x="4" y="18" width="56" height="28" rx="6" stroke="#B98A5F" strokeWidth="1.5" />
+      {[12, 20, 28, 36, 44, 52].flatMap((x) =>
+        [26, 38].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.8" fill="#180B04" />)
+      )}
+      <circle cx="36" cy="26" r="4.2" fill="#38BDF8" />
+      <circle cx="20" cy="26" r="4.2" fill="#38BDF8" />
+      <circle cx="44" cy="38" r="4.2" fill="#FFE9C7" />
+      <circle cx="28" cy="38" r="4.2" fill="#FFE9C7" />
+    </svg>
+  );
+}
+
+function PlayingCardsIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" {...props}>
+      <g transform="rotate(-12 26 36)">
+        <rect x="10" y="14" width="28" height="40" rx="4" fill="#2F5A3D" stroke="#EEF3E6" strokeWidth="2" />
+      </g>
+      <g transform="rotate(9 40 34)">
+        <rect x="26" y="12" width="28" height="40" rx="4" fill="#F8F7F3" />
+        <path d="M40 41c-6-5-9-7.7-9-11.2a4.6 4.6 0 019-1.5 4.6 4.6 0 019 1.5C49 33.3 46 36 40 41z" fill="#E63946" />
+      </g>
+    </svg>
+  );
+}
+
 export const arcadeIcons: Record<string, (props: IconProps) => React.JSX.Element> = {
   'roxie-run': RoxieIcon,
   'retro-open': RetroOpenIcon,
@@ -353,6 +383,8 @@ export const arcadeIcons: Record<string, (props: IconProps) => React.JSX.Element
   'table-talk': SoccerBadgeIcon,
   'career-signature': SignatureIcon,
   'pixel-terrarium': TerrariumIcon,
+  cribbage: CribBoardIcon,
+  solitaire: PlayingCardsIcon,
   'read-the-green': GolfPuttIcon,
   'retro-world-cup': TrophyIcon,
 };

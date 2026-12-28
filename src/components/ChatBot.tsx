@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { cardGames } from '@/lib/arcadeGames';
 import { faqBank, suggestedQuestions, type FaqEntry } from '@/data/faqBank';
 
 type Message = {
@@ -59,6 +61,7 @@ export default function ChatBot() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([{ id: nextId(), role: 'bot', text: INTRO }]);
   const [input, setInput] = useState('');
+  const pathname = usePathname();
   const reduce = useReducedMotion();
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -132,6 +135,9 @@ export default function ChatBot() {
     e.preventDefault();
     respondTo(input, { useAi: true });
   };
+
+  // The button would sit on top of the card games' own controls.
+  if (cardGames.some((g) => pathname === `/play/${g.slug}`)) return null;
 
   return (
     <>

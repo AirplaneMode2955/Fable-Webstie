@@ -16,6 +16,8 @@ export type ArcadeGame = {
   href?: string;
   /** Kept playable by direct link + listed on /play/archived, but off the main shelf. */
   archived?: boolean;
+  /** 'cards' games get their own Card Table section on /play instead of the main shelf. */
+  section?: 'cards';
 };
 
 export const arcadeGames: ArcadeGame[] = [
@@ -129,6 +131,28 @@ export const arcadeGames: ArcadeGame[] = [
     mode: 'hosted',
   },
 
+  // ── card table ────────────────────────────────────────────
+  {
+    slug: 'cribbage',
+    title: 'Cribbage',
+    blurb:
+      'Play the computer on a walnut board. It does the counting, then grades every throw and every card you peg. Testing mode hides the grades until the end.',
+    tags: ['3 levels', 'Graded'],
+    year: '2026',
+    mode: 'route',
+    section: 'cards',
+  },
+  {
+    slug: 'solitaire',
+    title: 'Solitaire',
+    blurb:
+      'Klondike, draw one or draw three. Every deal can be won, with unlimited undo and a hint when you are stuck.',
+    tags: ['Klondike', 'Unlimited undo'],
+    year: '2026',
+    mode: 'route',
+    section: 'cards',
+  },
+
   // ── archived ──────────────────────────────────────────────
   {
     slug: 'read-the-green',
@@ -162,7 +186,8 @@ export const arcadeGames: ArcadeGame[] = [
   },
 ];
 
-export const featuredGames = arcadeGames.filter((g) => !g.archived);
+export const featuredGames = arcadeGames.filter((g) => !g.archived && !g.section);
+export const cardGames = arcadeGames.filter((g) => g.section === 'cards');
 export const archivedGames = arcadeGames.filter((g) => g.archived);
 
 /** Every game with an in-site wrapper route — featured and archived alike. */
