@@ -462,4 +462,101 @@ describe('Retro Open', () => {
     expect(wet).toBeGreaterThan(3);
     expect(spun).toBeGreaterThan(20);
   });
+
+  it('pays tokens for holes and only sells what you can afford', () => {
+    const pay = (s: number, par: number, chip = false) => E.wages(s, par, chip).reduce((a: number, p: [string, number]) => a + p[1], 0);
+    expect([pay(6, 4), pay(4, 4), pay(3, 4), pay(2, 4), pay(1, 3), pay(3, 4, true)]).toEqual([1, 1, 2, 4, 11, 3]);
+    const w = E.wallet(null);
+    expect(E.buy(w, 'party')).toBe(false);
+    for (let i = 0; i < 4; i++) E.bank(w, E.wages(4, 4));
+    expect(w).toMatchObject({ tokens: 4, holes: 4 });
+    expect(E.wear(w, 'party')).toBe(false);
+    expect(E.buy(w, 'party')).toBe(true);
+    expect(E.buy(w, 'party')).toBe(false);
+    expect(w.tokens).toBe(0);
+    E.wear(w, 'party');
+    expect(w.wear.hat).toBe('party');
+    E.wear(w, 'party');
+    expect(w.wear.hat).toBeUndefined();
+  });
+
+  it('hands out milestone costumes once, at the right hole, and never sells them', () => {
+    const w = E.wallet(null), got: [number, string][] = [];
+    for (let i = 1; i <= 120; i++) for (const id of E.bank(w, E.wages(5, 4))) got.push([i, id]);
+    expect(got).toEqual([[10, 'ball'], [25, 'oldtimer'], [50, 'bigfoot'], [100, 'gold']]);
+    expect(E.buy(w, 'gold')).toBe(false);
+    expect(E.nextUp(w)).toBe(null);
+  });
+
+  it('survives a broken or edited locker room save', () => {
+    for (const bad of [null, 5, 'x', [], { tokens: 'lots', own: 'all', wear: 3 }, { tokens: -4, own: ['__proto__', 'nope', 7, null], wear: { hat: 'constructor' } }])
+      expect(E.wallet(bad)).toMatchObject({ tokens: 0, holes: 0, own: [], wear: {} });
+    // wearing something you do not own, or in the wrong place, does not stick
+    expect(E.wallet({ tokens: 3, holes: 5, own: ['cone', 'cone', 'gold'], wear: { hat: 'cone', suit: 'gold', club: 'cone' } })).toEqual({ v: 1, tokens: 3, holes: 5, own: ['cone'], wear: { hat: 'cone' } });
+  });
+
+  it('random 9 is nine different holes from everywhere, with pro shop stops', () => {
+    const seen = new Set<number>();
+    for (let s = 0; s < 60; s++) {
+      const R = E.round(E.WILD, s, []), base = R.holes.map((n: number) => (n < 100 ? n : n - (n % 10)));
+      expect(new Set(base).size).toBe(9);
+      base.forEach((n: number) => seen.add(n));
+      R.mine = [4, 4, 4];
+      expect(E.shopAt(R)).toBe(true);
+    }
+    expect(seen.size).toBe(E.HOLES.length + E.FANTASY.length);
+  });
+
+  it('playoff holes are short, fresh and change every time', () => {
+    for (const kind of [3, 9, E.COURSE, E.WILD]) for (let s = 0; s < 30; s++) {
+      const R = E.round(kind, s, []), l = [1, 2, 3].map(k => E.encore(R, k));
+      expect(new Set(l).size).toBe(3);
+      expect(E.encore(R, 1)).toBe(l[0]);
+      for (const n of l) { expect(E.hole(n).par).toBeLessThan(5); if (kind !== E.COURSE) expect(R.holes).not.toContain(n); }
+    }
+  });
+
+  it('a playoff ends only when nobody left can change it', () => {
+    const f = (strokes: number, done = false) => ({ strokes, done });
+    expect(E.standoff(null, 2, [f(2)]).say).toBe('play');
+    expect(E.standoff(null, 3, [f(3, true)]).say).toBe('lose');
+    expect(E.standoff(null, 2, [f(3, true)]).say).toBe('play');
+    expect(E.standoff(3, 3, [f(2)]).say).toBe('play');
+    expect(E.standoff(3, 3, [f(3)]).say).toBe('win');
+    expect(E.standoff(3, 3, [f(3, true), f(4, true)])).toMatchObject({ say: 'tie', level: [f(3, true)] });
+    expect(E.standoff(4, 4, [f(3, true), f(2)]).say).toBe('lose');
+  });
+
+  it('rivals in a playoff play like pros, not robots', () => {
+    let t = 0, n = 0;
+    for (let k = 0; k < 120; k++) {
+      const id = E.encore({ seed: k * 37 + 1, kind: 9, holes: [] }, 1), m = E.start(id, E.seeded(k + 1), []);
+      for (let g = 0; m.state !== 'done' && g < 14; g++) { m.rng = E.dice(k * 991 + g * 7919); E.shoot(m, E.rivalShot(m, E.PROS[k % 15], m.rng)); E.run(m); }
+      expect(m.state).toBe('done');
+      t += Math.min(m.strokes, m.H.par * 2) - m.H.par; n++;
+    }
+    expect(t / n).toBeGreaterThan(-0.75);
+    expect(t / n).toBeLessThan(0.3);
+  });
+
+  it('keeps the five best records and only lets a better score on', () => {
+    let l: any[] = [];
+    for (const r of [2, -1, 0, 5, 3]) l = E.enter(l, r, 'a').l;
+    expect(l.map(q => q.r)).toEqual([-1, 0, 2, 3, 5]);
+    expect(E.enter(l, 5, 'b').at).toBe(-1);
+    expect(E.enter(l, -1, 'b').at).toBe(1);
+    const beat = E.enter(l, -3, '<b>x');
+    expect(beat.at).toBe(0);
+    expect(beat.l).toHaveLength(5);
+    expect(beat.l[0].n).not.toMatch(/[<>]/);
+    expect(E.records('junk')).toEqual([]);
+    expect(E.records([{ n: '<img>', r: 1 }, { r: 'x' }, null])[0].n).not.toMatch(/[<>]/);
+  });
+
+  it('keeps the card behind a record and throws out broken ones', () => {
+    const c = { h: [0, 110, 3], s: [4, 5, 3] };
+    expect(E.enter([], 1, 'A', c).l[0]).toMatchObject(c);
+    for (const bad of [{ h: [0], s: [4, 4] }, { h: [999], s: [4] }, { h: [0], s: ['<img>'] }, { h: ['x'], s: [4] }, { h: 5, s: 5 }])
+      expect(E.records([{ n: 'A', r: 1, ...bad }])).toEqual([{ n: 'A', r: 1 }]);
+  });
 });

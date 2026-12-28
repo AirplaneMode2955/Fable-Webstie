@@ -23,5 +23,8 @@
 - Retro Open: chips need a visible landing spot and the start of the roll, like putts have. Tune by simulating: a pure strike with a good read from 15 to 30 yards should drop about 1 time in 8 to 1 in 6, a sloppy one about 1 in 15.
 - Retro Open daily: three holes, never two (two feels strange). One nasty Utah hole, then two that could not exist in real life (think The Predator and TGL). First round counts, and friends compete through a link, no accounts.
 - Retro Open: made putts get a funny dance in the little box, dealt so they do not repeat. More jokes like this are welcome.
+- Retro Open locker room: every finished hole pays a token, spent on hats, costumes, clubs and dances, plus free milestone costumes. Looks only, never an edge, so the Daily stays fair. Costumes must not cover the flag or the landing target on a phone.
+- Retro Open Playoffs: like real golf. The player hits, then the rival's shot is shown fast and can be skipped, on a different hole each time. Any swing can be cancelled before it is hit.
+- Retro Open title menu stays short: the Daily, Random 9, Tournaments, Locker Room, and one Help & Settings link. New features go inside those, not on the title.
 - Retro Open look: pixel art all the way, golfer and world. A smooth WebGL backdrop was tried, it crashed Jett's Chrome, and Jett liked the pixel world better. Cliffs need visible walls and a bottom, never a flat dark patch.
 - Play page order: Play Me in Chess, Retro Open, Blunder of the Day, Card Games, then the rest. Card games share one box that opens to a choice; new card games go inside it, not on the main shelf.
