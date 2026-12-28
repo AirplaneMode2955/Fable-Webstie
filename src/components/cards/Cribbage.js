@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as C from "../../lib/cards/cribbage";
 import { load, save, record, useStats } from "./gamestore";
 import { Card, Face, Mini, cardLabel } from "./Card";
@@ -126,6 +126,14 @@ export default function Cribbage() {
   useEffect(() => { setG(load("cribbage")); setReady(true); }, []);
   useEffect(() => { if (ready) save("cribbage", g); }, [g, ready]);
 
+  // Each new hand or count starts at the top, wherever the last one left you.
+  const view = g ? `${g.id}/${g.hand}/${{ show: g.step, graded: "g", over: "o" }[g.phase] ?? "play"}${g.seen ? "/seen" : ""}` : "";
+  const seen = useRef("");
+  useEffect(() => {
+    if (seen.current && view && seen.current !== view) window.scrollTo({ top: 0, behavior: "instant" });
+    seen.current = view;
+  }, [view]);
+
   // The computer takes its turn after a beat, so you can follow the play.
   useEffect(() => {
     if (g?.phase !== "peg" || g.turn !== 1) return;
@@ -202,9 +210,9 @@ export default function Cribbage() {
       {g.phase === "graded" ? <HandReport g={g} /> : tally ? (
         <div className="ccount">
           <div className="ccount-h"><span>{tally.crib ? (tally.who ? "Computer's crib" : "Your crib") : tally.who ? "Computer's hand" : "Your hand"}</span><b>{tally.total}</b></div>
-          <div className="crow">{tally.cards.map((c) => <Card key={c} c={c} />)}<span className="cgap" /><Card c={g.cut} className="starter" /></div>
+          <div className="crow">{tally.cards.map((c) => <Card key={c} c={c} />)}<span className="cgap" /><span className="ccut"><Card c={g.cut} className="starter" /><span>Cut card</span></span></div>
           <ul className="cparts">
-            {tally.parts.map((p, i) => <li key={i}><span>{p.label}</span><span className="cp-cards">{p.cards.map((c) => <Mini key={c} c={c} />)}</span><b>{p.pts}</b></li>)}
+            {tally.parts.map((p, i) => <li key={i}><span>{p.label}</span><span className="cp-cards">{p.cards.map((c) => <Mini key={c} c={c} cut={c === g.cut} />)}</span><b>{p.pts}</b></li>)}
             {!tally.parts.length && <li><span>No points</span></li>}
           </ul>
         </div>
@@ -213,8 +221,8 @@ export default function Cribbage() {
           <div className="ctable">
             <div className={"copp" + dealing} key={"o" + g.id + g.hand} aria-label={`Computer holds ${g.hands[1].length} cards`}>
               {g.hands[1].map((c, i) => <Card key={c} back style={{ "--i": i }} />)}
-              {g.cut != null && <span className="cstarter"><Card c={g.cut} className="starter" /><span>Cut</span></span>}
             </div>
+            {g.cut != null && <div className="cstarter"><span><b>Cut card</b>Counts in every hand</span><Card c={g.cut} className="starter" /></div>}
             {g.phase === "discard" && <div className="cdeck" aria-hidden="true"><Card back /><Card back /><Card back /></div>}
             <div className={"cpile" + (g.played.length - from > 5 ? " tight" : "")}>
               {g.played.slice(from).map(({ who, card }) => <Card key={card} c={card} className={"by" + who} />)}

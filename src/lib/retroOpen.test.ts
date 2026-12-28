@@ -435,4 +435,31 @@ describe('Retro Open', () => {
     expect(r.map((c: any) => c.id)).toEqual(['C', 'B', 'A']);
     expect(r.map((c: any) => c.pos)).toEqual([1, 2, 3]);
   });
+
+  it('the result booked at the swing is where the ball really finishes, penalties included', () => {
+    let wet = 0, spun = 0;
+    for (const n of [0, 2, 5, 9, 14, 16]) for (let s = 1; s <= 25; s++) {
+      const m = E.start(n, E.seeded(s), []);
+      const o = { ...E.suggest(m), acc: ((s * 37) % 100) / 50 - 1 };
+      m.rng = E.dice(s * 101);
+      const booked = E.outcome(m, o);
+      expect(m.strokes).toBe(0); // looking ahead leaves the real ball alone
+      E.shoot(m, o);
+      if (s % 2) {
+        // spin it for a while, let go, and book it again from the air
+        for (let i = 0; i < 60; i++) { E.spinCtl(m, 1, -1); E.step(m, 1 / 120); }
+        E.spinCtl(m, 0, 0);
+        const again = E.outcome(m);
+        E.run(m);
+        expect([again.x, again.y, again.strokes]).toEqual([m.x, m.y, m.strokes]);
+        spun++;
+      } else {
+        E.run(m);
+        expect([booked.x, booked.y, booked.lie, booked.strokes, booked.done]).toEqual([m.x, m.y, m.lie, m.strokes, m.state === 'done' ? 1 : 0]);
+        if (booked.strokes > 1) wet++;
+      }
+    }
+    expect(wet).toBeGreaterThan(3);
+    expect(spun).toBeGreaterThan(20);
+  });
 });

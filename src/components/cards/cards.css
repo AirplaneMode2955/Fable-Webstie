@@ -75,22 +75,30 @@
 .cg .p1 { fill: #ffe9c7; }
 .cg .ctable { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 0 4px; }
 .cg .copp { --cw: 40px; display: flex; gap: 4px; min-height: 58px; }
-.cg .cstarter { margin-left: auto; display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; font-size: 16px; color: #c7ccc3; }
-.cg .pc.starter { box-shadow: 0 0 0 2px #facc15; }
-.cg .cpile { display: flex; min-height: calc(var(--cw) * 1.42 + 14px); padding-right: 70px; }
+/* The cut card belongs to every hand, so it is the biggest card on the table. */
+.cg .cstarter { --cut: 68px; position: absolute; top: 0; right: 4px; display: flex; align-items: flex-start; gap: 10px; font-size: 16px; line-height: 1.3; color: #c7ccc3; text-align: right; }
+.cg .cstarter > span:first-child { max-width: 96px; }
+.cg .cstarter > span:first-child b { display: block; color: #fde047; }
+.cg .cstarter .pc { --cw: var(--cut); animation: cg-turn .45s ease-out; }
+.cg .pc.starter { box-shadow: 0 0 0 3px #facc15, 0 0 18px rgba(250,204,21,0.45); }
+.cg .mini.cut { box-shadow: 0 0 0 2px #facc15; }
+.cg .ccut { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: #fde047; white-space: nowrap; }
+@keyframes cg-turn { from { transform: rotateY(90deg) scale(1.15); } to { transform: none; } }
+.cg .cpile { display: flex; min-height: calc(var(--cw) * 1.42 + 14px); padding-right: 110px; }
 .cg .cpile .pc { animation: cg-pop .2s ease-out; margin-right: calc(var(--cw) * -0.42); }
 .cg .cpile.tight .pc { margin-right: calc(var(--cw) * -0.6); }
 .cg .cpile .by0 { margin-top: 14px; box-shadow: 0 0 0 2px #38bdf8, 0 2px 6px rgba(0,0,0,0.5); }
 .cg .cpile .by1 { box-shadow: 0 0 0 2px #e0a96d, 0 2px 6px rgba(0,0,0,0.5); }
-.cg .ccountnow { position: absolute; right: 4px; bottom: 14px; display: flex; flex-direction: column; align-items: center; font-size: 16px; color: #c7ccc3; }
-.cg .ccountnow b { font-family: var(--display); font-size: 36px; line-height: 1.1; color: var(--text); }
+.cg .ccountnow { position: absolute; right: 4px; bottom: 0; display: flex; align-items: baseline; gap: 8px; font-size: 16px; color: #c7ccc3; }
+.cg .ccountnow b { font-family: var(--display); font-size: 36px; line-height: 1; color: var(--text); }
 .cg .cnote { min-height: 52px; display: flex; flex-direction: column; justify-content: center; text-align: center; font-size: 17px; line-height: 1.4; color: #c7ccc3; }
 .cg .cnote b { color: #fde68a; animation: cg-pop .2s ease-out; }
 .cg .cmine { display: flex; justify-content: center; gap: 6px; min-height: calc(var(--cw) * 1.42 + 14px); align-items: flex-end; }
 .cg .cmine .pc { transition: transform .15s ease; opacity: 1; color: #14161f; }
 .cg .cmine .pc.up { transform: translateY(-14px); box-shadow: 0 0 0 3px #38bdf8, 0 8px 16px rgba(0,0,0,0.5); }
 .cg .cmine .pc.dim { filter: brightness(0.5); }
-.cg .caction { margin-top: auto; padding: 6px 4px 0; }
+/* Always in reach, however long the count above it is. */
+.cg .caction { position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding: 12px 4px max(10px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #141c14 12px); }
 .cg .caction .btn { min-height: 52px; }
 .cg .cmark { background: var(--panel); border: 1px solid var(--holo-soft); border-radius: 14px; padding: 10px 12px; margin: 0 4px; }
 .cg .gmove { display: flex; align-items: center; gap: 12px; font-size: 16px; line-height: 1.55; }
@@ -141,7 +149,7 @@
 .cg .cdeck .pc:nth-child(3) { transform: translate(4px,-4px); }
 @media (prefers-reduced-motion: reduce) {
   .cg .sol-card, .cg .cmine .pc { transition: none; }
-  .cg .cpile .pc, .cg .gwin, .cg .ccount, .cg .chand, .cg .cnote b, .cg .dealing .pc, .cg .dealing .pc::after, .cg .sol-card.dealt, .cg .sol-card.dealt::after { animation: none; }
+  .cg .cpile .pc, .cg .gwin, .cg .ccount, .cg .chand, .cg .cnote b, .cg .dealing .pc, .cg .dealing .pc::after, .cg .sol-card.dealt, .cg .sol-card.dealt::after, .cg .cstarter .pc { animation: none; }
   .cg .peg { transition: none; }
 }
 
@@ -153,6 +161,7 @@
   .cg .crib { gap: 6px; --cw: min(50px, calc((100vw - 62px) / 6)); }
   .cg .copp { --cw: 32px; min-height: 46px; }
   .cg .ctable { gap: 8px; }
+  .cg .cstarter { --cut: 58px; }
   .cg .cnote { min-height: 48px; }
   .cg .cdeck { top: 56px; }
 }
