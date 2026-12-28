@@ -50,6 +50,7 @@ export default function Klondike() {
   const [fresh, setFresh] = useState(false); // just dealt, so animate it
   const [secs, setSecs] = useState(0);
   const past = useRef([]);
+  const plan = useRef(null); // the win the last hint was heading for
   const board = useRef(null);
   const els = useRef({});
   const drag = useRef(null);
@@ -57,7 +58,7 @@ export default function Klondike() {
   secsRef.current = secs;
 
   const start = useCallback((p) => {
-    past.current = [];
+    past.current = []; plan.current = null;
     setG(K.newDeal(p.draw, p.solvable));
     setSecs(0); setOver(false); setTip(null); setMsg(""); setMenu(false); setAuto(false); setFresh(true);
   }, []);
@@ -134,14 +135,17 @@ export default function Klondike() {
   };
   const undo = () => { if (past.current.length && !busy) { const moves = g.moves + 1; setG({ ...past.current.pop(), moves }); setTip(null); setMsg(""); } };
   const showHint = () => {
-    const h = K.hint(g);
+    const found = K.guide(g, plan.current);
+    plan.current = found;
+    const h = found.step;
     setTip(h);
-    setMsg(h ? "" : "No useful moves left. Undo a few, or start a new deal.");
+    setMsg(found.sure ? "" : h ? "I can't find a win from here. This move is open, or undo a few." : "I can't find a win from here. Undo a few moves, or start a new deal.");
     setTimeout(() => setTip((t) => (t === h ? null : t)), 2500);
   };
   const tap = (c) => {
     if (busy) return;
-    const to = K.bestSpot(g, c);
+    // Tapping the hinted card goes where the hint pointed.
+    const to = tip?.c === c && K.canMove(g, c, tip.to) ? tip.to : K.bestSpot(g, c);
     if (to != null) return step(K.move(g, c, to));
     els.current[c]?.animate?.([{ translate: "0" }, { translate: "-5px" }, { translate: "5px" }, { translate: "0" }], { duration: 180 });
   };

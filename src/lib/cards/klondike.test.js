@@ -89,3 +89,22 @@ test("hints are legal, never loop forever, and finishing completes the game", ()
   }
   assert.ok(wins > 5, `only ${wins} wins`);
 });
+
+test("following the hints always wins a deal that can be won", () => {
+  for (const draw of [1, 3]) for (let s = 1; s <= 25; s++) {
+    let g = K.newDeal(draw, true, rng(s * 7919)), memo = null, i = 0;
+    for (; i < 900 && !K.isWon(g); i++) {
+      memo = K.guide(g, memo);
+      assert.ok(memo.sure, `draw ${draw} seed ${s} lost its way`);
+      g = memo.step.draw ? K.drawStock(g) : K.move(g, memo.step.c, memo.step.to);
+    }
+    assert.ok(K.isWon(g));
+  }
+});
+
+test("a game that is over says so", () => {
+  const tab = empty();
+  tab[0] = { down: [0], up: [5] }; // the ace is buried and nothing can move
+  const g = { draw: 1, stock: [], waste: [], found: [0, 0, 0, 0], tab, moves: 9 };
+  assert.deepEqual(K.guide(g), { step: null, sure: false });
+});

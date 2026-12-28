@@ -28,4 +28,4 @@ export function Card({ c, back, className = "", ...rest }) {
 }
 
 // Small inline card name, e.g. in "best was 7♠".
-export const Mini = ({ c }) => <span className={"mini" + (suit(c) === 1 || suit(c) === 2 ? " red" : "")} aria-label={cardLabel(c)}>{rankName(c)}<Pip s={suit(c)} /></span>;
+export const Mini = ({ c, cut }) => <span className={"mini" + (cut ? " cut" : "") + (suit(c) === 1 || suit(c) === 2 ? " red" : "")} aria-label={cardLabel(c)}>{rankName(c)}<Pip s={suit(c)} /></span>;

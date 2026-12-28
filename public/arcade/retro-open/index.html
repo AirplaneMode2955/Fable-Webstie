@@ -530,6 +530,14 @@ function step(m,dt){
   const nv=Math.max(0,v-mu*dt);m.vx=m.vx*nv/v+g.x*dt;m.vy=m.vy*nv/v+g.y*dt;
   m.x+=m.vx*dt;m.y+=m.vy*dt;rocks(m,ox,oy);cup(m,ox,oy);
 }
+/* a random stream that can be copied part way through */
+function dice(seed,n){const r=seeded(seed);for(let i=0;i<(n||0);i++)r();const f=()=>{f.n++;return r()};f.seed=seed;f.n=n||0;return f}
+/* where this shot ends up if nobody touches it again, penalties and all. The real ball is left alone. */
+function outcome(m,o){
+  const p={...m,safe:{...m.safe},spin:{...m.spin},ctl:{x:0,y:0},hit:{...m.hit},ev:[],rng:dice(m.rng.seed,m.rng.n)};
+  if(o)shoot(p,o);run(p);
+  return {x:p.x,y:p.y,lie:p.lie,strokes:p.strokes,near:p.near,done:p.state==='done'?1:0};
+}
 function run(m,ctl){for(let i=0;i<9000&&(m.state==='fly'||m.state==='roll');i++){if(ctl)ctl(m);step(m,1/120)}return m}
 /* how far a flush shot runs on after landing on a flat green */
 function runOut(c,d){let v=Math.sqrt(d*G/Math.sin(2*CLUBS[c].ang*Math.PI/180)),a=CLUBS[c].ang*Math.PI/180,h=v*Math.cos(a),z=v*Math.sin(a),x=0,b=0;
@@ -601,7 +609,7 @@ const callIt=(s,par)=>s===1?'HOLE IN ONE':({'-3':'ALBATROSS','-2':'EAGLE','-1':'
 /* who you still have to beat after the last hole */
 const tied=R=>{const b=board(R),me=b.find(r=>r.me);return me.pos===1?b.filter(r=>!r.me&&r.pos===1).map(r=>r.name):[]};
 
-root.RetroOpen={COAST,COURSE,hole,FANTASY,NASTY,CORNERS,daily,dayOf,pack,unpack,rank,cleanName,nearFt,pinOf,isChip,chipPath,chipPace,ground,G,SURF,CLUBS,HOLES,BALLS,PERKS,PROS,WATER,GREEN,FRINGE,SAND,FAIRWAY,TEE,ROUGH,DEEP,OUT,DRIVER,WEDGE,PUTTER,seeded,hash,surfAt,waterD,slopeAt,greenD,chain,start,has,lieOf,toPin,pinAim,canUse,reach,zones,needleSpeed,needle,grade,airTime,ring,shoot,BEND,GIMME,OVER,puttPath,puttPace,puttTell,heightAt,plan,forecast,windHelp,spinCtl,cupR,step,run,runOut,suggest,proHole,round,deal,land,dropOf,launch,parOf,board,shopAt,offers,take,callIt,tied,sum};
+root.RetroOpen={dice,outcome,COAST,COURSE,hole,FANTASY,NASTY,CORNERS,daily,dayOf,pack,unpack,rank,cleanName,nearFt,pinOf,isChip,chipPath,chipPace,ground,G,SURF,CLUBS,HOLES,BALLS,PERKS,PROS,WATER,GREEN,FRINGE,SAND,FAIRWAY,TEE,ROUGH,DEEP,OUT,DRIVER,WEDGE,PUTTER,seeded,hash,surfAt,waterD,slopeAt,greenD,chain,start,has,lieOf,toPin,pinAim,canUse,reach,zones,needleSpeed,needle,grade,airTime,ring,shoot,BEND,GIMME,OVER,puttPath,puttPace,puttTell,heightAt,plan,forecast,windHelp,spinCtl,cupR,step,run,runOut,suggest,proHole,round,deal,land,dropOf,launch,parOf,board,shopAt,offers,take,callIt,tied,sum};
 })(typeof self!=='undefined'?self:this);
 </script>
 <script>
@@ -645,6 +653,7 @@ const sfx={whoosh(){noise(.16,.1,1500)},rock(){tone(190,.1,'square',.12,0,80);no
   hit(q){noise(.09,.35,q==='miss'?700:3500);tone(q==='perfect'?900:420,.07,'square',.08,0,150);if(q==='perfect')[784,1175,1568].forEach((f,i)=>tone(f,.1,'square',.05,.06+i*.06))},
   putt(){tone(520,.05,'square',.07,0,300)},land(){tone(150,.08,'triangle',.18,0,70)},sand(){noise(.2,.3,900)},water(){noise(.5,.35,700);tone(300,.35,'sine',.1,0,80)},tree(){noise(.22,.3,2400)},skip(){tone(500,.09,'sine',.14,0,1000)},
   pin(){tone(1900,.14,'square',.08)},lip(){tone(900,.05);tone(600,.09,'square',.08,.06)},cup(){tone(300,.06,'triangle',.2);tone(200,.12,'triangle',.2,.07)},
+  groove(){[131,131,196,131,156,156,233,196,131,131,196,131].forEach((f,i)=>{tone(f,.13,'square',.06,.5+i*.227);if(i&1)tone(2400,.03,'triangle',.05,.5+i*.227,900)})},
   good(){[523,659,784,1047].forEach((f,i)=>tone(f,.15,'square',.08,i*.09))},bad(){[330,294,247].forEach((f,i)=>tone(f,.18,'square',.06,i*.13))},win(){[523,523,659,784,659,784,1047].forEach((f,i)=>tone(f,.2,'square',.08,i*.12))}};
 
 /* ---------- looks ---------- */
@@ -862,10 +871,52 @@ function golfer(p,bx,by,h,putt){
 }
 
 /* a little window on the golfer while the ball is away. Front view, so you can see his face. */
-let react=null;
+let react=null;const DANCE=3.6; /* seconds before the scorecard. Tap to skip. */
 const setReact=(k,d)=>{react={k,d:d||0,t:0}};
+/* ---------- victory dances ---------- */
+const DANCES=['THE FLOSS','THE ROBOT','THE WORM','MOONWALK','DISCO FEVER','SPRINKLER','CHICKEN DANCE','GIDDY UP'];
+/* deal from the ones not seen lately, so it is a different dance every time */
+function dance(){let seen=store('danced')||[];let l=DANCES.map((_,i)=>i).filter(i=>!seen.includes(i));if(!l.length){seen=seen.slice(-1);l=DANCES.map((_,i)=>i).filter(i=>!seen.includes(i))}
+  const n=l[Math.floor(Math.random()*l.length)];store('danced',seen.concat(n));setReact('dance',n);sfx.groove()}
+function drawDance(){
+  const n=react.d,t=calm?.35:react.t,w=84,h=70,x0=5,y0=Math.round(tall?VH*.52:VH-h-16),B=(c,x,y,a,b)=>R(c,x0+x,y0+y,a,b),ink='#17122a',S1=SHIRTS[shirt],stick=look===1,sk=stick?'#ffffff':'#f4e6d0',li=stick?ink:look===3?T.neon:sk,top=stick?ink:S1;
+  const beat=t*4.4,sn=Math.sin(beat*Math.PI/2),q=Math.floor(beat),odd=q&1?1:-1,snap=Math.sign(sn)*Math.pow(Math.abs(sn),.4);
+  R('#0d0f24',x0-2,y0-2,w+4,h+4);B(T.sky[2],0,0,w,h);B(T.g[6][0],0,50,w,20);B(T.g[4][0],0,56,w,14);
+  X.save();X.beginPath();X.rect(x0,y0,w,h);X.clip();
+  let cx=x0+w/2,gy=y0+64;
+  const P=(x,y)=>[cx+x,gy-y],line=(c,W,...ps)=>{for(const o of stick?[0]:[2,0])for(let i=1;i<ps.length;i++)limb(ps[i-1][0],ps[i-1][1],ps[i][0],ps[i][1],W+o,o?ink:c)};
+  const club=(x,y,a,l)=>{const e=[cx+x+Math.sin(a)*l,gy-y-Math.cos(a)*l];limb(cx+x,gy-y,e[0],e[1],3,ink);limb(cx+x,gy-y,e[0],e[1],1,'#dfe6f4');R(ink,e[0]-2,e[1]-2,6,5);R('#aab4cc',e[0]-1,e[1]-1,4,3)};
+  const head=(x,y,shades)=>{const [a,b]=P(x,y),r=6;for(let j=-r-1;j<=r+1;j++){const u=Math.sqrt((r+1)**2-j*j);R(ink,a-u,b+j,u*2+1,1)}for(let j=-r;j<=r;j++){const u=Math.sqrt(r*r-j*j);R(j<-2?S1:sk,a-u,b+j,u*2+1,1)}
+    R(ink,a-6,b-2,13,1);if(shades){R(ink,a-5,b-1,5,3);R(ink,a+1,b-1,5,3);R('#ffffff',a-4,b-1,1,1);R('#ffffff',a+2,b-1,1,1)}else{R(ink,a-3,b,2,1);R(ink,a+2,b,2,1)}R(ink,a-2,b+3,5,1);R('#f0505a',a-1,b+4,3,1)};
+  /* hips, shoulders, two feet, two arms as [elbow, hand]. Height is up from the grass. */
+  const body=(hip,sh,feet,arms)=>{feet.forEach(f=>{const k=[(hip[0]+f[0])/2+(f[2]||0),(hip[1]+f[1])/2];line(li,3,P(...hip),P(...k),P(f[0],f[1]));const a=P(f[0],f[1]);R(stick?ink:'#ffffff',a[0]-3,a[1]-1,6,3)});line(top,stick?3:6,P(...hip),P(...sh));
+    arms.forEach(([e,g])=>{line(top,3,P(...sh),P(...e));line(li,3,P(...e),P(...g))})};
+  if(n===0){ /* straight arms one way, hips the other */
+    const d=snap;body([-4*d,16],[0,30],[[-6,0],[6,0]],[[[d*8-3,24],[d*15-3,15]],[[d*8+3,24],[d*15+4,17]]]);head(0,38)}
+  else if(n===1){ /* locks into each pose, then clunk */
+    const m=q%4,u=m&1?9:-9,v=m&2?9:-9;body([0,16],[0,30],[[-6,0],[6,0]],[[[-10,30],[-10,30+u]],[[10,30],[10,30-v]]]);head([-3,0,3,0][m],38,1)}
+  else if(n===2){ /* face down on the green, wave running through him */
+    const X0=calm?0:-22+t*13,wave=i=>4+Math.max(0,Math.sin(beat*1.5-i*1.1))*9,y=i=>wave(i),at=i=>P(X0+18-i*9,y(i));line(li,3,at(2),at(3),at(4));line(top,stick?3:6,at(.6),at(2));line(li,3,at(.8),P(X0+15,0));const f=at(4);R(stick?ink:'#ffffff',f[0]-3,f[1]-2,4,4);head(X0+22,y(0)+5)}
+  else if(n===3){ /* walks forward, goes backward */
+    cx+=calm?0:20-t*13;const a=(1+sn)/2;body([0,16],[-1,30],[[-7+a*12,0,3],[5-a*12,sn*Math.cos(beat*Math.PI/2)>0?3:0,4]],[[[-8,27],[-5,18]],[[8,32],[5,42]]]);head(0,38+(sn>0?1:0),1)}
+  else if(n===4){ /* point up, point down, under a mirror ball on a lit floor */
+    for(let i=0;i<7;i++)for(let j=0;j<2;j++)B(['#ff5a8a','#ffc83d','#5fb8ff','#58d06a'][(i+j*2+(calm?0:q))%4],i*12,56+j*7,11,6);
+    for(let j=-4;j<=4;j++){const u=Math.round(Math.sqrt(16-j*j));for(let i=-u;i<=u;i++)B((i+j+(calm?0:q))%3?'#c8cce0':'#ffffff',12+i+0,10+j,1,1)}B(ink,12,0,1,6);
+    const up=odd>0;body([up?-3:3,16],[0,30],[[-8,0,-2],[7,0,2]],[up?[[7,36],[13,46]]:[[4,24],[-9,17]],[[-9,25],[-3,18]]]);head(up?2:-1,38,1)}
+  else if(n===5){ /* one hand behind the head, the other waters the course */
+    const m=(beat*1.5)%8,a=m<6?-1+Math.floor(m)/5*2:1-(m-6),dx=Math.sin(a)*17,hy=30+Math.cos(a)*3;body([0,16],[0,30],[[-6,0],[6,0]],[[[-9,36],[-4,40]],[[dx*.5,31],[dx,hy]]]);head(a*2,38);
+    for(let i=0;i<9;i++){const u=((calm?.4:t*2.2)+i/9)%1,g=P(dx+Math.sign(a||1)*u*24,hy+u*16-u*u*38+E.hash(i,2)*3);R(i%2?'#ffffff':'#7ad0ff',g[0],g[1],2,2)}}
+  else if(n===6){ /* elbows out, knees bent, no shame */
+    const f=Math.abs(Math.sin(beat*Math.PI)),dn=odd>0?4:0;body([0,15-dn],[0,29-dn],[[-8,0,-4],[8,0,4]],[[[-12,24-dn+f*9],[-4,25-dn]],[[12,24-dn+f*9],[4,25-dn]]]);head(odd*2,37-dn);
+    for(let i=0;i<4;i++){const u=((calm?.3:t*.7)+i/4)%1;B('#ffffff',14+i*18+Math.sin(u*9+i)*4,8+u*46,3,1)}}
+  else{ /* rides the putter off into the sunset */
+    cx+=calm?0:-16+t*11;const j=Math.abs(sn)*6,a=beat*Math.PI*1.5;club(-13,12+j,1.45,30);body([0,16+j],[1,30+j],[[-7,sn>0?4:0,-3],[8,sn>0?0:4,4]],[[[6,25+j],[10,16+j]],[[-6,37+j],[-7+(calm?0:Math.sin(a)*3),44+j]]]);head(2,38+j);
+    for(let i=0;i<18;i++){const g=i/18*TAU,o=P(-7+Math.cos(g)*11,46+j+Math.sin(g)*3);R('#e8c070',o[0],o[1],2,1)}}
+  X.restore();tinyText(DANCES[n],x0+Math.round((w-DANCES[n].length*4)/2),y0+h+4);
+}
 function drawReact(dt){
-  if(!react)return;react.t+=dt;if(react.t>3.4){react=null;return}
+  if(!react)return;react.t+=dt;if(react.t>(react.k==='dance'?DANCE+.4:3.4)){react=null;return}
+  if(react.k==='dance')return drawDance();
   const t=react.t,k=react.k,w=66,h=60,x0=5,y0=Math.round(tall?VH*.55:VH-h-7),B=(c,x,y,a,b)=>R(c,x0+x,y0+y,a,b),ink='#17122a',S1=SHIRTS[shirt],stick=look===1,sk=stick?'#ffffff':'#f4e6d0',li=stick?ink:look===3?T.neon:sk,osc=calm?0:Math.sin(t*9);
   R('#0d0f24',x0-2,y0-2,w+4,h+4);B(T.sky[2],0,0,w,h);B(T.g[6][0],0,40,w,20);B(T.g[4][0],0,46,w,14);
   X.save();X.beginPath();X.rect(x0,y0,w,h);X.clip();
@@ -888,7 +939,7 @@ function drawReact(dt){
 }
 
 /* ---------- game state ---------- */
-let M=null,A=null,phase='title',clock=0,acc=0,ph=0,swingP=0,pull=null,needT=0,power=0,tapPow=1,cheer=0,bits=[],trail=[],shake=0,stop=0,pullT=0,hist=[],fol=null,report='',readKey='',readPath=[],planned=null,scout=false,over=null,wait=0,aimDrag=null,spinDrag=null,keys={},playoff=0,setup=null,ballH=60,lastPass=0;
+let M=null,A=null,phase='title',clock=0,acc=0,ph=0,swingP=0,pull=null,needT=0,power=0,tapPow=1,cheer=0,bits=[],trail=[],shake=0,stop=0,pullT=0,hist=[],fol=null,report='',readKey='',readPath=[],planned=null,scout=false,over=null,wait=0,aimDrag=null,spinDrag=null,keys={},playoff=0,setup=null,ballH=60,lastPass=0,spun=0,hush=0,upNext=null;
 let rng=E.seeded(Date.now()&0xffffff);
 const PMAX=1.6,isPutt=()=>!!A&&A.club===E.PUTTER,sweep=t=>{const u=(t/1.9)%2;return PMAX*(u<1?u:2-u)};
 const L=()=>isPutt()?Math.min(180,innerHeight*(1-ballY)*.95):Math.min(130,innerHeight*(1-ballY)*.95,innerHeight*.2);
@@ -914,7 +965,11 @@ function dailyHome(day){
     '<p style="margin-top:14px">You get one round that counts. After that you can practice all you want.</p>',
     [[p.round?'PICK UP WHERE YOU LEFT OFF':'TEE OFF',()=>playDaily(day)],['BACK',title,1]]);
 }
-function playDaily(day,practice){const p=page(day);roundR=!practice&&p.round?p.round:E.daily(day);if(practice)roundR.practice=1;playoff=0;save();nextHole()}
+function playDaily(day,practice){const p=page(day);roundR=!practice&&p.round?p.round:E.daily(day);if(practice)roundR.practice=1;playoff=0;
+  /* the page closed after the last ball was struck: that hole is finished */
+  const q=roundR.pos;if(q&&q.done){delete roundR.pos;bookHole(Math.min(q.strokes,E.hole(roundR.holes[roundR.i]).par*2),q.near);save();return dailyScore()}
+  save();if(roundR.i>=roundR.holes.length)return dailyScore();nextHole()}
+function bookHole(s,near){roundR.mine.push(s);if(roundR.near)roundR.near.push(near==null?null:near);roundR.i++}
 function standings(day){
   const all=E.rank(page(day).cards),par=E.daily(day).holes.map(n=>E.hole(n).par),done=page(day).mine,c=(v,p)=>'<td class="'+(v<p?'b':v>p?'o':'')+'">'+v+'</td>';
   /* until you have played, you only get to see the totals */
@@ -978,10 +1033,12 @@ function nextHole(){
   tee(M.x,M.y);show(null);phase='intro';ph=0;busy(true);$('spin').style.display='none';$('dist').style.display='none';
   tune=E.land(n)==='valley'&&H.theme===2?'dusk':E.land(n);beat=0;say(H.tip);info();shout(playoff?'PLAYOFF':'HOLE '+(roundR.i+1),H.place+'  ·  PAR '+H.par+'  ·  '+H.len+' YD');
 }
-/* the swing is booked before the ball lands, so closing the page is not a mulligan */
-function spot(k){if(!roundR||!roundR.daily||roundR.practice)return;roundR.pos={x:M.x,y:M.y,lie:M.lie,strokes:M.strokes+k,near:M.near};save()}
+/* the result is booked the moment you swing, so closing the page is not a mulligan and never costs you a good one */
+const counts=()=>!!(roundR&&roundR.daily&&!roundR.practice);
+function spot(p){if(!counts())return;p=p||M;roundR.pos={x:p.x,y:p.y,lie:p.lie,strokes:p.strokes,near:p.near,done:p.done||0};save()}
+const shotNow=()=>({club:A.club,dist:A.dist,aim:A.aim,acc:over.acc,over:over.pow,ball:A.ball,shape:A.shape});
 function setupShot(){
-  $('clubs').hidden=true;phase='aim';over=null;pull=null;power=0;scout=false;swingP=0;trail=[];tee(M.x,M.y);A=E.suggest(M);A.ball=null;A.shape=0;react=null;fol=null;$('spin').style.display='none';busy(false);bag();refresh();cta();spot(0);
+  $('clubs').hidden=true;phase='aim';over=null;pull=null;power=0;scout=false;swingP=0;trail=[];tee(M.x,M.y);A=E.suggest(M);A.ball=null;A.shape=0;react=null;fol=null;$('spin').style.display='none';busy(false);bag();refresh();cta();spot();
   const d=E.toPin(M),putt=A.club===E.PUTTER;
   const first=!store('taught');
   if(first)say('Drag the course to aim. Pull back from the ball, then let go when the needle hits gold.');
@@ -990,6 +1047,8 @@ function setupShot(){
   else if(M.lie===E.DEEP)say('Deep rough. Less power, smaller gold zone.');
   else say(M.strokes===0?H.tip:chipping()?'Chip. SCOUT to line the dots up with the cup.':'');
   if(!first&&report&&!putt)say(report+(M.lie===E.SAND?' You are in the sand.':M.lie===E.DEEP?' You are in deep rough.':'')+(chipping()?' SCOUT to line up the chip.':''));report='';
+  /* on a phone the box sits on top of the green, so keep it to a line and then clear it */
+  if(tall&&chipping()&&!first){const n=store('chips')||0;store('chips',n+1);if(n>=3)say(said.replace(/: .*/,'.').replace(/^Chip\. SCOUT.*/,'').replace(/ ?SCOUT to .*/,''));hushed=said;hush=n<3?5:3}else hush=0;
 }
 const feet=y=>y<30?Math.max(1,Math.round(y*3))+' FT':Math.round(y)+' YD';
 const puttWord=()=>{const t=readPath,f=feet(Math.abs(t.long));return {short:f+' SHORT',close:'JUST SHORT',good:'GOOD SPEED',firm:'FIRM: '+f+' PAST',hard:'TOO HARD: '+f+' PAST'}[t.say]};
@@ -1002,7 +1061,7 @@ const chipping=()=>!!M&&!!A&&!isPutt()&&E.isChip(M,A.club);
 let chipKey='',chipLine=null;
 /* the bounce and roll for this aim and pull, wind included */
 function chipRead(d){const k=[A.aim,d,A.club,A.shape,A.ball,M.x,M.y,H.n].join();if(k!==chipKey){chipKey=k;chipLine=E.chipPath(M,{club:A.club,dist:d,aim:A.aim,shape:A.shape,ball:A.ball})}return chipLine}
-let said='';function say(t){if(t!==said){said=t;$('say').textContent=t}}
+let said='',hushed='';function say(t){if(t!==said){said=t;$('say').textContent=t}}
 function info(){
   const b=E.board(roundR).find(r=>r.me);$('info').innerHTML='<b>'+(playoff?'PLAYOFF':'HOLE '+(roundR.i+1)+'/'+roundR.holes.length)+'</b> PAR '+H.par+'<small>'+(M.state==='done'?'':'Shot '+(M.strokes+(M.state==='aim'?1:0))+(M.state==='aim'?' · '+feet(E.toPin(M))+' to pin':'')+'<br>')+(roundR.daily&&!roundR.practice&&rivals(roundR.daily).length?'Beat '+rivals(roundR.daily)[0].name+': '+cardRel(rivals(roundR.daily)[0],roundR.daily):roundR.daily&&roundR.mine.length?'You: '+rel(b.rel):roundR.mine.length?'You: '+rel(b.rel)+' (P'+b.pos+')':E.SURF[M.lie].name.toLowerCase())+'</small>';
 }
@@ -1030,7 +1089,8 @@ function release(force){
   if(pull&&hist.length){const now=performance.now(),was=[...hist].reverse().find(q=>now-q[0]>=45);if(was&&Math.abs(was[1]-power)<.25)power=was[1]}
   if(isPutt()&&!pull&&!force)power=sweep(Math.max(0,needT-.035));
   const n=isPutt()?0:E.needle(Math.max(0,needT-.025),E.needleSpeed(M,A.club,power));phase='swing';ph=0;busy(true);cta();$('dist').style.display='none';
-  over={acc:n,pow:power,t:needT};if(A.ball)roundR.bag[A.ball]--;store('taught',1);say('');spot(1);
+  over={acc:n,pow:power,t:needT};if(A.ball)roundR.bag[A.ball]--;store('taught',1);say('');
+  M.rng=E.dice(roundR.seed+roundR.i*101+playoff*977+M.strokes*7919);spun=0;if(counts())spot(E.outcome(M,shotNow()));
 }
 function swingBtn(){audio();if(phase==='aim'){pull=null;power=isPutt()?0:.3;tapPow=1;scout=false;refresh();startNeedle()}else if(phase==='needle'&&!pull&&(isPutt()?power>.12:power>.9))release()}
 
@@ -1056,15 +1116,17 @@ function onEvent(e){
   if(e.k==='rest'&&A.club!==E.PUTTER&&M.landed){const c=hyp(M.landed.x-M.from.x,M.landed.y-M.from.y),t=hyp(M.x-M.from.x,M.y-M.from.y),w=Math.round(E.windHelp(M,{club:M.club,dist:A.dist,aim:A.aim}));report='That went '+Math.round(t)+' yd: '+Math.round(c)+' in the air, '+(t>=c-.5?Math.round(t-c)+' of roll.':'then spun back '+Math.round(c-t)+'.')+(Math.abs(w)>3?' Wind '+(w>0?'added about ':'cost about ')+Math.abs(w)+'.':'')}
 }
 function holeDone(){
-  phase='after';ph=0;$('spin').style.display='none';const s=Math.min(M.strokes,H.par*2),d=s-H.par,n=E.callIt(s,H.par);cheer=d<0?3:0;if(d<0)setReact('cheer');else if(d>1)setReact('slump');
+  phase='after';ph=0;$('spin').style.display='none';const s=Math.min(M.strokes,H.par*2),d=s-H.par,n=E.callIt(s,H.par);cheer=d<0?3:0;
   if(d<0){sfx.good();clap(d<-1?40:24);burst(PIN[0],PIN[1],0,calm?0:60,['#ffc83d','#f0505a','#5fb8ff','#58d06a','#ffffff'],16)}else if(d>0)sfx.bad();else clap(9);
   const chipIn=M.chip&&!M.gimme&&M.state==='done'&&A.club!==E.PUTTER&&hyp(M.from.x-PIN[0],M.from.y-PIN[1])>2&&s<H.par*2;if(chipIn&&d>=0){sfx.good();clap(24)}
   shout(n,chipIn?'Chipped it in!':M.q&&s>=H.par*2?'Picked up. Nobody saw that.':d<=-2?'The crowd loses it.':'');
+  /* par or better, a chip-in, or any long putt earns a dance */
+  const party=s<H.par*2&&(d<=0||chipIn||isPutt()&&hyp(M.from.x-PIN[0],M.from.y-PIN[1])>6);if(party)dance();else if(d>1)setReact('slump');
   let won=null;
   if(playoff){settlePlayoff(s);return}
-  roundR.mine.push(s);if(roundR.near)roundR.near.push(M.near==null?null:M.near);roundR.i++;
+  bookHole(s,M.near);
   if(d<0&&!roundR.daily&&roundR.i<roundR.holes.length){const k=Object.keys(E.BALLS);won=k[Math.floor(Math.random()*3)];roundR.bag[won]++}
-  delete roundR.pos;save();wait=setTimeout(()=>roundR.daily?dailyScore():scoreScreen(won),calm?900:2100);
+  delete roundR.pos;save();upNext=()=>{clearTimeout(wait);upNext=null;roundR.daily?dailyScore():scoreScreen(won)};wait=setTimeout(upNext,party?DANCE*1000:calm?900:2100);
 }
 function settlePlayoff(s){
   const r=E.seeded(roundR.seed+playoff*4111),opp=roundR.rivals.map(n=>({n,s:E.proHole(E.PROS.find(p=>p.name===n),8,r)})),lo=Math.min(...opp.map(o=>o.s));
@@ -1104,7 +1166,7 @@ function finalScreen(){
   win?(sfx.win(),clap(50)):0;
 }
 function title(){
-  clearTimeout(wait);phase='title';M=null;tune='valley';loadHole([180,140,190,9,14,220,8][Math.floor(rng()*7)]);M=E.start(H.n,rng,[]);setup=null;scout=false;tee(0,0);ph=0;swingP=0;bits=[];trail=[];
+  clearTimeout(wait);upNext=null;phase='title';M=null;tune='valley';loadHole([180,140,190,9,14,220,8][Math.floor(rng()*7)]);M=E.start(H.n,rng,[]);setup=null;scout=false;tee(0,0);ph=0;swingP=0;bits=[];trail=[];
   const r=store('round');$('cont').hidden=!(r&&r.v===1&&r.i<r.holes.length);const b9=store('best9'),b3=store('best3'),b6=store('best6');$('day2').textContent=page(today()).mine?'THE DAILY: SEE THE BOARD':page(today()).round?'FINISH THE DAILY':'PLAY THE DAILY';$('best').textContent=[b9!=null?'Best 9: '+rel(b9):'',b3!=null?'Best 3: '+rel(b3):'',b6!=null?'Best Coast: '+rel(b6):''].filter(Boolean).join('   ');show('title');
 }
 function howTo(){
@@ -1120,6 +1182,7 @@ const bz=()=>M&&phase!=='fly'&&M.state!=='done'?M.z:0;
 const at=e=>({x:e.clientX/S,y:e.clientY/S,cx:e.clientX,cy:e.clientY});
 const miniBox=()=>{const s=1;return {x:VW-mini.width*s-4,y:Math.round(54/S)+2,w:mini.width*s,h:mini.height*s}};
 cv.addEventListener('pointerdown',e=>{
+  if(phase==='after'&&upNext&&ph>.7)return upNext();
   audio();$('clubs').hidden=true;const p=at(e);if(phase==='intro'){ph=99;return}
   if(phase==='needle'&&!pull){swingBtn();return}
   if(phase==='fly'){spinDrag=p;cv.setPointerCapture(e.pointerId);return}
@@ -1144,7 +1207,7 @@ addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key;if($('hud').classList.contains('on')&&(k===' '||k.startsWith('Arrow')))e.preventDefault();
   if(k==='Escape'){phase==='pause'?$('body').querySelector('.btns button').click():menu();return}
   if(!$('hud').classList.contains('on'))return;keys[k]=1;
-  if(k===' '&&!e.repeat){if(phase==='intro')ph=99;else swingBtn()}
+  if(k===' '&&!e.repeat){if(phase==='intro')ph=99;else if(phase==='after'&&upNext&&ph>.7)upNext();else swingBtn()}
   if(phase==='aim'){if(k==='q'||k==='Q')setClub(step(-1));if(k==='e'||k==='E')setClub(step(1));if(k==='s'||k==='S')$('scout').click();if(k==='d'||k==='D')setShape(A.shape===-1?0:-1);if(k==='f'||k==='F')setShape(A.shape===1?0:1)}
 },{passive:false});
 addEventListener('keyup',e=>{delete keys[e.key];if(M&&phase==='fly'&&e.key.startsWith('Arrow'))keySpin()});
@@ -1305,7 +1368,7 @@ function drawSpotTop(){
   return p;
 }
 /* 3x5 letters so labels stay on the pixel grid */
-const GL={P:'757440',O:'757550'.replace('0',''),W:'55575',E:'74647',R:'75655',T:'72222',A:'75755',G:'74757'};GL.P='75744';GL.O='75557';Object.assign(GL,{0:'75557',1:'26227',2:'71747',3:'71717',4:'55711',5:'74717',6:'74757',7:'71222',8:'75757',9:'75717',H:'55755',L:'44447',I:'72227',D:'65556',S:'74717',' ':'00000'});
+const GL={P:'757440',O:'757550'.replace('0',''),W:'55575',E:'74647',R:'75655',T:'72222',A:'75755',G:'34553'};GL.P='75744';GL.O='75557';Object.assign(GL,{0:'75557',1:'26227',2:'71747',3:'71717',4:'55711',5:'74717',6:'74757',7:'71222',8:'75757',9:'75717',H:'55755',L:'44447',I:'72227',D:'65556',S:'74717',' ':'00000',B:'65656',C:'34443',F:'74644',K:'55655',M:'57755',N:'65555',U:'55557',V:'55552',Y:'55222'});
 function tinyText(t,x,y){R('#12142b',x-2,y-2,t.length*4+3,9);for(const o of [0])[...t].forEach((c,i)=>[...GL[c]].forEach((n,j)=>{for(let b=0;b<3;b++)if(+n>>(2-b)&1)R(o?'#12142b':'#ffffff',x+i*4+b+(o?1:0),y+j+(o?1:0),1,1)}))}
 let good=[9,0],goodKey='';
 /* timing arc above the ball, and the pull line below it */
@@ -1358,15 +1421,16 @@ function frame(now){
     else{pullT+=dt;/* set your power first: the needle waits until you hold still or reach the line */if(!pull||needT>0||power>=.97||pullT>.22)needT+=dt;if(!pull){tapPow=clamp(tapPow+ky()*dt*.4,.4,E.OVER);power=power<tapPow-.02&&needT<.6?Math.min(tapPow,power+dt*3):tapPow}const n=E.needle(needT,E.needleSpeed(M,A.club,power)),sg=Math.sign(n);if(sg!==lastPass){if(lastPass)sfx.tick();lastPass=sg}say(power>1?'Overpowered: farther, faster needle.':power<1?'Pull to the white line for the target. Let go on gold.':'Let go on gold!')}
     const h=shotH();
     if(scout){const tx=M.x+Math.sin(A.aim)*A.dist,ty=M.y+Math.cos(A.aim)*A.dist;want=chipping()?view(tx,ty,3.4,A.aim,.6):view(tx,ty,clamp(A.dist*.16,7,24),A.aim,.66)}else want=view(M.x,M.y,h,A.aim,ballY,M.z);
-    glide(dt,aimDrag||kx()?16:6);ballH=VH*(tall?.27:.4);setup={x:M.x,y:M.y,z:M.z,h:ballH,f:view(M.x,M.y,h,A.aim,ballY).d};
+    glide(dt,aimDrag||kx()?16:6);ballH=VH*(tall?chipping()?.16:.27:.4);/* a phone has no room beside him: he steps back so the flag and cup stay in view */if(phase==='aim'&&hush>0&&(hush-=dt)<=0&&said===hushed)say('');setup={x:M.x,y:M.y,z:M.z,h:ballH,f:view(M.x,M.y,h,A.aim,ballY).d};
     if(!scout)swingP=phase==='needle'?lerp(swingP,clamp(isPutt()?power/PMAX:power,0,1),1-Math.exp(-dt*9)):lerp(swingP,0,1-Math.exp(-dt*9));
   }
-  if(phase==='swing'){ph+=dt;const t0=A.club===E.PUTTER?.16:.12,q=clamp(ph/t0,0,1);if(ph-dt<=0&&A.club!==E.PUTTER)sfx.whoosh();swingP=lerp(isPutt()?Math.max(.2,over.pow/PMAX):Math.max(.35,Math.min(1,over.pow)),1.35,q*q);if(ph>=t0){E.shoot(M,{club:A.club,dist:A.dist,aim:A.aim,acc:over.acc,over:over.pow,ball:A.ball,shape:A.shape});fol={x:M.x,y:M.y,h:shotHold,by:ballY,l:0,z:setup.z};phase='fly';if(A.club!==E.PUTTER){stop=calm?0:M.q==='perfect'?.09:.05;shake=calm?0:M.flub?5:M.q==='perfect'?3:1}acc=0;ph=0;trail=[];info();$('spin').style.display=A.club===E.PUTTER?'none':'block'}}
+  if(phase==='swing'){ph+=dt;const t0=A.club===E.PUTTER?.16:.12,q=clamp(ph/t0,0,1);if(ph-dt<=0&&A.club!==E.PUTTER)sfx.whoosh();swingP=lerp(isPutt()?Math.max(.2,over.pow/PMAX):Math.max(.35,Math.min(1,over.pow)),1.35,q*q);if(ph>=t0){E.shoot(M,shotNow());fol={x:M.x,y:M.y,h:shotHold,by:ballY,l:0,z:setup.z};phase='fly';if(A.club!==E.PUTTER){stop=calm?0:M.q==='perfect'?.09:.05;shake=calm?0:M.flub?5:M.q==='perfect'?3:1}acc=0;ph=0;trail=[];info();$('spin').style.display=A.club===E.PUTTER?'none':'block'}}
   if(phase==='fly'){
     if(stop>0)stop-=dt;else ph+=dt;swingP=Math.min(M.flub==='top'||M.flub==='fat'?1.65:2,1.35+ph*2.6);if(!spinDrag)keySpin();
     const n0=stop>0?0:A.club===E.PUTTER?1.1:1.35;acc+=dt*n0;while(acc>1/120&&(M.state==='fly'||M.state==='roll')){E.step(M,1/120);acc-=1/120}
     if(!trail.length||hyp(M.x-trail[trail.length-1][0],M.y-trail[trail.length-1][1])+Math.abs(M.z-trail[trail.length-1][2])>2){trail.push([M.x,M.y,M.z]);if(trail.length>150)trail.shift()}
     const st=M.state==='fly'||M.state==='roll';
+    /* spin changes where it is going, so book it again */if(st&&counts()){if(M.meter>0&&(M.ctl.x||M.ctl.y))spun+=dt;else if(spun)spun=9;if(spun>.15){spun=spun<9?.001:0;spot(E.outcome(M))}}
     if(A.club===E.PUTTER){want=view(lerp(setup.x,M.x,.35),lerp(setup.y,M.y,.35),shotHold,A.aim,ballY);glide(dt,4)}
     else{const nearG=M.bounces&&E.toPin(M)<30,h=(nearG?7:M.bounces?10:13)+Math.max(0,M.z-fol.z);/* the camera rides with the ball: only its height and framing ease in */
       const e=k=>1-Math.exp(-dt*k);fol.l=Math.min(1,fol.l+dt*1.4);fol.h+=(h-fol.h)*e(nearG?2.5:1+fol.l*5);fol.by+=(.7-fol.by)*e(3);
@@ -1375,7 +1439,7 @@ function frame(now){
       fol.x+=(M.x-fol.x)*e(9+fol.l*14);fol.y+=(M.y-fol.y)*e(9+fol.l*14);
       fol.z=setup.z?setup.z*Math.max(0,1-Math.max(0,ph-.35)/1.5):0;/* swing a little to one side while it is up, so the arc reads as an arc */fol.w=(fol.w||0)+((M.bounces||calm?0:.2*VW/F)-(fol.w||0))*e(M.bounces?2:1.8);want=view(fol.x-cs*fol.o,fol.y+sn*fol.o,fol.h,A.aim+fol.w,fol.by,fol.z);if(calm)glide(dt,30);else{cam.x=want.x;cam.y=want.y;cam.h=want.h;cam.d=want.d;cam.a=want.a}}
     $('spin').querySelector('i').style.width=(M.max?M.meter/M.max*100:0)+'%';if(M.meter<=0||M.state==='roll'||M.bounces>1)$('spin').style.display='none';
-    if(M.lost==null&&!st){ph=0;phase=M.state==='done'?'holed':'rest';}
+    if(M.lost==null&&!st){if(M.state!=='done')spot();ph=0;phase=M.state==='done'?'holed':'rest';}
   }else shotHold=shotH();
   while(M&&M.ev.length)onEvent(M.ev.shift());
   if(phase==='holed'){phase='x';holeDone()}
@@ -1400,7 +1464,7 @@ function frame(now){
 let shotHold=3;
 if(self!==top)$('hud').classList.add('framed');
 size();setLook(look);title();challenged();requestAnimationFrame(frame);
-window.__RO={snap(){if(want)Object.assign(cam,want)},get fall(){return fall},miss(v){needT=0;for(let t=.3;t<3;t+=.001)if(Math.abs(E.needle(t-.025,E.needleSpeed(M,A.club,power))-v)<.01){needT=t;break}release()},setLook,setup:setupShot,get react(){return react},get tell(){return readPath},get M(){return M},get A(){return A},get phase(){return phase},get R(){return roundR},get needT(){return needT},E,release,cam,skip(){ph=99},perfect(){if(isPutt()){pull=null;power=1;needT=1;return release(1)}needT=0;for(let t=.3;t<2;t+=.001)if(Math.abs(E.needle(t-.025,E.needleSpeed(M,A.club,power)))<.01){needT=t;break}release()}};
+window.__RO={snap(){if(want)Object.assign(cam,want)},dance(n){setReact('dance',n)},get fall(){return fall},miss(v){needT=0;for(let t=.3;t<3;t+=.001)if(Math.abs(E.needle(t-.025,E.needleSpeed(M,A.club,power))-v)<.01){needT=t;break}release()},setLook,setup:setupShot,get react(){return react},get tell(){return readPath},get M(){return M},get A(){return A},get phase(){return phase},get R(){return roundR},get needT(){return needT},E,release,cam,skip(){ph=99},perfect(){if(isPutt()){pull=null;power=1;needT=1;return release(1)}needT=0;for(let t=.3;t<2;t+=.001)if(Math.abs(E.needle(t-.025,E.needleSpeed(M,A.club,power)))<.01){needT=t;break}release()}};
 })();
 </script>
 </body>

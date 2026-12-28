@@ -4,6 +4,7 @@
 - Roxie has floppy ears, tan cheeks and eyebrow dots, a slim deep-chested build, a pink collar and a teal tag. Draw her from the photos in public/, never with pointy ears; for Roxie Run, paper-cut styles are the direction.
 - For game variants, judge ideas by fun: every turn needs a new decision or a dramatic swing; static board obstacles alone feel like plain chess with clutter.
 - Keep chess variants grounded in real chess pieces and rules; progression should come from earning normal pieces, not inventing fantasy hybrids.
+- Cribbage: the cut card counts in every hand, so make it big and obvious, never a small card in the corner.
 - For Blunder of the Day, keep it clean and uncluttered: play the opponent's move first, say whose turn it is, and let people take more tries.
 - Blunder of the Day: match the wood look of the other chess games (Play Me in Chess, Fairway Chess), make people find 2 to 4 moves in a row, and draw knight moves as an L, never a diagonal line.
 - Brilliant Moves: be as generous as Chess.com (already winning is fine, near-best is fine, winning the piece back elsewhere still counts), and check every "why does it work?" option against the board; a wrong option that is half true is a broken puzzle.
@@ -21,5 +22,6 @@
 - Retro Open: a ball in the air needs a height line to its shadow, a marked landing spot and a slightly angled camera. Never let it sit on the horizon or under big text.
 - Retro Open: chips need a visible landing spot and the start of the roll, like putts have. Tune by simulating: a pure strike with a good read from 15 to 30 yards should drop about 1 time in 8 to 1 in 6, a sloppy one about 1 in 15.
 - Retro Open daily: three holes, never two (two feels strange). One nasty Utah hole, then two that could not exist in real life (think The Predator and TGL). First round counts, and friends compete through a link, no accounts.
+- Retro Open: made putts get a funny dance in the little box, dealt so they do not repeat. More jokes like this are welcome.
 - Retro Open look: pixel art all the way, golfer and world. A smooth WebGL backdrop was tried, it crashed Jett's Chrome, and Jett liked the pixel world better. Cliffs need visible walls and a bottom, never a flat dark patch.
 - Play page order: Play Me in Chess, Retro Open, Blunder of the Day, Card Games, then the rest. Card games share one box that opens to a choice; new card games go inside it, not on the main shelf.

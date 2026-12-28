@@ -136,6 +136,36 @@ export function hint(g) {
   return null;
 }
 
+// Everything that matters to a plan except how far through the stock you are.
+const shape = (g) => JSON.stringify([g.tab, g.found, [...g.stock, ...g.waste].sort((a, b) => a - b)]);
+
+// How many times to turn the stock before (c, to) can be played, or -1 if never.
+function turnsUntil(g, { c, to }) {
+  for (let n = 0, s = g; n < 60; n++, s = drawStock(s)) if (canMove(s, c, to)) return n;
+  return -1;
+}
+
+// A hint that knows how the game ends. Looks for a full win from here and gives
+// its next step, so following hints always gets you home. `memo` is what the
+// last call returned: it keeps to the same plan while you follow it.
+// step is null when there is nothing left to suggest; sure is false when no
+// win was found, which means "probably stuck", not proof.
+export function guide(g, memo = null) {
+  const key = shape(g);
+  let plan = null;
+  if (memo?.plan) {
+    if (memo.key === key) plan = memo.plan;
+    else if (memo.next === key) plan = memo.plan.slice(1);
+  }
+  if (!plan?.length || turnsUntil(g, plan[0]) < 0) plan = solve(g, 6000);
+  if (!plan?.length) return { step: hint(g), sure: false };
+  const n = turnsUntil(g, plan[0]);
+  if (n < 0) return { step: hint(g), sure: false };
+  let s = g;
+  for (let i = 0; i < n; i++) s = drawStock(s);
+  return { step: n ? { draw: true } : plan[0], sure: true, plan, key, next: shape(move(s, plan[0].c, plan[0].to)) };
+}
+
 /* ---------- Solver ---------- */
 
 // Depth-first search with every card known. Returns the winning steps, or null
