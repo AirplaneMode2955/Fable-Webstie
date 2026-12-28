@@ -14,12 +14,18 @@ const calmShot = (n: number, over: object, perks: string[] = []) => {
   return Object.assign(m, over);
 };
 /** Follow the caddie, with a given timing error, until the hole is over. */
-function playHole(n: number, seed: number, wobble: number) {
+function playHole(n: number, seed: number, wobble: number, readsWind = false) {
   const rng = E.seeded(seed);
   const m = E.start(n, rng, []);
   let guard = 0;
   while (m.state !== 'done' && guard++ < 20) {
     const o = E.suggest(m);
+    if (readsWind && o.club !== E.PUTTER && !E.isChip(m, o.club)) {
+      const push = (E.ring(m, o.club, o.dist) / 5) * m.wind.mph;
+      const x = Math.sin(o.aim) * o.dist - Math.sin(m.wind.a) * push, y = Math.cos(o.aim) * o.dist - Math.cos(m.wind.a) * push;
+      o.aim = Math.atan2(x, y);
+      o.dist = Math.min(E.reach(m, o.club), Math.hypot(x, y));
+    }
     expect(E.canUse(m, o.club)).toBe(true);
     expect(o.dist).toBeLessThanOrEqual(E.reach(m, o.club) + 1e-6);
     E.shoot(m, { ...o, acc: (rng() * 2 - 1) * wobble });
@@ -323,5 +329,110 @@ describe('Retro Open', () => {
     expect(b.find((r: any) => r.me).rel).toBe(-2);
     b.slice(1).forEach((r: any, i: number) => expect(r.rel).toBeGreaterThanOrEqual(b[i].rel));
     expect(new Set(E.offers(R)).size).toBe(3);
+  });
+
+  /** Turn a chip until its line covers the cup, the way a careful player would. */
+  const readChip = (m: any) => {
+    const pin = E.pinOf(m.H);
+    let aim = E.pinAim(m), dist = E.chipPace(m, E.WEDGE, aim);
+    for (let k = 0; k < 4; k++) {
+      let best = [9, 0];
+      for (const p of E.chipPath(m, { club: E.WEDGE, dist, aim }).path) {
+        const d = Math.hypot(p[0] - pin[0], p[1] - pin[1]);
+        if (d < best[0]) best = [d, Math.atan2(p[0] - m.x, p[1] - m.y)];
+      }
+      aim += E.pinAim(m) - best[1];
+      dist = E.chipPace(m, E.WEDGE, aim);
+    }
+    return { club: E.WEDGE, dist, aim };
+  };
+
+  it('a well struck chip can go in, but usually does not, and a poor read rarely does', () => {
+    const rng = E.seeded(11);
+    const rate = (readError: number) => {
+      let made = 0, n = 0;
+      for (let h = 0; h < 20; h++) {
+        const H = E.HOLES[h];
+        for (let a = 0; a < 6.2; a += 0.9) {
+          const x = H.green[0] + Math.sin(a) * 21, y = H.green[1] + Math.cos(a) * 21;
+          if (E.surfAt(H, x, y) !== E.ROUGH) continue;
+          const at = () => Object.assign(E.start(h, E.seeded(h + 1), []), { x, y, z: 0, lie: E.ROUGH, strokes: 1, H: { ...H, trees2: [] }, rng });
+          const o = readChip(at());
+          for (let i = 0; i < 12; i++) {
+            const m = at();
+            E.shoot(m, { ...o, aim: o.aim + (rng() + rng() - 1) * readError, acc: 0.04 });
+            E.run(m);
+            n++;
+            if (m.state === 'done' && !m.gimme) made++;
+          }
+        }
+      }
+      return made / n;
+    };
+    const good = rate(0.05), poor = rate(0.25);
+    expect(good).toBeGreaterThan(0.08);
+    expect(good).toBeLessThan(0.3);
+    expect(poor).toBeLessThan(good * 0.7);
+  });
+
+  it('every daily hole has a tee, a dry pin on a green that holds, and always finishes', () => {
+    const ids = [...E.FANTASY.keys()].map((i: number) => 100 + i * 10).concat([...E.HOLES.keys()].map((i: number) => E.NASTY + i * 10));
+    expect(E.FANTASY).toHaveLength(13);
+    for (const base of ids) for (let v = 0; v < 4; v++) {
+      const H = E.hole(base + v), pin = E.pinOf(H);
+      expect(E.surfAt(H, 0, 0), H.name).toBe(E.TEE);
+      expect(E.surfAt(H, pin[0], pin[1]), `${H.name} ${v}`).toBe(E.GREEN);
+      expect(Math.hypot(H.slope[0], H.slope[1]) * 1.3 * 1.35).toBeLessThan(E.ground(H, E.GREEN).mu);
+      expect(playHole(base + v, v + 1, 0.4)).toBeLessThanOrEqual(H.par * 2);
+    }
+  });
+
+  it('the closers are hard but someone who reads the wind can make par', () => {
+    for (let i = 0; i < E.FANTASY.length; i++) {
+      const par = E.hole(100 + i * 10).par, s: number[] = [];
+      for (let k = 0; k < 16; k++) s.push(playHole(100 + i * 10 + (k % 4), k + 1, 0.25, true));
+      expect(Math.min(...s), E.FANTASY[i].name).toBeLessThanOrEqual(par);
+    }
+  });
+
+  it('the coast is six ocean holes with a pro shop at the turn, and pros to beat', () => {
+    const R = E.round(E.COURSE, 5, []);
+    expect(R.holes.map((n: number) => E.hole(n).name)).toEqual(['GULL ROCK', 'CLIFFHANGER', 'THE COVE', 'LONG TIDE', 'SEA STACK', 'LAST LIGHT']);
+    expect(R.pros.every((p: any) => p.sc.length === 6)).toBe(true);
+    R.mine = [3, 4, 4];
+    expect(E.shopAt(R)).toBe(true);
+    for (const n of R.holes) expect(E.hole(n).cliff).toBeGreaterThan(0);
+  });
+
+  it('everyone gets the same three holes, and the closer follows the weekday', () => {
+    expect(E.dayOf(2026, 11, 28)).toBe(1);
+    expect(E.hole(E.daily(1).holes[2]).name).toBe('MOON SHOT'); // a Monday
+    const nasty: number[] = [];
+    for (let d = 1; d <= 68; d++) {
+      expect(E.daily(d)).toEqual(E.daily(d));
+      nasty.push(Math.floor(E.daily(d).holes[0] / 10));
+      const wild = (day: number) => E.daily(day).holes.slice(1).map((n: number) => Math.floor(n / 10));
+      expect(wild(d + 7)[1]).toBe(wild(d)[1]);
+      // no fantasy hole twice in a day or two days running
+      expect(new Set([...wild(d), ...wild(d + 1)]).size).toBe(4);
+    }
+    expect(new Set(nasty.slice(0, 17)).size).toBe(17);
+  });
+
+  it('a scorecard survives the trip through a link, and a doctored one does not', () => {
+    const cards = [{ id: 'AB23', name: 'Jett', s: [4, 5, 4], ft: 31 }, { id: 'QQ77', name: "Izzy <b>'s", s: [3, 4, 3], ft: 8 }];
+    const code = E.pack(3, cards);
+    expect(encodeURIComponent(code)).toBe(code);
+    expect(E.unpack(code)).toEqual({ day: 3, cards: [{ ...cards[0], name: 'JETT' }, { ...cards[1], name: 'IZZY BS' }] });
+    expect(E.unpack(code.replace('.4.5.4.', '.2.2.2.'))).toBeNull();
+    for (const bad of ['', 'x', '3', '_', code.slice(0, -4)]) expect(E.unpack(bad)).toBeNull();
+    expect(E.unpack(E.pack(3, [{ ...cards[0], s: [0, 5, 4] }]))).toBeNull();
+    expect(E.unpack(E.pack(3, [{ ...cards[0], s: [4, 5] }]))).toBeNull();
+  });
+
+  it('low score wins the daily, and closer shots settle a tie', () => {
+    const r = E.rank([{ id: 'A', s: [4, 5], ft: 9 }, { id: 'B', s: [5, 4], ft: 4 }, { id: 'C', s: [3, 5], ft: 90 }]);
+    expect(r.map((c: any) => c.id)).toEqual(['C', 'B', 'A']);
+    expect(r.map((c: any) => c.pos)).toEqual([1, 2, 3]);
   });
 });

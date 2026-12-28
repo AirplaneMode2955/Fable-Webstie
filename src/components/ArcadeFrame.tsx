@@ -25,17 +25,23 @@ const MOBILE_BREAKPOINT = 768;
  * sizing problem in the first place.
  */
 export default function ArcadeFrame({ slug, title }: Props) {
-  const standaloneUrl = `/arcade/${slug}/index.html`;
+  // Friend challenge links (/play/retro-open?c=...) carry the scorecard in the
+  // query string, so hand it on to the game.
+  const [query, setQuery] = useState('');
+  const baseUrl = `/arcade/${slug}/index.html`;
+  const standaloneUrl = baseUrl + query;
   const [mode, setMode] = useState<'pending' | 'mobile' | 'desktop'>('pending');
 
   useEffect(() => {
+    const { search } = window.location;
+    setQuery(search);
     if (window.innerWidth < MOBILE_BREAKPOINT) {
       setMode('mobile');
-      window.location.replace(standaloneUrl);
+      window.location.replace(baseUrl + search);
     } else {
       setMode('desktop');
     }
-  }, [standaloneUrl]);
+  }, [baseUrl]);
 
   if (mode === 'desktop') {
     return (
