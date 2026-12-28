@@ -17,11 +17,11 @@ export default function CardTable({
       <div className="max-w-2xl mx-auto">
         <div className="flex items-center justify-between px-1 -mt-2 mb-1">
           <Link
-            href="/play"
+            href="/play/card-games"
             className="inline-flex items-center gap-2 min-h-[44px] text-on-surface/70 hover:text-primary font-label text-base transition-colors"
           >
             <span className="material-symbols-outlined text-base" aria-hidden="true">arrow_back</span>
-            Arcade
+            Card Games
           </Link>
           <h1 className="font-headline italic text-2xl text-primary">{title}</h1>
         </div>
