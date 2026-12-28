@@ -1,3 +1,4 @@
+import { boardName, packCard, toPar, unpackCard } from './golfRecords';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -482,8 +483,8 @@ describe('Retro Open', () => {
 
   it('hands out milestone costumes once, at the right hole, and never sells them', () => {
     const w = E.wallet(null), got: [number, string][] = [];
-    for (let i = 1; i <= 120; i++) for (const id of E.bank(w, E.wages(5, 4))) got.push([i, id]);
-    expect(got).toEqual([[10, 'ball'], [25, 'oldtimer'], [50, 'bigfoot'], [100, 'gold']]);
+    for (let i = 1; i <= 520; i++) for (const id of E.bank(w, E.wages(5, 4))) got.push([i, id]);
+    expect(got).toEqual([[5, 'divot'], [10, 'ball'], [25, 'oldtimer'], [50, 'bigfoot'], [75, 'flag'], [100, 'gold'], [150, 'splits'], [200, 'goldputt'], [300, 'robot'], [500, 'halo']]);
     expect(E.buy(w, 'gold')).toBe(false);
     expect(E.nextUp(w)).toBe(null);
   });
@@ -492,7 +493,41 @@ describe('Retro Open', () => {
     for (const bad of [null, 5, 'x', [], { tokens: 'lots', own: 'all', wear: 3 }, { tokens: -4, own: ['__proto__', 'nope', 7, null], wear: { hat: 'constructor' } }])
       expect(E.wallet(bad)).toMatchObject({ tokens: 0, holes: 0, own: [], wear: {} });
     // wearing something you do not own, or in the wrong place, does not stick
-    expect(E.wallet({ tokens: 3, holes: 5, own: ['cone', 'cone', 'gold'], wear: { hat: 'cone', suit: 'gold', club: 'cone' } })).toEqual({ v: 1, tokens: 3, holes: 5, own: ['cone'], wear: { hat: 'cone' } });
+    expect(E.wallet({ tokens: 3, holes: 5, own: ['cone', 'cone', 'gold'], wear: { hat: 'cone', suit: 'gold', club: 'cone' } })).toEqual({ v: 1, tokens: 3, holes: 5, beat: 0, feats: [], own: ['cone'], wear: { hat: 'cone' } });
+  });
+
+  it('keeps the shop and the trophy case apart', () => {
+    const rich = { ...E.wallet(null), tokens: 1e5 };
+    for (const id in E.WARDROBE) {
+      const it = E.WARDROBE[id];
+      expect([it.cost, it.at, it.beat, it.feat].filter(v => v !== undefined), id).toHaveLength(1);
+      expect(E.owns(rich, id), id).toBe(false);
+      expect(E.buy(rich, id), id).toBe(!!it.cost);
+      if (!it.cost) expect(E.how(id), id).toBeTruthy();
+    }
+  });
+
+  it('gives out trophies for heads, wins and rare shots, once each', () => {
+    const w = E.wallet(null);
+    expect(E.climb(w, 3)).toEqual([]);
+    expect(E.climb(w, 0)).toEqual(['daily']);
+    expect(E.climb(w, 0)).toEqual([]);
+    expect(E.feat(w, 'major')).toEqual(['jacket']);
+    expect(E.feat(w, 'major')).toEqual([]);
+    expect(E.feat(w, undefined)).toEqual([]);
+    expect(E.wear(w, 'jacket')).toBe(true);
+    expect(E.wallet(JSON.parse(JSON.stringify(w)))).toEqual(w);
+    expect(E.wallet({ beat: 99, feats: ['nope', 'ace', 'ace'] })).toMatchObject({ beat: 15, feats: ['ace'] });
+    expect(E.feats(1, 3, false, 0)).toEqual(['ace']);
+    expect(E.feats(3, 5, false, 45)).toEqual(['eagle', 'bomb']);
+    expect(E.feats(4, 4, true, 0)).toEqual(['chip']);
+    expect(E.feats(4, 4, false, 29)).toEqual([]);
+  });
+
+  it('match play alone cannot buy most of the shop', () => {
+    const wall = E.LADDER.reduce((a: number, _: string, i: number) => a + E.rungPay(i, i), 0);
+    const shop = Object.values<any>(E.WARDROBE).reduce((a, q) => a + (q.cost || 0), 0);
+    expect(wall).toBeLessThan(shop / 3);
   });
 
   it('random 9 is nine different holes from everywhere, with pro shop stops', () => {
@@ -558,5 +593,80 @@ describe('Retro Open', () => {
     expect(E.enter([], 1, 'A', c).l[0]).toMatchObject(c);
     for (const bad of [{ h: [0], s: [4, 4] }, { h: [999], s: [4] }, { h: [0], s: ['<img>'] }, { h: ['x'], s: [4] }, { h: 5, s: 5 }])
       expect(E.records([{ n: 'A', r: 1, ...bad }])).toEqual([{ n: 'A', r: 1 }]);
+  });
+
+  it('the Major is the same hard nine for everyone', () => {
+    const a = E.round(E.MAJOR, 1, []), b = E.round(E.MAJOR, 999, []);
+    expect(a.holes).toEqual(E.MAJORS);
+    expect(b.holes).toEqual(a.holes);
+    expect(b.seed).toBe(a.seed);
+    expect(b.pros).not.toEqual(a.pros);
+    expect(a.holes.every((n: number) => E.hole(n).nasty)).toBe(true);
+    expect(E.shopAt({ ...a, mine: [4, 4, 4] })).toBe(false);
+    for (const k of [1, 2]) { const n = E.encore(a, k); expect(E.hole(n).nasty).toBe(1); expect(a.holes).not.toContain(n); }
+  });
+
+  it('match play scores holes like real match play', () => {
+    const st = E.matchState;
+    expect(st([])).toMatchObject({ say: 'ALL SQUARE', over: false });
+    expect(st([1])).toMatchObject({ say: '1 UP', over: false });
+    expect(st([1, 1])).toMatchObject({ say: '2 AND 1', over: true, win: true });
+    expect(st([-1, -1])).toMatchObject({ over: true, win: false });
+    expect(st([1, 0, 0])).toMatchObject({ say: '1 UP', over: true, win: true });
+    expect(st([1, -1, 0])).toMatchObject({ over: false, left: 0 });
+    expect(st([1, -1, 0, 0, -1])).toMatchObject({ over: true, win: false });
+  });
+
+  it('every head on the ladder is tougher and pays more than the last', () => {
+    expect([...E.LADDER].sort()).toEqual(E.PROS.map((p: any) => p.name).sort());
+    for (let i = 1; i < E.LADDER.length; i++) {
+      expect(E.rungSkill(i)).toBeGreaterThan(E.rungSkill(i - 1));
+      expect(E.rungPay(i, 0)).toBeGreaterThan(E.rungPay(i - 1, 0));
+    }
+    expect(E.rungPay(3, 4)).toBe(2);
+    const avg = (rung: number) => {
+      let t = 0;
+      for (let k = 0; k < 90; k++) {
+        const m = E.start(E.matchRound(rung, k * 13 + 1).holes[0], E.seeded(k + 1), []);
+        for (let g = 0; m.state !== 'done' && g < 16; g++) { m.rng = E.dice(k * 991 + g * 7919); E.shoot(m, E.rivalShot(m, { s: E.rungSkill(rung) }, m.rng)); E.run(m); }
+        t += Math.min(m.strokes, m.H.par * 2) - m.H.par;
+      }
+      return t / 90;
+    };
+    const [easy, mid, boss] = [0, 7, 14].map(avg);
+    expect(easy).toBeGreaterThan(mid + 0.2);
+    expect(mid).toBeGreaterThan(boss + 0.2);
+    const R = E.matchRound(0, 5);
+    expect(new Set(R.holes).size).toBe(3);
+  });
+
+  it('the range is wide open and every club stays in play', () => {
+    for (let n = 90; n < 93; n++) {
+      const H = E.hole(n);
+      expect(E.surfAt(H, 0, E.RANGE[n - 90])).toBe(E.GREEN);
+      for (let y = 20; y < 300; y += 20) expect([E.WATER, E.OUT, E.SAND]).not.toContain(E.surfAt(H, 0, y));
+    }
+  });
+
+  it('the shared board agrees with the game about every par', () => {
+    for (const kind of [9, E.COURSE, E.WILD, E.MAJOR]) for (let s = 0; s < 40; s++) {
+      const R = E.round(kind, s * 31 + 1, []), sc = R.holes.map((n: number) => Math.max(1, E.hole(n).par + (s % 3) - 1));
+      expect(toPar(kind, R.holes, sc)).toBe(E.sum(sc) - E.parOf(R, R.holes.length));
+    }
+  });
+
+  it('the shared board refuses cards that could not be real', () => {
+    const R = E.round(9, 5, []), par = R.holes.map((n: number) => E.hole(n).par);
+    expect(toPar(9, R.holes, par)).toBe(0);
+    expect(toPar(9, R.holes, par.map(() => 0))).toBeNull();
+    expect(toPar(9, R.holes.slice(1), par.slice(1))).toBeNull();
+    expect(toPar(9, R.holes.map(() => R.holes[0]), par)).toBeNull();
+    expect(toPar(20, R.holes, par)).toBeNull();
+    expect(toPar(7, R.holes, par)).toBeNull();
+    expect(toPar(9, 'x', null)).toBeNull();
+    expect(boardName('  jett<b> ')).toBe('JETTB');
+    expect(boardName('sh1t')).toBeNull();
+    expect(boardName('')).toBeNull();
+    expect(unpackCard(packCard([1, 110], [4, 3]))).toEqual({ h: [1, 110], s: [4, 3] });
   });
 });
