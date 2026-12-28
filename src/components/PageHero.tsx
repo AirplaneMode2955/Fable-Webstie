@@ -42,8 +42,8 @@ export default function PageHero({ eyebrow, title, watermark, image, before, chi
           <Image src={image} alt="" fill sizes="100vw" className="object-cover object-top" aria-hidden="true" priority />
         </motion.div>
       )}
-      <div className="aurora bg-accent/20 h-[32rem] w-[32rem] -top-32 -left-32" />
-      <div className="aurora bg-secondary/10 h-[26rem] w-[26rem] -bottom-40 right-[8%]" style={{ animationDelay: '-7s' }} />
+      <div className="aurora text-accent/20 h-[32rem] w-[32rem] -top-32 -left-32" />
+      <div className="aurora text-secondary/10 h-[26rem] w-[26rem] -bottom-40 right-[8%]" style={{ animationDelay: '-7s' }} />
       <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-surface-container-low" />
 
       {ghost && (
@@ -103,8 +103,8 @@ export default function PageHero({ eyebrow, title, watermark, image, before, chi
         {children && (
           <motion.div
             className="mt-6"
-            initial={{ opacity: 0, y: reduce ? 0 : 30, filter: reduce ? 'blur(0px)' : 'blur(10px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            initial={{ opacity: 0, y: reduce ? 0 : 30 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduce ? 0.3 : 1, delay: d + 0.45, ease: EASE }}
           >
             {children}

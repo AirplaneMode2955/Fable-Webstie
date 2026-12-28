@@ -9,7 +9,7 @@ export default function Preloader() {
       <span className="preloader-word font-headline italic text-primary">
         {Array.from(name).map((ch, i) => (
           <span key={i} className="preloader-mask">
-            <span className="preloader-char" style={{ animationDelay: `${0.05 + i * 0.035}s` }}>
+            <span className="preloader-char" style={{ animationDelay: `${i * 0.015}s` }}>
               {ch === ' ' ? ' ' : ch}
             </span>
           </span>

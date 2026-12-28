@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Newsreader, Manrope } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 import { Analytics } from '@vercel/analytics/next';
 import { GoogleAnalytics } from '@next/third-parties/google';
@@ -25,6 +26,15 @@ const manrope = Manrope({
   variable: '--font-manrope',
   display: 'swap',
   weight: ['200', '300', '400', '500', '600', '700', '800'],
+});
+
+// Only the icons the site uses (9 KB; the full set is 4 MB). New icon: see scripts/fetch-icons.mjs.
+// Must be `block`: its fallback glyphs are ligature text, so `swap` would flash words.
+const icons = localFont({
+  src: './fonts/material-symbols-subset.woff2',
+  variable: '--font-icons',
+  display: 'block',
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
@@ -86,13 +96,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="icon" type="image/png" href="/favicon-64.png" />
         <link rel="apple-touch-icon" href="/apple-icon.png" />
         <link rel="manifest" href="/manifest.webmanifest" />
-        {/* Icon font: must be `display=block` — its fallback glyphs are unusable ligature
-            text, so `swap`/`optional` would flash or permanently hide every icon. */}
-        {/* eslint-disable-next-line @next/next/google-font-display */}
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
@@ -103,7 +106,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </noscript>
       </head>
       <body
-        className={`${newsreader.variable} ${manrope.variable} bg-background text-on-surface antialiased overflow-x-clip selection:bg-primary selection:text-on-primary`}
+        className={`${newsreader.variable} ${manrope.variable} ${icons.variable} bg-background text-on-surface antialiased overflow-x-clip selection:bg-primary selection:text-on-primary`}
       >
         <Preloader />
         <SmoothScroll>

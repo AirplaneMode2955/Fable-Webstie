@@ -21,7 +21,7 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
   const reduce = useReducedMotion();
   if (reduce) return <>{children}</>;
   return (
-    <ReactLenis root options={{ lerp: 0.085, wheelMultiplier: 1, smoothWheel: true, anchors: true }}>
+    <ReactLenis root options={{ lerp: 0.12, wheelMultiplier: 1, smoothWheel: true, anchors: true }}>
       <ResetOnNavigate />
       {children}
     </ReactLenis>

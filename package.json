@@ -10,6 +10,7 @@
     "lint": "next lint",
     "test": "vitest run",
     "test:watch": "vitest",
+    "icons": "node scripts/fetch-icons.mjs",
     "seo": "node scripts/generate-seo.mts",
     "resume:pdf": "node scripts/generate-resume-pdf.mjs"
   },

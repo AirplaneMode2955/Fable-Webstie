@@ -16,3 +16,6 @@ and no longer serves the domain.
 - Inner-page banner: `src/components/PageHero.tsx`.
 - Every effect must keep a static fallback for `prefers-reduced-motion`.
 - Verify with `npx tsc --noEmit`, `npm test`, `npm run build`.
+- Icons: the font holds only the names in `src/lib/iconNames.json`. To use a new
+  icon, add it there and run `npm run icons`. Never link the full Google font (4 MB).
+- Speed: never animate `filter: blur()` or put it on a moving element.

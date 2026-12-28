@@ -69,7 +69,7 @@ body {
   gap: 1.25rem;
   background: #0f140f;
   pointer-events: none;
-  animation: preloader-out 0.9s cubic-bezier(0.76, 0, 0.24, 1) 1.15s forwards;
+  animation: preloader-out 0.6s cubic-bezier(0.76, 0, 0.24, 1) 0.6s forwards;
 }
 
 .preloader-word {
@@ -89,7 +89,7 @@ body {
 .preloader-char {
   display: inline-block;
   transform: translateY(115%);
-  animation: preloader-char 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: preloader-char 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .preloader-rule {
@@ -98,7 +98,7 @@ body {
   background: #c9dbc3;
   transform: scaleX(0);
   transform-origin: left;
-  animation: preloader-rule 1s cubic-bezier(0.65, 0, 0.35, 1) 0.15s forwards;
+  animation: preloader-rule 0.5s cubic-bezier(0.65, 0, 0.35, 1) 0.05s forwards;
 }
 
 @keyframes preloader-char {
@@ -174,7 +174,8 @@ body {
   -webkit-text-stroke: 1px rgba(201, 219, 195, 0.45);
 }
 
-/* Slow drifting light behind dark sections */
+/* Slow drifting light behind dark sections. Colored with text-*. The soft edge is
+   a gradient, never filter: blur(), which re-renders every frame it moves. */
 @keyframes aurora {
   0%,
   100% {
@@ -187,10 +188,23 @@ body {
 
 .aurora {
   position: absolute;
-  border-radius: 9999px;
-  filter: blur(90px);
   pointer-events: none;
+  will-change: transform;
   animation: aurora 16s ease-in-out infinite;
+}
+
+.aurora::before {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  background: radial-gradient(
+    closest-side,
+    currentColor 20%,
+    color-mix(in srgb, currentColor 84%, transparent) 40%,
+    color-mix(in srgb, currentColor 50%, transparent) 60%,
+    color-mix(in srgb, currentColor 16%, transparent) 80%,
+    transparent
+  );
 }
 
 @keyframes scroll-cue {
@@ -223,8 +237,19 @@ body {
 
 /* Material icons */
 .material-symbols-outlined {
-  font-variation-settings: 'FILL' 0, 'wght' 350, 'GRAD' 0, 'opsz' 24;
+  font-family: var(--font-icons);
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
   line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
   vertical-align: middle;
 }
 

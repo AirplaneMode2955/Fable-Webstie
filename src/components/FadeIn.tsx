@@ -8,21 +8,21 @@ interface FadeInProps {
   className?: string;
 }
 
-/** The default scroll reveal: content rises into place and pulls into focus. */
+/** The default scroll reveal: content rises into place. No blur: it is too slow to animate. */
 export default function FadeIn({ children, delay = 0, className = '' }: FadeInProps) {
   const reduce = useReducedMotion();
 
   // The server renders before the reduced-motion preference is known, so the
   // first paint uses the full variants. The reduced ones reset every property
-  // that paint set, or the blur and offset stay stuck.
+  // that paint set, or the offset stays stuck.
   const variants = reduce
     ? {
-        hidden: { opacity: 0, y: 0, scale: 1, filter: 'blur(0px)' },
-        visible: { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' },
+        hidden: { opacity: 0, y: 0, scale: 1 },
+        visible: { opacity: 1, y: 0, scale: 1 },
       }
     : {
-        hidden: { opacity: 0, y: 56, scale: 0.97, filter: 'blur(12px)' },
-        visible: { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' },
+        hidden: { opacity: 0, y: 56, scale: 0.97 },
+        visible: { opacity: 1, y: 0, scale: 1 },
       };
 
   return (

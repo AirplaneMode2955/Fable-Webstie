@@ -96,7 +96,7 @@ export function SplitText({
                     key={ui}
                     className="inline-block overflow-hidden align-bottom pb-[0.18em] -mb-[0.18em] pr-[0.12em] -mr-[0.12em] pt-[0.08em] -mt-[0.08em]"
                   >
-                    <motion.span className="inline-block origin-bottom-left will-change-transform" variants={piece} custom={index++}>
+                    <motion.span className="inline-block origin-bottom-left" variants={piece} custom={index++}>
                       {unit}
                     </motion.span>
                   </span>
@@ -275,9 +275,11 @@ export function VelocityMarquee({
   const skew = useTransform(smooth, [-2000, 0, 2000], [8, 0, -8]);
   const x = useTransform(baseX, (v) => `${wrap(-25, 0, v)}%`);
   const direction = useRef(1);
+  const bandRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(bandRef);
 
   useAnimationFrame((_, delta) => {
-    if (reduce) return;
+    if (reduce || !inView) return;
     const f = factor.get();
     if (f < 0) direction.current = -1;
     else if (f > 0) direction.current = 1;
@@ -287,7 +289,7 @@ export function VelocityMarquee({
   });
 
   return (
-    <div className="overflow-hidden whitespace-nowrap flex" aria-hidden="true">
+    <div ref={bandRef} className="overflow-hidden whitespace-nowrap flex" aria-hidden="true">
       <motion.div className={`flex whitespace-nowrap flex-nowrap ${className}`} style={{ x, skewX: reduce ? 0 : skew }}>
         {[0, 1, 2, 3].map((i) => (
           <span key={i} className="flex-shrink-0 flex items-center">
@@ -383,11 +385,15 @@ function StackCard({
 }) {
   const target = 1 - (total - 1 - index) * 0.045;
   const scale = useTransform(progress, [index / total, 1], [1, target]);
-  const dim = useTransform(progress, [index / total, 1], ['brightness(1)', index === total - 1 ? 'brightness(1)' : 'brightness(0.55)']);
+  // A black sheet over the card: same look as filter: brightness(), without the repaint.
+  const dim = useTransform(progress, [index / total, 1], [0, index === total - 1 ? 0 : 0.45]);
   return (
     <div className={active ? 'sticky' : ''} style={active ? { top: `calc(7rem + ${index * 1.75}rem)` } : undefined}>
-      <motion.div className="origin-top will-change-transform" style={active ? { scale, filter: dim } : undefined}>
+      <motion.div className="relative origin-top will-change-transform" style={active ? { scale } : undefined}>
         {children}
+        {active && (
+          <motion.div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[1.25rem] bg-black" style={{ opacity: dim }} />
+        )}
       </motion.div>
     </div>
   );
@@ -486,8 +492,8 @@ export function StaggerItem({ children, className = '' }: { children: React.Reac
     <motion.div
       className={className}
       variants={{
-        hidden: reduce ? { opacity: 0 } : { opacity: 0, y: 36, filter: 'blur(10px)' },
-        show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: reduce ? 0.3 : 0.9, ease: EASE } },
+        hidden: reduce ? { opacity: 0 } : { opacity: 0, y: 36 },
+        show: { opacity: 1, y: 0, transition: { duration: reduce ? 0.3 : 0.9, ease: EASE } },
       }}
     >
       {children}
@@ -519,7 +525,7 @@ export function DrawLine({ className = '', delay = 0 }: { className?: string; de
 let booted = false;
 
 export function useIntroDelay() {
-  const delay = useRef(booted ? 0.55 : 1.25).current;
+  const delay = useRef(booted ? 0.55 : 0.7).current;
   useEffect(() => {
     booted = true;
   }, []);

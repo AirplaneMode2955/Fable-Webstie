@@ -44,9 +44,9 @@ export default function RotatingWord({
           aria-hidden="true"
           data-text={words[i]}
           className="[grid-area:1/1] after:content-[attr(data-text)]"
-          initial={{ opacity: 0, y: '60%', filter: 'blur(4px)' }}
-          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          exit={{ opacity: 0, y: '-60%', filter: 'blur(4px)' }}
+          initial={{ opacity: 0, y: '60%' }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: '-60%' }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         />
       </AnimatePresence>

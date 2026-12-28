@@ -70,7 +70,7 @@ export function MarqueeBand() {
 export function AboutSection() {
   return (
     <section className="py-28 md:py-40 px-6 md:px-8 bg-surface-container-low relative overflow-hidden">
-      <div className="aurora bg-accent/10 h-[34rem] w-[34rem] top-1/3 -right-40" />
+      <div className="aurora text-accent/10 h-[34rem] w-[34rem] top-1/3 -right-40" />
       <div className="max-w-screen-2xl mx-auto relative">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-16 items-center">
           <div className="md:col-span-7">
@@ -139,8 +139,8 @@ export function BackgroundSection() {
             <motion.div
               key={b.org}
               className={`${card} p-8 md:p-10 h-full transition-colors duration-500 hover:border-primary/25`}
-              initial={reduce ? { opacity: 0 } : { opacity: 0, x: b.from, rotateY: b.from / -5, filter: 'blur(10px)' }}
-              whileInView={{ opacity: 1, x: 0, rotateY: 0, filter: 'blur(0px)' }}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, x: b.from, rotateY: b.from / -5 }}
+              whileInView={{ opacity: 1, x: 0, rotateY: 0 }}
               viewport={{ once: true, margin: '-80px' }}
               transition={{ duration: reduce ? 0.3 : 1.1, delay: i * 0.1, ease: EASE }}
             >
@@ -381,7 +381,7 @@ function BuildCard({ build, index }: { build: Build; index: number }) {
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary-container via-surface-container to-surface-container-lowest">
-            <div className="aurora bg-accent/30 h-48 w-48" />
+            <div className="aurora text-accent/30 h-48 w-48" />
             <span className="material-symbols-outlined text-primary/80 !text-[7rem] transition-transform duration-[1200ms] ease-out group-hover:scale-110 group-hover:-rotate-6" aria-hidden="true">
               {build.icon}
             </span>
@@ -664,8 +664,8 @@ export function ContactCTA() {
         className="relative overflow-hidden py-32 md:py-48 px-6 md:px-8 bg-primary-container"
         style={reduce ? undefined : { clipPath: clip }}
       >
-        <div className="aurora bg-accent/30 h-[36rem] w-[36rem] -top-40 left-1/4" />
-        <div className="aurora bg-secondary/15 h-[28rem] w-[28rem] -bottom-40 right-1/4" style={{ animationDelay: '-6s' }} />
+        <div className="aurora text-accent/30 h-[36rem] w-[36rem] -top-40 left-1/4" />
+        <div className="aurora text-secondary/15 h-[28rem] w-[28rem] -bottom-40 right-1/4" style={{ animationDelay: '-6s' }} />
         <div className="max-w-screen-2xl mx-auto text-center relative">
           <h2 className="font-headline italic text-5xl md:text-7xl xl:text-8xl text-on-primary-container mb-6 leading-[1.02]">
             <SplitText text="Got something worth building," className="block" />

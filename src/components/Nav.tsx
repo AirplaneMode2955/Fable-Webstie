@@ -74,7 +74,7 @@ export default function Nav() {
         <div
           className={`pointer-events-auto max-w-screen-2xl mx-auto flex items-center justify-between rounded-full border pl-4 pr-3 transition-all duration-500 ${
             scrolled || menuOpen
-              ? 'py-2 bg-surface-container-lowest/70 backdrop-blur-2xl border-white/10 shadow-soft'
+              ? 'py-2 bg-surface-container-lowest/90 backdrop-blur-md border-white/10 shadow-soft'
               : 'py-3 bg-transparent border-transparent'
           }`}
         >

@@ -31,8 +31,8 @@ export default function HeroSection() {
   const cardRotate = useTransform(scrollYProgress, [0, 1], [-3, 6]);
 
   const rise = (delay: number) => ({
-    initial: { opacity: 0, y: reduce ? 0 : 28, filter: reduce ? 'blur(0px)' : 'blur(8px)' },
-    animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
+    initial: { opacity: 0, y: reduce ? 0 : 28 },
+    animate: { opacity: 1, y: 0 },
     transition: { duration: reduce ? 0.3 : 0.9, delay: reduce ? 0 : INTRO + delay, ease: EASE },
   });
 
@@ -55,8 +55,8 @@ export default function HeroSection() {
             aria-hidden="true"
           />
         </motion.div>
-        <div className="aurora bg-accent/25 h-[38rem] w-[38rem] -top-40 -left-40" />
-        <div className="aurora bg-secondary/10 h-[30rem] w-[30rem] bottom-0 right-[10%]" style={{ animationDelay: '-8s' }} />
+        <div className="aurora text-accent/25 h-[38rem] w-[38rem] -top-40 -left-40" />
+        <div className="aurora text-secondary/10 h-[30rem] w-[30rem] bottom-0 right-[10%]" style={{ animationDelay: '-8s' }} />
         <div className="absolute inset-0 bg-gradient-to-b from-background/20 via-background/70 to-background" />
       </div>
 
@@ -167,7 +167,7 @@ export default function HeroSection() {
         </span>
       </motion.div>
 
-      <PaperAirplane containerRef={sectionRef} targetRef={akaRef} delay={2600} />
+      <PaperAirplane containerRef={sectionRef} targetRef={akaRef} delay={2000} />
     </section>
   );
 }
