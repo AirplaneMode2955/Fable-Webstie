@@ -48,7 +48,7 @@ td{padding:4px 2px;text-align:center;border-top:1px solid var(--line)}
 .wrap{overflow-x:auto}
 .stops td{text-align:left}.stops td:first-child{color:var(--gold);width:24px}.stops td:last-child{white-space:nowrap;text-align:right;color:var(--dim)}.stops small{display:block;font-size:17px;color:var(--dim)}
 #utah{display:block}
-@media (max-width:700px){.touring #utah{width:184px!important}.touring .btns{position:sticky;bottom:0;padding:10px 0;background:var(--ink)}}
+@media (max-width:700px){.touring #utah{width:184px!important}:is(.touring .btns,.picks.two~.btns){position:sticky;bottom:0;padding:10px 0;background:var(--ink)}}
 .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:14px}
 .picks button{background:var(--panel);color:var(--cream);box-shadow:inset 0 0 0 2px var(--line);text-align:left;padding:18px 16px;font:21px/1.2 var(--body)}
 .picks button:hover{box-shadow:inset 0 0 0 3px var(--gold)}
@@ -128,7 +128,7 @@ body[data-look=pocket] :is(#bag button,#swing,.btns button):not(.alt,.dark){box-
   <h1>RETRO<br>OPEN</h1>
   <p>A golf tour through Utah, mountains to red rock.<br>Fifteen suspiciously familiar pros. One stick golfer.</p>
   <div class="swatches" id="shirts" role="group" aria-label="Shirt color"></div>
-  <div class="btns"><button id="cont" hidden>CONTINUE</button><button id="day2">PLAY THE DAILY 2</button><button id="new9" class="alt">PLAY 9 HOLES</button><button id="new3" class="alt">QUICK 3</button><button id="how" class="alt">HOW TO PLAY</button><button id="look" class="alt lookb">LOOK</button><button id="snd2" class="alt">SOUND</button></div>
+  <div class="btns"><button id="cont" hidden>CONTINUE</button><button id="day2">PLAY THE DAILY</button><button id="new9" class="alt">PLAY 9 HOLES</button><button id="new3" class="alt">QUICK 3</button><button id="how" class="alt">HOW TO PLAY</button><button id="look" class="alt lookb">LOOK</button><button id="snd2" class="alt">SOUND</button></div>
   <p class="dim" id="best" style="margin-top:20px"></p>
 </div></div>
 <div class="screen" id="sheet"><div id="body"></div></div>
@@ -271,22 +271,23 @@ function hole(id){
   H.pin=[g[0]+H.green[2]*k[0],g[1]+H.green[3]*k[1]];
   return built[id]=ready(H,id);
 }
-/* Two holes a day, the same two for everyone: a nasty one, then the closer that belongs to that weekday. day 1 is LAUNCH. */
+/* Three holes a day, the same three for everyone: a nasty one, a fantasy one, then the closer that belongs to that weekday. day 1 is LAUNCH.
+   The middle hole sits 3 or 5 days around the week from the closer, so nothing shows up two days running. */
 const LAUNCH=Date.UTC(2026,11,28),dayOf=(y,m,d)=>Math.round((Date.UTC(y,m,d)-LAUNCH)/864e5)+1;
 function daily(day){
   /* walk the whole pool before any hole comes back */
   const L=POOL.length,lap=Math.floor((day-1)/L),i=((day-1)%L+L)%L,r=seeded(lap*7919+31),o=[...POOL];
   for(let k=o.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[o[k],o[j]]=[o[j],o[k]]}
-  const q=seeded(day*2654435+17),week=((day)%7+7)%7;
-  return {v:1,kind:2,daily:day,seed:day*7907+11,holes:[NASTY+o[i]*10+Math.floor(q()*4),100+week*10+Math.floor(q()*4)],i:0,mine:[],near:[],pros:[],perks:[],bag:{sticky:1,skip:1,rocket:1}};
+  const q=seeded(day*2654435+17),week=(day%7+7)%7,mid=(week+(Math.floor(day/7)%2?5:3))%7;
+  return {v:1,kind:3,daily:day,seed:day*7907+11,holes:[NASTY+o[i]*10+Math.floor(q()*4),100+mid*10+Math.floor(q()*4),100+week*10+Math.floor(q()*4)],i:0,mine:[],near:[],pros:[],perks:[],bag:{sticky:1,skip:1,rocket:1}};
 }
 /* A scorecard that fits in a link. The check letter catches typos and casual cheating, nothing more. */
 const SAFE='0123456789ABCDEFGHJKLMNPQRSTUVWXYZ',chk=s=>{let h=7;for(const c of s)h=Math.imul(h,31)+c.charCodeAt(0)|0;h>>>=0;return SAFE[h%34]+SAFE[Math.floor(h/34)%34]};
 const cleanName=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9 ]/g,'').replace(/ +/g,' ').trim().slice(0,10);
-const pack=(day,cards)=>{const s=day+'_'+cards.slice(0,8).map(c=>[c.id,c.s[0],c.s[1],c.ft,cleanName(c.name).replace(/ /g,'-')].join('.')).join('_');return s+'_'+chk(s)};
+const pack=(day,cards)=>{const s=day+'_'+cards.slice(0,8).map(c=>[c.id,...c.s,c.ft,cleanName(c.name).replace(/ /g,'-')].join('.')).join('_');return s+'_'+chk(s)};
 function unpack(t){
   const p=String(t||'').split('_'),k=p.pop(),day=+p[0];if(p.length<2||p.length>9||chk(p.join('_'))!==k||!Number.isInteger(day)||day<1)return null;
-  const par=daily(day).holes.map(n=>hole(n).par),cards=p.slice(1).map(q=>{const [id,a,b,ft,nm]=q.split('.');return {id,s:[+a,+b],ft:+ft,name:cleanName((nm||'').replace(/-/g,' '))}});
+  const par=daily(day).holes.map(n=>hole(n).par),cards=p.slice(1).map(q=>{const [id,a,b,c,ft,nm]=q.split('.');return {id,s:[+a,+b,+c],ft:+ft,name:cleanName((nm||'').replace(/-/g,' '))}});
   return cards.every(c=>/^[A-Z0-9]{4}$/.test(c.id)&&c.name&&c.s.every((v,i)=>Number.isInteger(v)&&v>=1&&v<=par[i]*2)&&Number.isInteger(c.ft)&&c.ft>=0&&c.ft<=999)?{day,cards}:null;
 }
 /* lowest score wins; level scores go to whoever hit it closer. One card per player. */
@@ -872,20 +873,20 @@ function shout(t,s){$('big').innerHTML='';$('big').append(t);if(s){const e=docum
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));$('hud').classList.toggle('on',!id);if(id){const s=$(id);s.scrollTop=0;const b=s.querySelector('button:not([hidden])');if(b)b.focus({preventScroll:true})}}
 function busy(b){$('hud').classList.toggle('busy',b);$('hud').classList.remove('pull')}
 
-/* ---------- the daily two ---------- */
+/* ---------- the daily ---------- */
 const save=()=>{if(!roundR||roundR.practice)return;if(roundR.daily)page(roundR.daily,p=>{if(!p.mine)p.round=roundR});else store('round',roundR)};
 const today=()=>{const d=new Date();return Math.max(1,E.dayOf(d.getFullYear(),d.getMonth(),d.getDate()))};
 let myId=store('id');if(!/^[A-Z0-9]{4}$/.test(myId||'')){myId='';for(let i=0;i<4;i++)myId+='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)];store('id',myId)}
 /* one page per day: the round in progress, your card, and every card friends have sent you */
-function page(day,edit){const b=store('daily')||{},p=b[day]||{cards:[]};if(edit){edit(p);b[day]=p;Object.keys(b).map(Number).sort((x,y)=>y-x).slice(21).forEach(k=>delete b[k]);store('daily',b)}return p}
+function page(day,edit){const b=store('daily3')||{},p=b[day]||{cards:[]};if(edit){edit(p);b[day]=p;Object.keys(b).map(Number).sort((x,y)=>y-x).slice(21).forEach(k=>delete b[k]);store('daily3',b)}return p}
 const rivals=day=>E.rank(page(day).cards.filter(c=>c.id!==myId));
 const dayPar=day=>E.sum(E.daily(day).holes.map(n=>E.hole(n).par));
 const cardRel=(c,day)=>rel(E.sum(c.s)-dayPar(day));
 function dailyHome(day){
   day=day||today();phase='sheet';const p=page(day);if(p.mine)return dailyResult(day);
   const hs=E.daily(day).holes.map(n=>E.hole(n)),rv=rivals(day),old=day!==today();
-  sheet('<h2>'+(rv.length?rv[0].name+(rv.length>1?' AND '+(rv.length-1)+' MORE':'')+' CALLED YOU OUT':'THE DAILY 2')+'</h2><p>'+(rv.length?'Score to beat: <b class="hot">'+E.sum(rv[0].s)+' ('+cardRel(rv[0],day)+')</b>. Same holes, same wind.':'Two brutal holes, the same two for everyone.')+(old?' These are the holes from day '+day+'.':'')+'</p>'+
-    '<div class="picks two">'+hs.map((h,i)=>'<div><b>'+(i?'THE CLOSER: ':'THE NASTY ONE: ')+h.name+'</b>'+h.place+', par '+h.par+', '+h.len+' yd<br><span class="dim">'+h.tip+'</span></div>').join('')+'</div>'+(rv.length?standings(day):'')+
+  sheet('<h2>'+(rv.length?rv[0].name+(rv.length>1?' AND '+(rv.length-1)+' MORE':'')+' CALLED YOU OUT':'THE DAILY')+'</h2><p>'+(rv.length?'Score to beat: <b class="hot">'+E.sum(rv[0].s)+' ('+cardRel(rv[0],day)+')</b>. Same holes, same wind.':'Three brutal holes, the same three for everyone.')+(old?' These are the holes from day '+day+'.':'')+'</p>'+
+    '<div class="picks two">'+hs.map((h,i)=>'<div><b>'+['THE NASTY ONE: ','THE WILD ONE: ','THE CLOSER: '][i]+h.name+'</b>'+h.place+', par '+h.par+', '+h.len+' yd<br><span class="dim">'+h.tip+'</span></div>').join('')+'</div>'+(rv.length?standings(day):'')+
     '<p style="margin-top:14px">You get one round that counts. After that you can practice all you want.</p>',
     [[p.round?'PICK UP WHERE YOU LEFT OFF':'TEE OFF',()=>playDaily(day)],['BACK',title,1]]);
 }
@@ -893,20 +894,20 @@ function playDaily(day,practice){const p=page(day);roundR=!practice&&p.round?p.r
 function standings(day){
   const all=E.rank(page(day).cards),par=E.daily(day).holes.map(n=>E.hole(n).par),done=page(day).mine,c=(v,p)=>'<td class="'+(v<p?'b':v>p?'o':'')+'">'+v+'</td>';
   /* until you have played, you only get to see the totals */
-  return '<div class="wrap"><table class="lb"><tr><th>POS</th><th>PLAYER</th>'+(done?'<th>1</th><th>2</th>':'')+'<th>TOTAL</th>'+(done?'<th>CLOSEST</th>':'')+'</tr>'+all.map(q=>'<tr class="'+(q.id===myId?'me':'')+'"><td>'+q.pos+'</td><td>'+(q.id===myId&&!q.name?'YOU':q.name)+'</td>'+(done?c(q.s[0],par[0])+c(q.s[1],par[1]):'')+'<td>'+E.sum(q.s)+' ('+cardRel(q,day)+')</td>'+(done?'<td class="dim">'+q.ft+' FT</td>':'')+'</tr>').join('')+'</table></div>';
+  return '<div class="wrap"><table class="lb"><tr><th>POS</th><th>PLAYER</th>'+(done?'<th>1</th><th>2</th><th>3</th>':'')+'<th>TOTAL</th>'+(done?'<th>CLOSEST</th>':'')+'</tr>'+all.map(q=>'<tr class="'+(q.id===myId?'me':'')+'"><td>'+q.pos+'</td><td>'+(q.id===myId&&!q.name?'YOU':q.name)+'</td>'+(done?q.s.map((v,i)=>c(v,par[i])).join(''):'')+'<td>'+E.sum(q.s)+' ('+cardRel(q,day)+')</td>'+(done?'<td class="dim">'+q.ft+' FT</td>':'')+'</tr>').join('')+'</table></div>';
 }
 function dailyScore(){
   phase='sheet';const day=roundR.daily,s=roundR.mine[roundR.i-1],p=E.hole(roundR.holes[roundR.i-1]).par;
-  if(roundR.i>=2){
+  if(roundR.i>=roundR.holes.length){
     if(!roundR.practice){const c={id:myId,name:store('name')||'',s:roundR.mine.slice(),ft:E.nearFt(roundR)};page(day,q=>{if(q.mine)return;q.cards=q.cards.filter(x=>x.id!==myId).concat(c);q.mine=1;delete q.round})}
     return dailyResult(day,roundR.practice?roundR:null)}
   const rv=roundR.practice?[]:rivals(day);
-  sheet('<h2>'+E.callIt(s,p)+'</h2><p>One down. '+(rv.length?rv[0].name+' finished at '+cardRel(rv[0],day)+'. ':'')+'Next up: '+E.hole(roundR.holes[1]).name+'.</p>'+card(),[['PLAY THE CLOSER',nextHole],['QUIT',title,1]]);
+  sheet('<h2>'+E.callIt(s,p)+'</h2><p>'+(roundR.i>1?'Two down. ':'One down. ')+(rv.length?rv[0].name+' finished at '+cardRel(rv[0],day)+'. ':'')+'Next up: '+E.hole(roundR.holes[roundR.i]).name+'.</p>'+card(),[[roundR.i>1?'PLAY THE CLOSER':'NEXT HOLE',nextHole],['QUIT',title,1]]);
 }
 function dailyResult(day,prac){
   phase='sheet';const all=E.rank(page(day).cards),me=all.find(c=>c.id===myId),n=all.length,tot=E.sum(me.s),par=dayPar(day);
   const h=prac?'PRACTICE: '+E.sum(prac.mine)+' ('+rel(E.sum(prac.mine)-par)+')':n>1?(me.pos===1?'YOU ARE ON TOP':all[0].name+' HAS YOU BEAT'):tot<par?'UNDER PAR. SHOW OFF.':tot===par?'LEVEL PAR. RESPECTABLE.':'IT IS SUPPOSED TO HURT';
-  sheet('<h2>'+h+'</h2><p>'+(prac?'Nice, but only your first round counts. ':'')+'Daily 2, day '+day+'. '+(n>1?'Level scores go to whoever hit it closer.':'Send your card and see who can beat it.')+'</p>'+standings(day)+
+  sheet('<h2>'+h+'</h2><p>'+(prac?'Nice, but only your first round counts. ':'')+'The Daily, day '+day+'. '+(n>1?'Level scores go to whoever hit it closer.':'Send your card and see who can beat it.')+'</p>'+standings(day)+
     '<p class="nm"><label for="nm">NAME ON THE CARD</label><input id="nm" maxlength="10" autocomplete="nickname" autocapitalize="characters" spellcheck="false" placeholder="YOUR NAME"></p><p class="dim" id="sent" role="status"></p><input id="link" readonly hidden aria-label="Challenge link">',
     [['SEND YOUR SCORECARD',b=>sendCard(day,b)],['PRACTICE THESE HOLES',()=>playDaily(day,1),1],['TITLE',title,1]]);
   const i=$('nm');i.value=me.name||'';
@@ -918,7 +919,7 @@ async function sendCard(day,b){
   if(!me.name){$('sent').textContent='Put a name on it first, so they know who to blame.';$('nm').focus();return}
   /* the link carries your card and the best of everyone else's, so a group chat builds one leaderboard */
   const hs=E.daily(day).holes.map(n=>E.hole(n)),code=E.pack(day,[me,...all.filter(c=>c!==me)]),url=(/^http/.test(location.origin)?location.origin:'https://jettiverson.com')+'/play/retro-open?c='+code;
-  const text='Retro Open Daily 2, day '+day+'\n'+hs.map((h,i)=>h.name+': '+me.s[i]+' ('+rel(me.s[i]-h.par)+')').join('\n')+'\nTotal: '+E.sum(me.s)+' ('+cardRel(me,day)+')\nSame holes, same wind. Beat me:';
+  const text='Retro Open, The Daily, day '+day+'\n'+hs.map((h,i)=>h.name+': '+me.s[i]+' ('+rel(me.s[i]-h.par)+')').join('\n')+'\nTotal: '+E.sum(me.s)+' ('+cardRel(me,day)+')\nSame holes, same wind. Beat me:';
   if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text,url});$('sent').textContent='Sent. Now we wait.';return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(text+'\n'+url);b.textContent='COPIED';$('sent').textContent='Copied. Paste it to your friends.'}
   catch{const l=$('link');l.hidden=false;l.value=url;l.focus();l.select();$('sent').textContent='Copy this link and send it to your friends.'}
@@ -928,7 +929,7 @@ function challenged(){
   const code=new URLSearchParams(location.search).get('c');if(!code)return false;
   try{const q=new URLSearchParams(location.search);q.delete('c');history.replaceState(null,'',location.pathname+(q.size?'?'+q:''))}catch{}
   const c=E.unpack(code);phase='sheet';
-  if(!c||c.day>today()+1){sheet('<h2>THAT LINK IS BROKEN</h2><p>Part of it went missing on the way here. Ask for it again, or play today\'s holes.</p>',[['PLAY THE DAILY 2',()=>dailyHome()],['TITLE',title,1]]);return true}
+  if(!c||c.day>today()+1){sheet('<h2>THAT LINK IS BROKEN</h2><p>Part of it went missing on the way here. Ask for it again, or play today\'s holes.</p>',[['PLAY THE DAILY',()=>dailyHome()],['TITLE',title,1]]);return true}
   page(c.day,p=>{for(const q of c.cards)if(q.id!==myId&&!p.cards.some(x=>x.id===q.id)&&p.cards.length<24)p.cards.push(q)});
   dailyHome(c.day);return true;
 }
@@ -1077,10 +1078,10 @@ function finalScreen(){
 }
 function title(){
   clearTimeout(wait);phase='title';M=null;tune='valley';loadHole([8,9,14,16,12,4][Math.floor(rng()*6)]);M=E.start(H.n,rng,[]);setup=null;scout=false;tee(0,0);ph=0;swingP=0;bits=[];trail=[];
-  const r=store('round');$('cont').hidden=!(r&&r.v===1&&r.i<r.holes.length);const b9=store('best9'),b3=store('best3');$('day2').textContent=page(today()).mine?'DAILY 2: SEE THE BOARD':page(today()).round?'FINISH THE DAILY 2':'PLAY THE DAILY 2';$('best').textContent=[b9!=null?'Best 9: '+rel(b9):'',b3!=null?'Best 3: '+rel(b3):''].filter(Boolean).join('   ');show('title');
+  const r=store('round');$('cont').hidden=!(r&&r.v===1&&r.i<r.holes.length);const b9=store('best9'),b3=store('best3');$('day2').textContent=page(today()).mine?'THE DAILY: SEE THE BOARD':page(today()).round?'FINISH THE DAILY':'PLAY THE DAILY';$('best').textContent=[b9!=null?'Best 9: '+rel(b9):'',b3!=null?'Best 3: '+rel(b3):''].filter(Boolean).join('   ');show('title');
 }
 function howTo(){
-  phase='sheet';sheet('<h2>HOW TO PLAY</h2><h3>1. AIM</h3><p>Drag the course to move the target, or tap the map. Pick a club and hit SCOUT to see the landing spot up close. Tap the club name to compare every club. The lines on the map show how far this club and its neighbors go at full power.</p><h3>2. READ THE WIND</h3><p>Each ring around the target is about 5 mph of push. If the wind says 2 rings to the right, aim 2 rings left.</p><h3>3. SWING</h3><p>Pull back from the ball. The bar next to the ball is your power, and the white line on it is your target. The target follows your power. Let go when the needle is in the gold. Pull past the line for extra distance and a faster needle.</p><h3>4. SHAPE</h3><p>Tap STRAIGHT to switch to a draw (bends left, rolls out) or a fade (bends right, stops sooner). Either one still finishes on the target, so use them to get around trees or fight the wind. Miss the needle badly and you will top it, chunk it or shank it.</p><h3>5. SPIN</h3><p>While the ball is in the air, drag to bend it, or drag down for backspin and up for more roll. Better timing gives you more spin to spend.</p><h3>6. PUTT</h3><p>No needle here. Drag left or right until the line finds the cup, then pull back from the ball. A bar slides across the green to show where the ball will stop. Let go when it turns green. Pale ground is high, blue ground is low, and the arrows run downhill. Each square is five feet. Inside two feet is a gimme, and it still counts as a stroke.</p><h3>CHIP</h3><p>Inside 40 yards, the gold ring is where the ball lands and the dots are how it starts to roll, wind included. The dots stop early, so read the rest. A clean strike with a good read goes in now and then. Long grass and sand knock it around more.</p><h3>THE DAILY 2</h3><p>Two brutal holes a day, the same two for everyone: a nasty version of a Utah hole, then a closer that could not exist. Your first round counts. Send your card and friends get the same holes and the same wind.</p><h3>THE COURSE</h3><p>Every round is a new route through Utah. Mountain tees sit high, so the ball flies farther. Desert rocks are solid, but you can fly through an arch. Salt flats are hard and fast.</p><h3>TRICK BALLS</h3><p>'+Object.values(E.BALLS).map(b=>'<span style="color:var(--gold)">'+b.name+'</span> '+b.txt).join(' ')+' Make a birdie to earn another.</p><h3>KEYBOARD</h3><p>Arrows aim, Q and E change club, D draws, F fades, S scouts, Space swings and hits. In the air, arrows add spin.</p>',[['GOT IT',title]]);
+  phase='sheet';sheet('<h2>HOW TO PLAY</h2><h3>1. AIM</h3><p>Drag the course to move the target, or tap the map. Pick a club and hit SCOUT to see the landing spot up close. Tap the club name to compare every club. The lines on the map show how far this club and its neighbors go at full power.</p><h3>2. READ THE WIND</h3><p>Each ring around the target is about 5 mph of push. If the wind says 2 rings to the right, aim 2 rings left.</p><h3>3. SWING</h3><p>Pull back from the ball. The bar next to the ball is your power, and the white line on it is your target. The target follows your power. Let go when the needle is in the gold. Pull past the line for extra distance and a faster needle.</p><h3>4. SHAPE</h3><p>Tap STRAIGHT to switch to a draw (bends left, rolls out) or a fade (bends right, stops sooner). Either one still finishes on the target, so use them to get around trees or fight the wind. Miss the needle badly and you will top it, chunk it or shank it.</p><h3>5. SPIN</h3><p>While the ball is in the air, drag to bend it, or drag down for backspin and up for more roll. Better timing gives you more spin to spend.</p><h3>6. PUTT</h3><p>No needle here. Drag left or right until the line finds the cup, then pull back from the ball. A bar slides across the green to show where the ball will stop. Let go when it turns green. Pale ground is high, blue ground is low, and the arrows run downhill. Each square is five feet. Inside two feet is a gimme, and it still counts as a stroke.</p><h3>CHIP</h3><p>Inside 40 yards, the gold ring is where the ball lands and the dots are how it starts to roll, wind included. The dots stop early, so read the rest. A clean strike with a good read goes in now and then. Long grass and sand knock it around more.</p><h3>THE DAILY</h3><p>Three brutal holes a day, the same three for everyone: a nasty version of a Utah hole, then two that could not exist. Your first round counts. Send your card and friends get the same holes and the same wind.</p><h3>THE COURSE</h3><p>Every round is a new route through Utah. Mountain tees sit high, so the ball flies farther. Desert rocks are solid, but you can fly through an arch. Salt flats are hard and fast.</p><h3>TRICK BALLS</h3><p>'+Object.values(E.BALLS).map(b=>'<span style="color:var(--gold)">'+b.name+'</span> '+b.txt).join(' ')+' Make a birdie to earn another.</p><h3>KEYBOARD</h3><p>Arrows aim, Q and E change club, D draws, F fades, S scouts, Space swings and hits. In the air, arrows add spin.</p>',[['GOT IT',title]]);
 }
 function menu(){
   if(['sheet','title','pause'].includes(phase))return;const was=phase;if(was==='after')return;if(was==='needle'){power=0;pull=null}phase='pause';

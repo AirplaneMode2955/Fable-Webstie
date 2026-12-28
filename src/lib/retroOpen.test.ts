@@ -395,26 +395,30 @@ describe('Retro Open', () => {
     }
   });
 
-  it('everyone gets the same two holes, and the closer follows the weekday', () => {
+  it('everyone gets the same three holes, and the closer follows the weekday', () => {
     expect(E.dayOf(2026, 11, 28)).toBe(1);
-    expect(E.hole(E.daily(1).holes[1]).name).toBe('MOON SHOT'); // a Monday
+    expect(E.hole(E.daily(1).holes[2]).name).toBe('MOON SHOT'); // a Monday
     const nasty: number[] = [];
     for (let d = 1; d <= 68; d++) {
       expect(E.daily(d)).toEqual(E.daily(d));
       nasty.push(Math.floor(E.daily(d).holes[0] / 10));
-      expect(Math.floor(E.daily(d + 7).holes[1] / 10)).toBe(Math.floor(E.daily(d).holes[1] / 10));
+      const wild = (day: number) => E.daily(day).holes.slice(1).map((n: number) => Math.floor(n / 10));
+      expect(wild(d + 7)[1]).toBe(wild(d)[1]);
+      // no fantasy hole twice in a day or two days running
+      expect(new Set([...wild(d), ...wild(d + 1)]).size).toBe(4);
     }
     expect(new Set(nasty.slice(0, 17)).size).toBe(17);
   });
 
   it('a scorecard survives the trip through a link, and a doctored one does not', () => {
-    const cards = [{ id: 'AB23', name: 'Jett', s: [4, 5], ft: 31 }, { id: 'QQ77', name: "Izzy <b>'s", s: [3, 4], ft: 8 }];
+    const cards = [{ id: 'AB23', name: 'Jett', s: [4, 5, 4], ft: 31 }, { id: 'QQ77', name: "Izzy <b>'s", s: [3, 4, 3], ft: 8 }];
     const code = E.pack(3, cards);
     expect(encodeURIComponent(code)).toBe(code);
     expect(E.unpack(code)).toEqual({ day: 3, cards: [{ ...cards[0], name: 'JETT' }, { ...cards[1], name: 'IZZY BS' }] });
-    expect(E.unpack(code.replace('.4.5.', '.2.2.'))).toBeNull();
+    expect(E.unpack(code.replace('.4.5.4.', '.2.2.2.'))).toBeNull();
     for (const bad of ['', 'x', '3', '_', code.slice(0, -4)]) expect(E.unpack(bad)).toBeNull();
-    expect(E.unpack(E.pack(3, [{ ...cards[0], s: [0, 5] }]))).toBeNull();
+    expect(E.unpack(E.pack(3, [{ ...cards[0], s: [0, 5, 4] }]))).toBeNull();
+    expect(E.unpack(E.pack(3, [{ ...cards[0], s: [4, 5] }]))).toBeNull();
   });
 
   it('low score wins the daily, and closer shots settle a tie', () => {
