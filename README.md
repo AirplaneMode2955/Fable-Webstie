@@ -52,7 +52,7 @@ new large photos in `public/`.
 
 ## Contact
 
-- Email: jett@insurancecenterut.com
+- Email: jett@theinsurancecenter.com
 - LinkedIn: [linkedin.com/in/jettiverson](https://www.linkedin.com/in/jettiverson)
 - Instagram: [@jett_iverson](https://www.instagram.com/jett_iverson/)
 - GitHub: [AirplaneMode2955](https://github.com/AirplaneMode2955)

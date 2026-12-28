@@ -172,13 +172,13 @@ export default function Nav() {
               ))}
             </div>
             <motion.a
-              href="mailto:jett@insurancecenterut.com"
+              href="mailto:jett@theinsurancecenter.com"
               className="relative z-10 mt-10 font-label text-xs uppercase tracking-luxe text-outline"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.7 }}
             >
-              jett@insurancecenterut.com
+              jett@theinsurancecenter.com
             </motion.a>
           </motion.div>
         )}

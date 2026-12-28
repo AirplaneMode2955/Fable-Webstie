@@ -197,10 +197,10 @@ export default function ResumePage() {
                 <p className="text-outline text-sm mt-1">
                   Syracuse, Utah &nbsp;·&nbsp;{' '}
                   <a
-                    href="mailto:jett@insurancecenterut.com"
+                    href="mailto:jett@theinsurancecenter.com"
                     className="hover:text-primary transition-colors"
                   >
-                    jett@insurancecenterut.com
+                    jett@theinsurancecenter.com
                   </a>
                   &nbsp;·&nbsp;{' '}
                   <a

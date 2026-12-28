@@ -48,8 +48,8 @@ const contactLinks = [
   },
   {
     platform: 'Email',
-    handle: 'jett@insurancecenterut.com',
-    url: 'mailto:jett@insurancecenterut.com',
+    handle: 'jett@theinsurancecenter.com',
+    url: 'mailto:jett@theinsurancecenter.com',
     external: false,
     iconBg: 'var(--color-primary)',
     icon: (

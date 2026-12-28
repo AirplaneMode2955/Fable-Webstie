@@ -13,13 +13,13 @@ type Message = {
 };
 
 const FALLBACK =
-  "I don't have an answer for that one yet — try asking about Jett's work, school, projects, or how to get in touch. For anything else, email jett@insurancecenterut.com.";
+  "I don't have an answer for that one yet — try asking about Jett's work, school, projects, or how to get in touch. For anything else, email jett@theinsurancecenter.com.";
 
 const INTRO =
   "Hey, I'm an AI assistant that answers from the facts on this site. Ask me about Jett's work, background, projects, or how to reach him.";
 
 const RATE_LIMITED =
-  "You've asked a lot of questions in a short time. Give it a few minutes, or email jett@insurancecenterut.com.";
+  "You've asked a lot of questions in a short time. Give it a few minutes, or email jett@theinsurancecenter.com.";
 
 function normalize(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();

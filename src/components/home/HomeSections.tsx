@@ -679,13 +679,13 @@ export function ContactCTA() {
           <FadeIn delay={0.2}>
             <p className="text-on-primary-container/70 text-lg mb-10 max-w-xl mx-auto">Let me know.</p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-              <Button href="mailto:jett@insurancecenterut.com" icon="mail">Email Me</Button>
+              <Button href="mailto:jett@theinsurancecenter.com" icon="mail">Email Me</Button>
               <Button href="/contact" variant="onContainer" icon="arrow_forward">Get in Touch</Button>
             </div>
             <p className="mt-8 text-on-primary-container/70 text-sm">
               Or write directly:{' '}
-              <a href="mailto:jett@insurancecenterut.com" className="link-sweep hover:text-on-primary-container transition-colors">
-                jett@insurancecenterut.com
+              <a href="mailto:jett@theinsurancecenter.com" className="link-sweep hover:text-on-primary-container transition-colors">
+                jett@theinsurancecenter.com
               </a>
             </p>
           </FadeIn>

@@ -20,7 +20,7 @@ const RULE = '#c7ccc3';
 const contact = {
   name: 'Jett Iverson',
   title: 'Director of Marketing · Licensed Insurance Agent · AI Strategist',
-  line: 'Plain City, Utah  ·  jett@insurancecenterut.com  ·  linkedin.com/in/jettiverson',
+  line: 'Plain City, Utah  ·  jett@theinsurancecenter.com  ·  linkedin.com/in/jettiverson',
 };
 
 const experience = [

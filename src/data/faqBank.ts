@@ -118,14 +118,14 @@ export const faqBank: FaqEntry[] = [
     question: 'How do I contact Jett?',
     keywords: ['contact', 'email', 'reach', 'get in touch', 'phone', 'hire', 'reach out', 'connect'],
     answer:
-      'Email is the fastest way to reach Jett: jett@insurancecenterut.com. You can also find him on LinkedIn (linkedin.com/in/jettiverson), Instagram (@jett_iverson), or GitHub (github.com/AirplaneMode2955) — or use the Contact page.',
+      'Email is the fastest way to reach Jett: jett@theinsurancecenter.com. You can also find him on LinkedIn (linkedin.com/in/jettiverson), Instagram (@jett_iverson), or GitHub (github.com/AirplaneMode2955) — or use the Contact page.',
   },
   {
     id: 'available',
     question: 'Is Jett open to freelance work or consulting?',
     keywords: ['available', 'hire', 'freelance', 'consulting', 'open to work', 'hiring jett', 'collaborate'],
     answer:
-      "Jett is open to interesting side projects and consulting conversations — specifically SEO & GEO audits/strategy, marketing systems and automation builds, writing or speaking on AI and marketing, and other ambitious ideas. Reach out at jett@insurancecenterut.com.",
+      "Jett is open to interesting side projects and consulting conversations — specifically SEO & GEO audits/strategy, marketing systems and automation builds, writing or speaking on AI and marketing, and other ambitious ideas. Reach out at jett@theinsurancecenter.com.",
   },
   {
     id: 'content',
