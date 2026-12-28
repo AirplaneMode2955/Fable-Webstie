@@ -483,8 +483,8 @@ describe('Retro Open', () => {
 
   it('hands out milestone costumes once, at the right hole, and never sells them', () => {
     const w = E.wallet(null), got: [number, string][] = [];
-    for (let i = 1; i <= 120; i++) for (const id of E.bank(w, E.wages(5, 4))) got.push([i, id]);
-    expect(got).toEqual([[10, 'ball'], [25, 'oldtimer'], [50, 'bigfoot'], [100, 'gold']]);
+    for (let i = 1; i <= 520; i++) for (const id of E.bank(w, E.wages(5, 4))) got.push([i, id]);
+    expect(got).toEqual([[5, 'divot'], [10, 'ball'], [25, 'oldtimer'], [50, 'bigfoot'], [75, 'flag'], [100, 'gold'], [150, 'splits'], [200, 'goldputt'], [300, 'robot'], [500, 'halo']]);
     expect(E.buy(w, 'gold')).toBe(false);
     expect(E.nextUp(w)).toBe(null);
   });
@@ -493,7 +493,41 @@ describe('Retro Open', () => {
     for (const bad of [null, 5, 'x', [], { tokens: 'lots', own: 'all', wear: 3 }, { tokens: -4, own: ['__proto__', 'nope', 7, null], wear: { hat: 'constructor' } }])
       expect(E.wallet(bad)).toMatchObject({ tokens: 0, holes: 0, own: [], wear: {} });
     // wearing something you do not own, or in the wrong place, does not stick
-    expect(E.wallet({ tokens: 3, holes: 5, own: ['cone', 'cone', 'gold'], wear: { hat: 'cone', suit: 'gold', club: 'cone' } })).toEqual({ v: 1, tokens: 3, holes: 5, own: ['cone'], wear: { hat: 'cone' } });
+    expect(E.wallet({ tokens: 3, holes: 5, own: ['cone', 'cone', 'gold'], wear: { hat: 'cone', suit: 'gold', club: 'cone' } })).toEqual({ v: 1, tokens: 3, holes: 5, beat: 0, feats: [], own: ['cone'], wear: { hat: 'cone' } });
+  });
+
+  it('keeps the shop and the trophy case apart', () => {
+    const rich = { ...E.wallet(null), tokens: 1e5 };
+    for (const id in E.WARDROBE) {
+      const it = E.WARDROBE[id];
+      expect([it.cost, it.at, it.beat, it.feat].filter(v => v !== undefined), id).toHaveLength(1);
+      expect(E.owns(rich, id), id).toBe(false);
+      expect(E.buy(rich, id), id).toBe(!!it.cost);
+      if (!it.cost) expect(E.how(id), id).toBeTruthy();
+    }
+  });
+
+  it('gives out trophies for heads, wins and rare shots, once each', () => {
+    const w = E.wallet(null);
+    expect(E.climb(w, 3)).toEqual([]);
+    expect(E.climb(w, 0)).toEqual(['daily']);
+    expect(E.climb(w, 0)).toEqual([]);
+    expect(E.feat(w, 'major')).toEqual(['jacket']);
+    expect(E.feat(w, 'major')).toEqual([]);
+    expect(E.feat(w, undefined)).toEqual([]);
+    expect(E.wear(w, 'jacket')).toBe(true);
+    expect(E.wallet(JSON.parse(JSON.stringify(w)))).toEqual(w);
+    expect(E.wallet({ beat: 99, feats: ['nope', 'ace', 'ace'] })).toMatchObject({ beat: 15, feats: ['ace'] });
+    expect(E.feats(1, 3, false, 0)).toEqual(['ace']);
+    expect(E.feats(3, 5, false, 45)).toEqual(['eagle', 'bomb']);
+    expect(E.feats(4, 4, true, 0)).toEqual(['chip']);
+    expect(E.feats(4, 4, false, 29)).toEqual([]);
+  });
+
+  it('match play alone cannot buy most of the shop', () => {
+    const wall = E.LADDER.reduce((a: number, _: string, i: number) => a + E.rungPay(i, i), 0);
+    const shop = Object.values<any>(E.WARDROBE).reduce((a, q) => a + (q.cost || 0), 0);
+    expect(wall).toBeLessThan(shop / 3);
   });
 
   it('random 9 is nine different holes from everywhere, with pro shop stops', () => {

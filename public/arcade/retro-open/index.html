@@ -107,10 +107,10 @@ body[data-look=pocket] :is(#bag button,#swing,.btns button):not(.alt,.dark){box-
 .purse{display:flex;align-items:center;gap:10px;background:var(--panel);box-shadow:inset 0 0 0 2px var(--line);padding:10px 12px}.purse b{font:12px/1.5 var(--head)}.purse.new{box-shadow:inset 0 0 0 2px var(--gold)}
 .coin{flex:none;width:22px;height:22px;background:#ffc83d;box-shadow:inset -4px -4px 0 #c98a1e,inset 4px 4px 0 #fff0b0;clip-path:polygon(25% 0,75% 0,75% 12%,88% 12%,88% 25%,100% 25%,100% 75%,88% 75%,88% 88%,75% 88%,75% 100%,25% 100%,25% 88%,12% 88%,12% 75%,0 75%,0 25%,12% 25%,12% 12%,25% 12%)}
 .stage{display:flex;gap:16px;align-items:center}.stage>div{flex:1;min-width:0}.stage p{margin-bottom:8px}.stage .purse{background:none;box-shadow:none;padding:0}#lkc{flex:none;width:252px;height:228px;box-shadow:0 0 0 3px var(--line)}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 12px}.tabs button{padding:12px 2px;font-size:9px;min-height:44px}.tabs button[aria-pressed=true]{background:var(--gold);color:#2b1c00}
+.secs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 8px}.secs button{padding:14px 4px;font-size:10px}.secs button[aria-pressed=true]{background:var(--gold);color:#2b1c00}#prog p{margin:0 0 6px}#prog .bar{height:12px;border:2px solid var(--line);margin:0 0 12px;background:#0d0f24}.bar i{display:block;height:100%;background:var(--gold)}.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 12px}.tabs button{padding:12px 2px;font-size:9px;min-height:44px}.tabs button[aria-pressed=true]{background:var(--gold);color:#2b1c00}
 .rack{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}.rack button{background:var(--panel);color:var(--cream);box-shadow:inset 0 0 0 2px var(--line);padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 .rack canvas{width:80px;height:80px}.rack b{font:9px/1.4 var(--head);font-weight:400;min-height:25px;display:flex;align-items:center}.rack span{font:18px/1 var(--body);color:var(--gold)}.rack canvas.wide{height:67px;margin:6px 0 7px}@media(min-height:560px){.stage{position:sticky;top:0;z-index:1;background:var(--ink);padding:10px 0 10px 3px;margin:-10px 0 0 -3px}}@media(max-height:559px){#lkc{width:126px;height:114px}}.rack .far span{color:var(--dim)}.rack button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff}.rack .worn{box-shadow:inset 0 0 0 3px var(--gold)}
-#lks{margin:12px 0 0}.lkb{position:sticky;bottom:0;padding:10px 0 12px;background:var(--ink)}
+#lks{margin:8px 0 0}.lkb{position:sticky;bottom:0;padding:10px 0 12px;background:var(--ink)}
 @media(max-width:620px){#lkc{width:168px;height:152px}.stage h2{font-size:14px}.stage p{font-size:19px}.stage{gap:12px}.rack{grid-template-columns:repeat(3,1fr)}}
 .nm{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
 #nm,#link{font:16px/1.2 var(--head);color:#fff;background:#0d0f24;border:2px solid var(--line);padding:10px;width:200px;max-width:100%;text-transform:uppercase;border-radius:0}
@@ -626,25 +626,40 @@ const callIt=(s,par)=>s===1?'HOLE IN ONE':({'-3':'ALBATROSS','-2':'EAGLE','-1':'
 const tied=R=>{const b=board(R),me=b.find(r=>r.me);return me.pos===1?b.filter(r=>!r.me&&r.pos===1).map(r=>r.name):[]};
 
 /* ---------- the locker room: looks only, nothing here changes a shot ---------- */
-/* cost is in tokens. at is how many holes you have to finish, and then it is free. */
+/* Two kinds of thing, never both. The shop: cost, in tokens.
+   The trophy case: earned, never sold. at is holes finished, beat is a match play head, feat is something you did. */
 const WARDROBE={
   party:{kind:'hat',name:'PARTY HAT',cost:4},chef:{kind:'hat',name:'CHEF HAT',cost:5},cone:{kind:'hat',name:'TRAFFIC CONE',cost:6},cowboy:{kind:'hat',name:'COWBOY HAT',cost:8},
   propeller:{kind:'hat',name:'PROPELLER CAP',cost:8},ski:{kind:'hat',name:'SKI GOGGLES',cost:9},top:{kind:'hat',name:'TOP HAT',cost:10},viking:{kind:'hat',name:'VIKING HELMET',cost:12},
-  jello:{kind:'hat',name:'GREEN JELLO',cost:12},duck:{kind:'hat',name:'RUBBER DUCK',cost:12},wizard:{kind:'hat',name:'WIZARD HAT',cost:15},ball:{kind:'hat',name:'GOLF BALL HEAD',at:10},
+  jello:{kind:'hat',name:'GREEN JELLO',cost:12},duck:{kind:'hat',name:'RUBBER DUCK',cost:12},wizard:{kind:'hat',name:'WIZARD HAT',cost:15},ball:{kind:'hat',name:'GOLF BALL HEAD',at:10},ufo:{kind:'hat',name:'UFO',cost:40},
   mummy:{kind:'suit',name:'TP MUMMY',cost:15},banana:{kind:'suit',name:'BANANA',cost:18},hotdog:{kind:'suit',name:'HOT DOG',cost:20},bees:{kind:'suit',name:'BEEKEEPER',cost:20},
   chicken:{kind:'suit',name:'CHICKEN',cost:24},shark:{kind:'suit',name:'SHARK',cost:26},astro:{kind:'suit',name:'ASTRONAUT',cost:28},dino:{kind:'suit',name:'T. REX',cost:35},
   oldtimer:{kind:'suit',name:'OLD TIMER',at:25},bigfoot:{kind:'suit',name:'BIGFOOT',at:50},gold:{kind:'suit',name:'SOLID GOLD',at:100},
   noodle:{kind:'club',name:'POOL NOODLE',cost:6},candy:{kind:'club',name:'CANDY CANE',cost:8},bread:{kind:'club',name:'BAGUETTE',cost:10},trout:{kind:'club',name:'BIG TROUT',cost:14},laser:{kind:'club',name:'LASER SWORD',cost:20},
-  headspin:{kind:'dance',name:'HEADSPIN',cost:12},guitar:{kind:'dance',name:'AIR GUITAR',cost:12},flip:{kind:'dance',name:'BACKFLIP',cost:16}};
+  headspin:{kind:'dance',name:'HEADSPIN',cost:12},guitar:{kind:'dance',name:'AIR GUITAR',cost:12},flip:{kind:'dance',name:'BACKFLIP',cost:16},
+  bolt:{kind:'club',name:'LIGHTNING BOLT',cost:45},knight:{kind:'suit',name:'KNIGHT',cost:50},disco:{kind:'suit',name:'DISCO BALL',cost:60},dragon:{kind:'suit',name:'DRAGON',cost:75},
+  divot:{kind:'hat',name:'DIVOT',at:5},flag:{kind:'club',name:'FLAGSTICK',at:75},splits:{kind:'dance',name:'THE SPLITS',at:150},goldputt:{kind:'club',name:'GOLD PUTTER',at:200},robot:{kind:'suit',name:'ROBOT',at:300},halo:{kind:'hat',name:'HALO',at:500},
+  ...Object.fromEntries([['daily','BUCKET CAP'],['bubble','BUBBLE'],['rickety','TAPED UP CAP'],['fill','FULL MUG'],['palm','PALM TREE'],['speech','SPEECH BUBBLE'],['finale','FINALE HAT'],['cupcake','CUPCAKE'],['drift','DRIFTWOOD'],['bison','BISON HORNS'],['nickel','ROCKER HAIR'],['shuffle','SHUFFLE VISOR'],['roary','ROAR EARS'],['scooter','SCOOTER HELMET'],['lion','LION KING']].map(([k,name],beat)=>[k,{kind:'hat',name,beat}])),
+  beehive:{kind:'hat',name:'BEEHIVE',feat:'utah'},snorkel:{kind:'hat',name:'SNORKEL',feat:'beach'},jacket:{kind:'suit',name:'GREEN JACKET',feat:'major'},
+  ace:{kind:'hat',name:'ACE CARD',feat:'ace'},eagle:{kind:'hat',name:'EAGLE',feat:'eagle'},windmill:{kind:'hat',name:'WINDMILL',feat:'bomb'},chip:{kind:'hat',name:'POTATO CHIP',feat:'chip'}};
+const BOMB=30,FEATS={utah:'winning the Utah Open',beach:'winning the Beach Open',major:'winning The Major',ace:'making a hole in one',eagle:'making an eagle',bomb:'holing a putt from '+BOMB+' feet or more',chip:'chipping one in'};
+/* what you did to earn it, and which shelf of the trophy case it sits on */
+const how=id=>{const q=WARDROBE[id];return q.at?'finishing '+q.at+' holes':q.feat?FEATS[q.feat]:q.beat!=null?'beating '+LADDER[q.beat]+' in match play':''};
+const shelf=id=>{const q=WARDROBE[id];return q.cost?'shop':q.at?'holes':q.beat!=null?'heads':['utah','beach','major'].includes(q.feat)?'wins':'shots'};
 /* read a saved wallet, trusting nothing in it */
 function wallet(s){
-  const n=v=>Math.max(0,Math.min(1e6,Math.floor(+v||0))),w={v:1,tokens:n(s&&s.tokens),holes:n(s&&s.holes),own:[],wear:{}};
+  const n=v=>Math.max(0,Math.min(1e6,Math.floor(+v||0))),w={v:1,tokens:n(s&&s.tokens),holes:n(s&&s.holes),beat:Math.min(LADDER.length,n(s&&s.beat)),feats:Object.keys(FEATS).filter(k=>s&&Array.isArray(s.feats)&&s.feats.includes(k)),own:[],wear:{}};
   w.own=[...new Set(s&&Array.isArray(s.own)?s.own:[])].filter(k=>has2(k)&&WARDROBE[k].cost);
   for(const k of ['hat','suit','club']){const id=s&&s.wear&&s.wear[k];if(has2(id)&&WARDROBE[id].kind===k&&owns(w,id))w.wear[k]=id}
   return w;
 }
 const has2=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(WARDROBE,k);
-const owns=(w,id)=>WARDROBE[id].at?w.holes>=WARDROBE[id].at:w.own.includes(id);
+const owns=(w,id)=>{const q=WARDROBE[id];return q.cost?w.own.includes(id):q.at?w.holes>=q.at:q.feat?w.feats.includes(q.feat):w.beat>q.beat};
+/* both return anything newly unlocked */
+function feat(w,f){if(!FEATS[f]||w.feats.includes(f))return [];w.feats.push(f);return Object.keys(WARDROBE).filter(k=>WARDROBE[k].feat===f)}
+function climb(w,i){if(i!==w.beat||i>=LADDER.length)return [];w.beat++;return Object.keys(WARDROBE).filter(k=>WARDROBE[k].beat===i)}
+/* the rare shots in one finished hole. putt is how many feet the last putt was. */
+const feats=(s,par,chipIn,putt)=>[s===1&&'ace',s>1&&s-par<=-2&&'eagle',putt>=BOMB&&'bomb',chipIn&&'chip'].filter(Boolean);
 /* one token for finishing any hole, more for doing it well */
 function wages(s,par,chipIn){const d=s-par,l=[['Hole finished',1]];if(s===1)l.push(['Hole in one',10]);else if(d<=-2)l.push(['Eagle',3]);else if(d===-1)l.push(['Birdie',1]);if(chipIn)l.push(['Chip-in',1]);return l}
 /* bank a hole. Returns anything it unlocked. */
@@ -657,7 +672,7 @@ const nextUp=w=>Object.keys(WARDROBE).filter(k=>WARDROBE[k].at>w.holes).sort((a,
 const root10=n=>n<100?n:n-n%10;
 /* match play: fifteen heads, easiest first. Three holes each, then sudden death. */
 const LADDER=['JOHN DAILY','BUBBLE WATSON','RICKETY FOWLER','FILL NICKELSON','ARNOLD PALMTREE','JORDAN SPEECH','TONY FINALE','CREEKS CUPCAKE','TOMMY DRIFTWOOD','BISON DeSHAMPOO','JACK NICKELBACK','XANDER SHUFFLEBOARD','ROARY McDIVOT','SCOOTER SHUFFLER','LION FOREST'];
-const rungSkill=i=>.1+i*.085,rungPay=(i,beat)=>i<beat?2:i===LADDER.length-1?40:4+i*2;
+const rungSkill=i=>.1+i*.085,rungPay=(i,beat)=>i<beat?2:i===LADDER.length-1?20:3+i;
 function matchRound(i,seed){
   const rng=seeded(seed),pick=p=>{const l=HOLES.map((_,n)=>n).filter(n=>HOLES[n].par===p&&!got.includes(n));const n=l[Math.floor(rng()*l.length)];got.push(n);return n},got=[];
   pick(4);pick(3);pick(4);return {v:1,kind:MATCH,match:1,foe:i,seed,luck:seed,holes:got,i:0,mine:[],res:[],pros:[],perks:[],bag:{sticky:1,skip:1,rocket:1}};
@@ -691,7 +706,7 @@ function standoff(s,mine,foes){
 const realHole=n=>Number.isInteger(n)&&(n>=0&&n<HOLES.length||n>=100&&n<100+FANTASY.length*10&&n%10<4||n>=NASTY&&n<NASTY+HOLES.length*10&&n%10<4),okCard=q=>Array.isArray(q.h)&&Array.isArray(q.s)&&q.h.length===q.s.length&&q.h.length<=9&&q.h.every(realHole)&&q.s.every(v=>Number.isInteger(v)&&v>0&&v<30);
 const RECS=5,records=l=>(Array.isArray(l)?l:[]).filter(q=>q&&Number.isInteger(q.r)&&Math.abs(q.r)<60).map(q=>({n:cleanName(String(q.n||''))||'YOU',r:q.r,...(okCard(q)?{h:q.h,s:q.s}:{})})).sort((a,b)=>a.r-b.r).slice(0,RECS);
 function enter(l,r,n,c){l=records(l);let i=l.findIndex(q=>r<q.r);if(i<0)i=l.length;if(i>=RECS)return {l,at:-1};l.splice(i,0,{n:cleanName(n||'')||'YOU',r,...(c&&okCard(c)?{h:c.h,s:c.s}:{})});return {l:l.slice(0,RECS),at:i}}
-root.RetroOpen={MAJOR,MAJORS,MATCH,LADDER,RANGE,rungSkill,rungPay,matchRound,matchState,WILD,encore,rivalShot,standoff,records,enter,WARDROBE,wallet,owns,wages,bank,buy,wear,nextUp,dice,outcome,COAST,COURSE,hole,FANTASY,NASTY,CORNERS,daily,dayOf,pack,unpack,rank,cleanName,nearFt,pinOf,isChip,chipPath,chipPace,ground,G,SURF,CLUBS,HOLES,BALLS,PERKS,PROS,WATER,GREEN,FRINGE,SAND,FAIRWAY,TEE,ROUGH,DEEP,OUT,DRIVER,WEDGE,PUTTER,seeded,hash,surfAt,waterD,slopeAt,greenD,chain,start,has,lieOf,toPin,pinAim,canUse,reach,zones,needleSpeed,needle,grade,airTime,ring,shoot,BEND,GIMME,OVER,puttPath,puttPace,puttTell,heightAt,plan,forecast,windHelp,spinCtl,cupR,step,run,runOut,suggest,proHole,round,deal,land,dropOf,launch,parOf,board,shopAt,offers,take,callIt,tied,sum};
+root.RetroOpen={FEATS,how,shelf,feat,feats,climb,MAJOR,MAJORS,MATCH,LADDER,RANGE,rungSkill,rungPay,matchRound,matchState,WILD,encore,rivalShot,standoff,records,enter,WARDROBE,wallet,owns,wages,bank,buy,wear,nextUp,dice,outcome,COAST,COURSE,hole,FANTASY,NASTY,CORNERS,daily,dayOf,pack,unpack,rank,cleanName,nearFt,pinOf,isChip,chipPath,chipPace,ground,G,SURF,CLUBS,HOLES,BALLS,PERKS,PROS,WATER,GREEN,FRINGE,SAND,FAIRWAY,TEE,ROUGH,DEEP,OUT,DRIVER,WEDGE,PUTTER,seeded,hash,surfAt,waterD,slopeAt,greenD,chain,start,has,lieOf,toPin,pinAim,canUse,reach,zones,needleSpeed,needle,grade,airTime,ring,shoot,BEND,GIMME,OVER,puttPath,puttPace,puttTell,heightAt,plan,forecast,windHelp,spinCtl,cupR,step,run,runOut,suggest,proHole,round,deal,land,dropOf,launch,parOf,board,shopAt,offers,take,callIt,tied,sum};
 })(typeof self!=='undefined'?self:this);
 </script>
 <script>
@@ -958,7 +973,19 @@ const HATS={
   wizard(q){q.st('#6a48c8',-22,[0,0,1,1,1,2,2,3,3,3,4,4,5,5,6,6]);q('#ffd84c',-1,-14,2,2);q('#ffd84c',2,-10,1,1);q('#ffd84c',-4,-9,2,2);q('#ffffff',1,-17,1,1);q('#ffd84c',-6,-7,13,1);q(INK,-12,-6,25,4);q('#6a48c8',-11,-5,23,2);q('#8c6cec',-9,-5,8,1)},
   ball(q){q.st('#ffffff',-10,[3,5,7,8,8,9,9,9,9,9,9,9,8,8,7,5,3]);for(let j=0;j<4;j++)for(let i=0;i<4;i++){const x=-7+i*4+(j&1)*2;if(j<3||i>0&&i<3)q('#c4ccd8',x,[-8,-5,5,7][j],1,1)}},
 };
-/* the pros' heads. Same kind of drawing as a hat, but not for sale. */
+/* showpieces and trophies */
+Object.assign(HATS,{
+  ufo(q,t){const w=calm?0:Math.floor(t*5);for(let i=0;i<5;i++)q('rgba(160,255,190,.28)',-5-i,-11+i*2,11+i*2,2);q.st('#9fe0ff',-20,[2,3,4,4]);q('#58d06a',-1,-18,3,3);q.st('#98a4b8',-16,[7,11,12,9]);for(let i=0;i<5;i++)q((i+w)%2?'#ffc83d':'#f0404c',-9+i*4,-14,2,1)},
+  divot(q){q.st('#7a4a24',-10,[6,7,6]);q('#5a3418',-4,-9,2,1);q('#5a3418',3,-8,2,1);q('#58a05c',-7,-13,15,3);for(const [x,h] of [[-6,2],[-3,4],[0,2],[2,5],[5,3]])q('#78c868',x,-12-h,1,h);q('#ffffff',-1,-16,4,1);q('#ffffff',0,-15,2,4)},
+  halo(q,t){const y=-15+(calm?0:Math.round(Math.sin(t*3)));for(let a=0;a<32;a++){const u=a/32*TAU;q(Math.sin(u)<0?'#e0a01c':'#ffe07c',Math.round(Math.cos(u)*9),Math.round(y+Math.sin(u)*2.4),2,2)}for(const m of [-1,1])for(let i=0;i<3;i++)q('#ffffff',m<0?-14+i:8,-3+i*3,7-i,2)},
+  beehive(q,t){q.st('#e0a030',-20,[3,5,6,7,7,8,8,9,9,9,9,8]);for(const [y,w] of [[-17,6],[-14,7],[-11,9]])q('#a86c1c',-w,y,w*2+1,1);q(INK,-2,-13,4,4);for(let i=0;i<3;i++){const a=(calm?1:t*(2+i*.6))+i*2.1,x=Math.cos(a)*13,y=-14+Math.sin(a*1.6)*6;q(INK,x-1,y-1,4,3);q('#ffc83d',x,y,2,1)}},
+  snorkel(q){q('#2b2f55',-7,-4,15,1);q(INK,-6,-5,14,7);q('#3ce0d0',-5,-4,12,5);q('#9fe8ff',-4,-3,10,3);q('#ffffff',-3,-3,2,1);q('#ff8c2c',8,-16,3,20);q('#f0404c',8,-16,3,3);q('#ff8c2c',3,4,8,2)},
+  ace(q){q(INK,-6,-23,13,17);q('#ffffff',-5,-22,11,15);q('#f0404c',-4,-21,2,3);q('#f0404c',3,-11,2,3);q('#f0404c',-2,-17,2,2);q('#f0404c',1,-17,2,2);q('#f0404c',-2,-15,5,2);q('#f0404c',-1,-13,3,1);q('#f0404c',0,-12,1,1);q.st(INK,-7,[6])},
+  eagle(q,t){const f=calm?0:Math.sin(t*5)>0?2:0;for(const m of [-1,1])for(let i=0;i<4;i++)q(i%2?'#7a4a24':'#5a3418',m<0?-6-i*2:5+i*2,-15-i*f+i,3,6-i);q.st('#5a3418',-15,[3,4,4,4,4,3]);q.st('#ffffff',-20,[2,3,3,3,2]);q(INK,1,-18,1,1);q('#ffc83d',3,-18,3,2);q('#ffc83d',-3,-9,2,3);q('#ffc83d',2,-9,2,3)},
+  windmill(q,t){q.st('#f0f4fc',-18,[2,3,3,4,4,5,5,6,6,7,7]);q('#f0404c',-3,-20,7,2);q('#a83038',-1,-11,3,4);const a=calm?.4:t*3;for(let i=0;i<4;i++)for(let r=2;r<11;r++)q(r>4?'#ffc83d':'#7a4a24',Math.round(Math.cos(a+i*TAU/4)*r),Math.round(-16+Math.sin(a+i*TAU/4)*r),2,2);q(INK,0,-16,2,2)},
+  chip(q){q('#f0c040',-10,-14,5,4);q('#f0c040',6,-14,5,4);q.st('#f0c040',-12,[5,8,9,9,8,6]);q('#ffe08c',-7,-11,8,1);q('#c8881c',-9,-13,2,1);q('#c8881c',8,-13,2,1);for(const [x,y] of [[-4,-9],[1,-10],[4,-8],[-1,-8]])q('#c8881c',x,y,1,1)},
+});
+/* the pros' heads. Beat one and the hat is yours. */
 Object.assign(HATS,{
   daily(q){q.st('#e8e4d4',-12,[2,4,6,7,8,8,8]);for(let i=0;i<3;i++)q('#8a8678',-5+i,-10+i*2,9-i,1);q('#f0c860',-7,-3,2,9);q('#f0c860',5,-3,2,9)},
   bubble(q){for(let a=0;a<40;a++){const t=a/40*TAU;q('#9fe0ff',Math.round(Math.cos(t)*10),Math.round(-1+Math.sin(t)*10),2,2)}q('#ffffff',-6,-8,3,2);q('#ffffff',-7,-6,1,2);q.st('#7a4a24',-8,[4,5,6,6])},
@@ -1017,6 +1044,22 @@ const SUITS={
   bigfoot:{top:'#7c5030',arm:'#7c5030',hand:'#7c5030',leg:'#7c5030',shoe:'#a87850',w:12,big:1,
     deco(at){at(.1,-3,'#5c3820',1,3);at(.4,2,'#5c3820',1,3);at(.7,-1,'#9c6c44',1,3);at(.9,3,'#5c3820',1,2);at(.3,-1,'#9c6c44',1,2)},
     hood(q,skin,side){q.st('#7c5030',-12,[1,3,5,6,7,8,8,8,8,8,8,8,8,8,8,8,8,8,7,5]);q('#9c6c44',-2,-11,1,4);q('#5c3820',-6,-5,1,5);q('#5c3820',6,-3,1,5);q('#9c6c44',2,-9,1,3);q('#5c3820',-7,4,1,3);q.hole('#c89468',side);q('#5c3820',(side?2:0)-4,-3,9,2)},up:5},
+  knight:{top:'#98a4b8',arm:'#98a4b8',hand:'#c8d0e0',leg:'#98a4b8',shoe:'#5c6880',w:9,eyes:'#ffc83d',
+    deco(at){at(.5,0,'#c8d0e0',5,8);at(.55,0,'#f0404c',1,6);at(.55,0,'#f0404c',4,2);at(.05,0,'#5c6880',9,2)},
+    hood(q,skin,side,t){const w=calm?0:Math.round(Math.sin(t*4));q('#f0404c',-2,-17,3,7);q('#f0404c',-6+w,-18,5,4);q('#c03040',-9+w,-15,4,4);q.st('#98a4b8',-10,[3,5,6,7,7,7,7,7,7,7,7,7,7,7,7,6,5]);q('#c8d0e0',-4,-8,2,5);const d=side?2:0;q(INK,d-6,-1,12,4);q('#5c6880',d-1,3,1,4);for(const x of [-4,2])q(INK,d+x,5,2,1)},up:6},
+  disco:{top:'#aab4cc',arm:'#5a48c8',hand:0,leg:'#5a48c8',shoe:'#ffffff',w:8,eyes:'#ffffff',
+    deco(at){at(.8,0,'#f4e6d0',3,4);at(.65,0,'#ffc83d',1,2);at(.3,-2,'#ffffff',2,2);at(.45,2,'#ff9cc8',2,2)},
+    hood(q,skin,side,t){const n=calm?0:Math.floor(t*6);for(let y=-10;y<9;y++){const u=Math.floor(Math.sqrt(100-y*y));for(let x=-u;x<=u;x++){const a=Math.floor((x+40)/3),b=Math.floor((y+40)/3),h=(a*7+b*13+n)%9;q((x+40)%3===0||(y+40)%3===0?'#5c6880':h===0?'#ffffff':h===3?'#ff9cc8':h===5?'#9fe0ff':'#aab4cc',x,y,1,1)}}q(INK,-6,-2,5,4);q(INK,2,-2,5,4);q(INK,-1,-1,3,1)},up:5},
+  dragon:{top:'#c83040',arm:'#c83040',hand:'#c83040',leg:'#c83040',shoe:'#ffc83d',w:12,
+    back(at){for(const m of [-1,1]){at(.75,m*13,INK,8,15);at(.75,m*13,'#8c2030',6,13);at(.95,m*16,'#ffc83d',2,4)}},
+    deco(at){for(const u of [.15,.4,.65])at(u,0,'#ffc83d',7,2);at(.88,0,'#ffc83d',5,2)},
+    hood(q,skin,side,t){for(const m of [-1,1]){q('#ffe07c',m<0?-8:6,-17,3,6);q('#ffe07c',m<0?-10:8,-20,3,4)}q.st('#c83040',-13,[4,6,7,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,7,5]);q('#8c2030',-1,-13,3,5);q('#ffc83d',-6,-9,3,3);q('#ffc83d',4,-9,3,3);q(INK,-5,-8,1,2);q(INK,5,-8,1,2);q.hole(skin,side)},
+    over(q,t,side){const u=calm?.3:t%2.4;if(u<.8)for(let i=0;i<6;i++){const r=i*2+u*8;q(i<2?'#ffffff':i<4?'#ffc83d':'#ff8c2c',(side?7:4)+r,3-i*.4+Math.sin(i+t*20),3+i*.5,3+i*.5)}},up:7},
+  robot:{top:'#8890a8',arm:'#c0c8d8',hand:'#5c6880',leg:'#5c6880',shoe:'#2b2f55',w:12,eyes:'#58ff7a',
+    deco(at){at(.55,0,INK,9,7);at(.65,-2,'#58ff7a',2,1);at(.65,2,'#f0404c',2,1);at(.45,0,'#ffc83d',6,1)},
+    hood(q,skin,side,t){const on=calm||Math.floor(t*3)%2;q('#5c6880',0,-16,1,6);q(on?'#f0404c':'#7a2030',-1,-18,3,3);q(INK,-9,-11,19,18);q('#c0c8d8',-8,-10,17,16);q('#8890a8',-8,4,17,2);q('#5c6880',-10,-4,2,5);q('#5c6880',9,-4,2,5);const d=side?2:0;q(INK,d-6,-3,12,9)},up:9},
+  jacket:{top:'#1c7c44',arm:'#1c7c44',hand:0,leg:'#c8b890',shoe:'#ffffff',w:8,cap:'#1c7c44',
+    deco(at){at(.8,0,'#ffffff',3,5);at(.75,0,'#ffc83d',1,4);at(.45,0,'#ffc83d',1,1);at(.25,0,'#ffc83d',1,1);at(.65,3,'#ffc83d',2,2)},up:0},
   gold:{top:'#ffc83d',arm:'#ffc83d',hand:'#ffe07c',leg:'#ffc83d',shoe:'#c98a1e',w:6,skin:'#ffe07c',cap:'#e0a01c',
     deco(at){at(.5,-1,'#fff4b8',1,8);at(.05,0,'#c98a1e',6,1)},
     over(q,t){const u=calm?.3:t%1.6;if(u<.5){const n=u<.25?1:2,x=[-8,9,-3][Math.floor(t/1.6)%3],y=[-7,2,-11][Math.floor(t/1.6)%3];q('#ffffff',x-n,y,n*2+1,1);q('#ffffff',x,y-n,1,n*2+1)}},up:0},
@@ -1026,6 +1069,9 @@ const CLUBS={
   candy:(s,k)=>{s(0,1,k*3+2,INK);s(0,1,k*3,'#ffffff');for(let i=0;i<4;i++)s(i*.25+.06,i*.25+.06,k*3,'#f0404c');s(1,1,k*5+2,INK);s(1,1,k*5,'#ffffff');s(1,1,k*2,'#f0404c')},
   bread:(s,k)=>{s(.12,1,k*4+2,INK);s(0,.2,k+2,INK);s(.12,1,k*4,'#d89848');for(let i=1;i<6;i++)s(i*.16+.05,i*.16+.06,k*3,'#fce0a0')},
   trout:(s,k)=>{s(0,.06,k*5+2,INK);s(0,.06,k*5,'#5c8c78');s(.12,.2,k*2+2,INK);s(.12,.2,k*2,'#5c8c78');s(.28,.95,k*5+2,INK);s(.28,.95,k*5,'#7cac94');s(.35,.8,k*2,'#f08c8c');s(.92,.92,k*2,'#ffffff');s(.94,.94,k,INK)},
+  bolt:(s,k)=>{s(0,1,k*3+3,'rgba(255,240,120,.4)');for(let i=0;i<4;i++){s(i*.25,i*.25+.22,k*(i&1?2:4)+2,INK);s(i*.25,i*.25+.22,k*(i&1?2:4),i&1?'#ffffff':'#ffe03c')}},
+  flag:(s,k)=>{s(0,1,k+2,INK);s(0,1,k,'#ffffff');s(.68,.98,k*6+2,INK);s(.7,.96,k*6,'#f0404c')},
+  goldputt:(s,k)=>{s(0,1,k+2,INK);s(0,.25,k*2,'#5a3418');s(.25,1,k,'#ffe07c');s(.95,1,k*5+2,INK);s(.96,1,k*5,'#ffc83d')},
   laser:(s,k)=>{s(.2,1,k*5+1,'rgba(88,255,122,.35)');s(.2,1,k*2+1,'#58ff7a');s(.2,1,Math.max(1,k),'#ffffff');s(0,.18,k*2+2,INK);s(0,.18,k*2,'#aab4cc')},
 };
 /* hands to club head. False means draw the ordinary club. */
@@ -1091,7 +1137,7 @@ function swinger(p,bx,by,h,putt){
 let react=null;const DANCE=3.6; /* seconds before the scorecard. Tap to skip. */
 const setReact=(k,d)=>{react={k,d:d||0,t:0}};
 /* ---------- victory dances ---------- */
-const DANCES=['THE FLOSS','THE ROBOT','THE WORM','MOONWALK','DISCO FEVER','SPRINKLER','CHICKEN DANCE','GIDDY UP','HEADSPIN','AIR GUITAR','BACKFLIP'],DANCE_ID={8:'headspin',9:'guitar',10:'flip'};
+const DANCES=['THE FLOSS','THE ROBOT','THE WORM','MOONWALK','DISCO FEVER','SPRINKLER','CHICKEN DANCE','GIDDY UP','HEADSPIN','AIR GUITAR','BACKFLIP','THE SPLITS'],DANCE_ID={8:'headspin',9:'guitar',10:'flip',11:'splits'};
 const moves=()=>DANCES.map((_,i)=>i).filter(i=>!DANCE_ID[i]||E.owns(wal,DANCE_ID[i]));
 /* deal from the ones not seen lately, so it is a different dance every time */
 function dance(){let seen=store('danced')||[];let l=moves().filter(i=>!seen.includes(i));if(!l.length){seen=seen.slice(-1);l=moves().filter(i=>!seen.includes(i))}
@@ -1132,6 +1178,9 @@ function drawDance(n,t,x0,y0,o,still){
     if(air){G.gy-=up;turn(0,22,-Math.floor(v*4.99));body([0,17],[0,29],[[-6,8,-3],[6,8,3]],[[[-7,25],[-7,17]],[[7,25],[7,17]]]);head(0,37)}
     else if(u<=.45)body([0,12],[0,25],[[-7,0,-4],[7,0,4]],[[[-8,20],[-14,14]],[[8,20],[14,14]]]),head(0,33);
     else body([0,16],[0,30],[[-6,0],[6,0]],[[[-8,36],[-13,45]],[[8,36],[13,45]]]),head(0,38)}
+  else if(n===11){ /* hop, drop, and somehow back up */
+    const u=calm?1:t%1.8,dn=u<.4?0:u<.6?(u-.4)*5:u<1.3?1:Math.max(0,1-(u-1.3)*3),y=Math.round(16-dn*12)+(u<.4?Math.round(Math.sin(u/.4*Math.PI)*8):0),f=u<.4?Math.max(0,y-16):0;
+    body([0,y],[0,y+14],[[-6-dn*15,f,0],[6+dn*15,f,0]],dn>.6?[[[-9,y+18],[-13,y+26]],[[9,y+18],[13,y+26]]]:[[[-8,y+7],[-7,y]],[[8,y+7],[7,y]]]);head(0,y+22,dn>.6)}
   else{ /* rides the putter off into the sunset */
     G.cx+=calm?0:-16+t*11;const j=Math.abs(sn)*6,a=beat*Math.PI*1.5;club(-13,12+j,1.45,30);body([0,16+j],[1,30+j],[[-7,sn>0?4:0,-3],[8,sn>0?0:4,4]],[[[6,25+j],[10,16+j]],[[-6,37+j],[-7+(calm?0:Math.sin(a)*3),44+j]]]);head(2,38+j);
     for(let i=0;i<18;i++){const g=i/18*TAU,o=P(-7+Math.cos(g)*11,46+j+Math.sin(g)*3);R('#e8c070',o[0],o[1],2,1)}}
@@ -1209,7 +1258,7 @@ function dailyResult(day,prac){
   const h=prac?'PRACTICE: '+E.sum(prac.mine)+' ('+rel(E.sum(prac.mine)-par)+')':n>1?(me.pos===1?'YOU ARE ON TOP':all[0].name+' HAS YOU BEAT'):tot<par?'UNDER PAR. SHOW OFF.':tot===par?'LEVEL PAR. RESPECTABLE.':'IT IS SUPPOSED TO HURT';
   sheet('<h2>'+h+'</h2><p>'+(prac?'Nice, but only your first round counts. ':'')+'The Daily, day '+day+'. '+(n>1?'Level scores go to whoever hit it closer.':'Send your card and see who can beat it.')+'</p>'+purse()+standings(day)+
     '<p class="nm"><label for="nm">NAME ON THE CARD</label><input id="nm" maxlength="10" autocomplete="nickname" autocapitalize="characters" spellcheck="false" placeholder="YOUR NAME"></p><p class="dim" id="sent" role="status"></p><input id="link" readonly hidden aria-label="Challenge link">',
-    [['SEND YOUR SCORECARD',b=>sendCard(day,b)],['PRACTICE THESE HOLES',()=>playDaily(day,1),1],['TITLE',title,1]]);
+    [['SEND YOUR SCORECARD',b=>sendCard(day,b)],['PLAY THESE AGAIN',()=>playDaily(day,1),1],['TITLE',title,1]]);
   const i=$('nm');i.value=me.name||'';
   i.oninput=()=>{const v=E.cleanName(i.value);store('name',v);page(day,p=>p.cards.forEach(c=>{if(c.id===myId)c.name=v}))};
   i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')$('body').querySelector('.btns button').click()};
@@ -1257,7 +1306,7 @@ function nextHole(){
   /* a daily round picks up from the exact shot you left it on */
   if(roundR.pos){const p=roundR.pos;Object.assign(M,{x:p.x,y:p.y,lie:p.lie,strokes:p.strokes,near:p.near});if(p.x||p.y)M.z=0}
   tee(M.x,M.y);show(null);phase='intro';ph=0;busy(true);$('spin').style.display='none';$('dist').style.display='none';
-  tune=E.land(n)==='valley'&&H.theme===2?'dusk':E.land(n);beat=0;say(H.tip);info();shout(roundR.drill?(roundR.drill==='putt'?'PUTTING GREEN':H.name):roundR.match?(playoff?'EXTRA HOLE':'HOLE '+(roundR.i+1)+' OF 3'):playoff?'PLAYOFF':'HOLE '+(roundR.i+1),H.place+'  ·  PAR '+H.par+'  ·  '+H.len+' YD');
+  tune=E.land(n)==='valley'&&H.theme===2?'dusk':E.land(n);beat=0;say(H.tip);info();if(!roundR.drill)shout(roundR.match?(playoff?'EXTRA HOLE':'HOLE '+(roundR.i+1)+' OF 3'):playoff?'PLAYOFF':'HOLE '+(roundR.i+1),H.place+'  ·  PAR '+H.par+'  ·  '+H.len+' YD');
 }
 /* the result is booked the moment you swing, so closing the page is not a mulligan and never costs you a good one */
 const counts=()=>!!(roundR&&roundR.daily&&!roundR.practice);
@@ -1393,6 +1442,8 @@ function holeDone(){
   /* par or better, a chip-in, or any long putt earns a dance */
   const party=s<H.par*2&&(d<=0||chipIn||isPutt()&&hyp(M.from.x-PIN[0],M.from.y-PIN[1])>6);if(party)dance();else if(d>1)setReact('slump');
   pay(s,H.par,chipIn);
+  for(const f of E.feats(s,H.par,chipIn,isPutt()&&!M.gimme&&s<H.par*2?hyp(M.from.x-PIN[0],M.from.y-PIN[1])*3:0))award(E.feat(wal,f));
+  if(roundR.match&&d<0){const k=Object.keys(E.BALLS);roundR.bag[k[Math.floor(Math.random()*3)]]++}
   let won=null;
   if(duel){upNext=()=>{clearTimeout(wait);upNext=null;ballDown()};wait=setTimeout(upNext,party?DANCE*1000:calm?900:2100);return}
   bookHole(s,M.near);
@@ -1420,12 +1471,13 @@ function scoreScreen(won){
 let paid=null,lock=null;
 const tok=n=>n+(n===1?' TOKEN':' TOKENS');
 function pay(s,par,chipIn){const l=E.wages(s,par,chipIn),won=E.bank(wal,l);paid={l:(paid?paid.l:[]).concat(l),won:(paid?paid.won:[]).concat(won)};stash()}
+const award=ids=>{if(ids.length){paid={l:paid?paid.l:[],won:(paid?paid.won:[]).concat(ids)};stash()}};
 function bonus(why,n){wal.tokens+=n;paid={l:(paid?paid.l:[]).concat([[why,n]]),won:paid?paid.won:[]};stash()}
 /* what you just earned, shown once on the next scorecard */
 function purse(){
   if(!paid)return '';const p=paid;paid=null;const n=p.l.reduce((a,x)=>a+x[1],0);
-  return '<p class="purse"><i class="coin"></i><span><b class="hot">+'+tok(n)+'</b> '+p.l.map(x=>x[0]+' '+x[1]).join(', ')+'. You have '+wal.tokens+'.</span></p>'+p.won.map(k=>'<p class="purse new"><span><b class="hot">UNLOCKED: '+E.WARDROBE[k].name+'</b> for finishing '+E.WARDROBE[k].at+' holes. It is in your locker.</span></p>').join('')}
-const TABS=[['hat','HATS'],['suit','COSTUMES'],['club','CLUBS'],['dance','DANCES']];
+  return '<p class="purse"><i class="coin"></i><span><b class="hot">+'+tok(n)+'</b> '+p.l.map(x=>x[0]+' '+x[1]).join(', ')+'. You have '+wal.tokens+'.</span></p>'+p.won.map(k=>'<p class="purse new"><span><b class="hot">UNLOCKED: '+E.WARDROBE[k].name+'</b> for '+E.how(k)+'. It is in your trophy case.</span></p>').join('')}
+const TABS={shop:[['hat','HATS'],['suit','COSTUMES'],['club','CLUBS'],['dance','DANCES']],case:[['holes','HOLES'],['heads','HEADS'],['wins','WINS'],['shots','SHOTS']]};
 function paintOn(c,f){const o=X;X=c.getContext('2d');X.imageSmoothingEnabled=false;try{f()}finally{X=o}}
 /* standing around, showing it off */
 function pose(G,t){const b=calm?0:Math.round(Math.sin(t*4)*.6+.5);G.body([0,16],[0,30-b],[[-6,0],[6,0]],[[[-9,24-b],[-8,16]],[[9,25-b],[12,20]]]);G.head(0,38-b);G.club(12,20,.35,24)}
@@ -1436,33 +1488,46 @@ function thumb(c,id){
     else if(it.kind==='club'){prop(8,34,34,6,1.5,o)}
     else{const G=rig(20,56,o,.4);G.head(0,28);const p=G.P;G.torso([0,4],[0,20]);G.head(0,28)}});
 }
-Object.assign(E.WARDROBE.headspin,{dance:8});Object.assign(E.WARDROBE.guitar,{dance:9});Object.assign(E.WARDROBE.flip,{dance:10});
-function locker(tab){
-  phase='sheet';const W=E.WARDROBE,nx=E.nextUp(wal);tab=tab||'hat';lock={tab,pick:null,t:0};
-  sheet('<div id="lk"><div class="stage"><canvas id="lkc" width="84" height="76" role="img" aria-label="Your golfer"></canvas><div><h2>LOCKER ROOM</h2><p class="purse"><i class="coin"></i><b class="hot" id="lkt"></b></p><p class="dim" id="lkn">'+wal.holes+' hole'+(wal.holes===1?'':'s')+' finished. '+(nx?W[nx].name+' unlocks at '+W[nx].at+'.':'You have every milestone.')+'</p></div></div>'+
-    '<div class="swatches" id="shirts" role="group" aria-label="Shirt color"></div><div class="tabs" role="group" aria-label="Locker sections">'+TABS.map(([k,n])=>'<button class="alt" data-tab="'+k+'">'+n+'</button>').join('')+'</div><div class="rack"></div><p class="dim" id="lks" role="status"></p></div>',[['',lockAct],['BACK',title,1]]);
+Object.assign(E.WARDROBE.headspin,{dance:8});Object.assign(E.WARDROBE.guitar,{dance:9});Object.assign(E.WARDROBE.flip,{dance:10});Object.assign(E.WARDROBE.splits,{dance:11});
+const stock=()=>{const W=E.WARDROBE,l=Object.keys(W).filter(k=>lock.sec==='shop'?W[k].cost&&W[k].kind===lock.tab:E.shelf(k)===lock.tab);return l.sort((a,b)=>lock.sec==='shop'?W[a].cost-W[b].cost:(W[a].at||0)-(W[b].at||0))};
+/* a head you have not met yet keeps its hat a surprise */
+const secret=id=>E.WARDROBE[id].beat>wal.beat;
+function locker(tab,sec){
+  phase='sheet';sec=sec||(TABS.case.some(t=>t[0]===tab)?'case':'shop');lock={sec,tab:tab||TABS[sec][0][0],pick:null,t:0};
+  sheet('<div id="lk"><div class="stage"><canvas id="lkc" width="84" height="76" role="img" aria-label="Your golfer"></canvas><div><h2>LOCKER ROOM</h2><p class="purse"><i class="coin"></i><b class="hot" id="lkt"></b></p><p class="dim" id="lks" role="status"></p></div></div>'+
+    '<div class="swatches" id="shirts" role="group" aria-label="Shirt color"></div><div class="secs" role="group" aria-label="Shop or trophy case"><button class="alt" data-sec="shop">SHOP</button><button class="alt" data-sec="case">TROPHY CASE</button></div><div class="tabs" role="group" aria-label="Sections"></div><div id="prog"></div><div class="rack"></div></div>',[['',lockAct],['BACK',title,1]]);
   $('body').querySelector('.btns').classList.add('lkb');
   SHIRTS.forEach((c,i)=>{const b=document.createElement('button');b.style.background=c;b.setAttribute('aria-label',['Red','Gold','Green','Blue','Purple','White'][i]+' shirt');b.setAttribute('aria-pressed',i===shirt);b.onclick=()=>{sfx.click();shirt=i;store('shirt',i);[...$('shirts').children].forEach((x,j)=>x.setAttribute('aria-pressed',j===i));rack();if(wal.wear.suit)lockSay('Your costume covers the shirt. Take it off to see the color.')};$('shirts').append(b)});
-  $('body').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{sfx.click();lock.tab=b.dataset.tab;lock.pick=null;lock.t=0;rack()});rack();
+  $('body').querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{sfx.click();if(lock.sec!==b.dataset.sec){lock.sec=b.dataset.sec;lock.tab=TABS[lock.sec][0][0];lock.pick=null;rack()}});rack();
+}
+const lockSay=t=>{$('lks').textContent=t||(lock.tab==='dance'?'You start with eight dances. New ones join the mix.':lock.sec==='shop'?'Costs tokens. Tap to try it on.':'Earned, never sold. Tap to try it on.')};
+function progress(l){
+  if(lock.sec==='shop')return '';const got=l.filter(k=>E.owns(wal,k)).length,nx=lock.tab==='holes'&&E.nextUp(wal),a=nx?wal.holes:got,b=nx?E.WARDROBE[nx].at:l.length;
+  return '<p>'+(nx?'<b class="hot">'+a+' of '+b+' holes</b> to '+E.WARDROBE[nx].name:lock.tab==='holes'?'<b class="hot">'+wal.holes+' holes finished.</b> You have them all.':'<b class="hot">'+a+' of '+b+'</b> earned')+'</p><div class="bar"><i style="width:'+Math.min(100,a/b*100)+'%"></i></div>';
 }
 function rack(){
-  const W=E.WARDROBE,ids=Object.keys(W).filter(k=>W[k].kind===lock.tab),d=$('body').querySelector('.rack');
-  $('body').querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===lock.tab));
-  d.innerHTML='';for(const id of ids){const b=document.createElement('button'),c=document.createElement('canvas'),n=document.createElement('b'),s=document.createElement('span');c.width=40;c.height=40;if(lock.tab==='dance'){c.width=84;c.height=70;c.className='wide'}n.textContent=W[id].name;b.dataset.id=id;b.append(c,n,s);b.onclick=()=>tryOn(id);d.append(b);thumb(c,id)}
+  const W=E.WARDROBE,ids=stock(),d=$('body').querySelector('.rack'),tb=$('body').querySelector('.tabs');
+  $('body').querySelectorAll('[data-sec]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sec===lock.sec));
+  tb.innerHTML=TABS[lock.sec].map(([k,n])=>'<button class="alt" data-tab="'+k+'" aria-pressed="'+(k===lock.tab)+'">'+n+'</button>').join('');
+  tb.querySelectorAll('button').forEach(b=>b.onclick=()=>{sfx.click();lock.tab=b.dataset.tab;lock.pick=null;lock.t=0;rack();$('body').querySelector('[data-tab='+lock.tab+']').focus({preventScroll:true})});
+  $('prog').innerHTML=progress(ids);
+  d.innerHTML='';for(const id of ids){const b=document.createElement('button'),c=document.createElement('canvas'),n=document.createElement('b'),s=document.createElement('span');c.width=40;c.height=40;if(W[id].kind==='dance'){c.width=84;c.height=70;c.className='wide'}n.textContent=secret(id)?'HEAD '+(W[id].beat+1):W[id].name;b.dataset.id=id;b.append(c,n,s);b.onclick=()=>tryOn(id);d.append(b);thumb(c,id);if(secret(id))paintOn(c,()=>{X.globalCompositeOperation='source-in';R('#3a4270',0,0,40,40);X.globalCompositeOperation='source-over'})}
   lockSay('');tags();
 }
-const lockSay=t=>{$('lks').textContent=t||(lock.tab==='dance'?'You start with eight dances. New ones join the mix.':'Tap anything to try it on. Looks only, it never changes a shot.')};
+const SHORT={utah:'WIN UTAH OPEN',beach:'WIN BEACH OPEN',major:'WIN THE MAJOR',ace:'HOLE IN ONE',eagle:'MAKE AN EAGLE',bomb:'30 FT PUTT',chip:'CHIP-IN'};
 function tags(){
   const W=E.WARDROBE;$('lkt').textContent=tok(wal.tokens);
-  $('body').querySelectorAll('.rack button').forEach(b=>{const id=b.dataset.id,it=W[id],own=E.owns(wal,id),on=wal.wear[it.kind]===id;b.setAttribute('aria-pressed',lock.pick===id);b.classList.toggle('worn',on);b.classList.toggle('far',!own);b.querySelector('span').textContent=on?'WEARING':own?(it.kind==='dance'?'IN THE MIX':'OWNED'):it.at?it.at+' HOLES':tok(it.cost)});
+  $('body').querySelectorAll('.rack button').forEach(b=>{const id=b.dataset.id,it=W[id],own=E.owns(wal,id),on=wal.wear[it.kind]===id;b.setAttribute('aria-pressed',lock.pick===id);b.classList.toggle('worn',on);b.classList.toggle('far',!own);b.querySelector('span').textContent=on?'WEARING':own?(it.kind==='dance'?'IN THE MIX':it.cost?'OWNED':'EARNED'):it.cost?tok(it.cost):it.at?it.at+' HOLES':it.feat?SHORT[it.feat]:secret(id)?'LOCKED':'UP NEXT'});
   const a=$('body').querySelector('.btns button'),id=lock.pick,it=id&&W[id];a.disabled=false;
   if(!it){a.hidden=true;return}a.hidden=false;
   if(E.owns(wal,id)){a.hidden=it.kind==='dance';a.textContent=wal.wear[it.kind]===id?'TAKE IT OFF':it.kind==='club'?'USE IT':'WEAR IT'}
-  else if(it.at){a.textContent=(it.at-wal.holes)+' HOLES TO GO';a.disabled=true}
+  else if(!it.cost){a.textContent=it.at?(it.at-wal.holes)+' HOLES TO GO':'NOT EARNED YET';a.disabled=true}
   else if(wal.tokens<it.cost){a.textContent='NEED '+(it.cost-wal.tokens)+' MORE';a.disabled=true}
   else a.textContent='BUY FOR '+it.cost;
 }
-function tryOn(id){sfx.click();lock.pick=id;lock.t=0;lockSay(' ');tags()}
+function tryOn(id){
+  sfx.click();lock.t=0;if(secret(id)){lock.pick=null;tags();return lockSay('Beat '+E.LADDER[wal.beat]+' first. One head at a time.')}
+  lock.pick=id;lockSay(E.WARDROBE[id].cost?(E.owns(wal,id)?'Yours.':'Costs '+tok(E.WARDROBE[id].cost).toLowerCase()+'.'):(E.owns(wal,id)?'Earned by ':'Earn it by ')+E.how(id)+'.');tags()}
 function lockAct(){
   const id=lock.pick;if(!id)return;const it=E.WARDROBE[id];
   if(!E.owns(wal,id)){if(!E.buy(wal,id))return;sfx.good();if(it.kind!=='dance'&&wal.wear[it.kind]!==id)E.wear(wal,id);lockSay(it.kind==='dance'?'Learned it. Make a par to see it on the course.':'Sold. You are wearing it.')}
@@ -1485,16 +1550,16 @@ function keep5(kind,l){const all=store('records')||{};all[kind]=l;store('records
 const recTable=(l,at,tap)=>'<table class="lb recs"><tr><th>POS</th><th>NAME</th><th>SCORE</th></tr>'+l.map((q,i)=>'<tr class="'+(i===at?'me':'')+'"><td>'+(i+1)+'</td><td>'+(tap&&q.s?'<button data-r="'+i+'">'+q.n+'</button>':q.n)+'</td><td class="'+(q.r<0&&i!==at?'b':'')+'">'+rel(q.r)+'</td></tr>').join('')+'</table>';
 const cardOf=q=>{const p=q.h.map(n=>E.hole(n).par);return '<div class="wrap"><table class="card"><tr><th>HOLE</th>'+q.h.map((_,i)=>'<th>'+(i+1)+'</th>').join('')+'<th>TOT</th></tr><tr><td class="dim">Par</td>'+p.map(v=>'<td class="dim">'+v+'</td>').join('')+'<td class="dim">'+E.sum(p)+'</td></tr><tr><td>Score</td>'+q.s.map((v,i)=>'<td class="'+(v<p[i]?'b':v>p[i]?'o':'')+'">'+v+'</td>').join('')+'<td>'+E.sum(q.s)+'</td></tr></table></div>'};
 /* ---------- match play: work your way up the heads ---------- */
-const beaten=()=>clamp(Math.floor(+store('ladder'))||0,0,E.LADDER.length);
+const beaten=()=>wal.beat;
 function headOn(c,name,dark){paintOn(c,()=>{X.clearRect(0,0,32,32);noggin(16,22,1,{hat:name?FACE[name][0]:wal.wear.hat,suit:name?undefined:wal.wear.suit},.4,(q,e)=>{q(e,-3,-1,2,2);q(e,2,-1,2,2);q(e,-2,4,5,1)});if(dark){X.globalCompositeOperation='source-in';X.fillStyle='#3a4270';X.fillRect(0,0,32,32);X.globalCompositeOperation='source-over'}})}
 const paintHeads=()=>$('body').querySelectorAll('canvas[data-head]').forEach(c=>headOn(c,c.dataset.head,c.hasAttribute('data-dark')));
 const headTag=(n,d)=>'<canvas width="32" height="32" data-head="'+(n||'')+'"'+(d?' data-dark':'')+'></canvas>';
 const versus=()=>'<div class="vs"><div>'+headTag('')+'<b>YOU</b></div><div class="vsm"><b class="hot">'+E.matchState(roundR.res).say+'</b><span>'+(roundR.res.length?roundR.res.map(r=>r>0?'W':r<0?'L':'-').join(' '):'3 HOLES')+'</span></div><div>'+headTag(E.LADDER[roundR.foe])+'<b>'+E.LADDER[roundR.foe]+'</b></div></div>';
 function ladder(pick){
   phase='sheet';const b=beaten(),L=E.LADDER;let at=pick==null?Math.min(b,L.length-1):pick;
-  sheet('<h2>MATCH PLAY</h2><p>'+(b>=L.length?'You beat every head on the wall. Rematches pay 2 tokens.':'Beat a head, move to the next. Each one is better than the last and pays more.')+' <b class="hot">'+b+' of '+L.length+' beaten.</b></p><div class="heads">'+L.map((n,i)=>'<button data-i="'+i+'" class="'+(i<b?'won':i===b?'next':'lockd')+'" aria-label="'+(i>b?'Locked opponent '+(i+1):n+(i<b?', beaten':', up next'))+'">'+headTag(n,i>b)+'<span>'+(i<b?'BEATEN':i===b?'UP NEXT':i+1)+'</span></button>').join('')+'</div><p id="rung" class="purse" role="status"></p>',[['PLAY',()=>{playoff=0;roundR=E.matchRound(at,Math.floor(Math.random()*1e9));matchIntro()}],['BACK',tours,1]]);
+  sheet('<h2>MATCH PLAY</h2><p>'+(b>=L.length?'You beat every head on the wall. The hats are in your trophy case. Rematches pay 2 tokens.':'Beat a head, move to the next. Each one is better than the last, pays more, and gives up their hat when you win.')+' <b class="hot">'+b+' of '+L.length+' beaten.</b></p><div class="heads">'+L.map((n,i)=>'<button data-i="'+i+'" class="'+(i<b?'won':i===b?'next':'lockd')+'" aria-label="'+(i>b?'Locked opponent '+(i+1):n+(i<b?', beaten':', up next'))+'">'+headTag(n,i>b)+'<span>'+(i<b?'BEATEN':i===b?'UP NEXT':i+1)+'</span></button>').join('')+'</div><p id="rung" class="purse" role="status"></p>',[['PLAY',()=>{playoff=0;roundR=E.matchRound(at,Math.floor(Math.random()*1e9));matchIntro()}],['BACK',tours,1]]);
   $('body').querySelector('.btns').classList.add('lkb');paintHeads();
-  const see=i=>{at=i;const go=$('body').querySelector('.btns button');$('body').querySelectorAll('.heads button').forEach((x,j)=>x.setAttribute('aria-pressed',j===i));go.disabled=i>b;$('rung').innerHTML=i>b?'<span>Locked. Beat '+L[b]+(i-b>1?' and work your way up':'')+' first. Pays '+tok(E.rungPay(i,b))+'.</span>':'<span><b class="hot">'+(i+1)+'. '+L[i]+'</b> '+FACE[L[i]][2]+' Pays '+tok(E.rungPay(i,b))+'.</span>'};
+  const see=i=>{at=i;const go=$('body').querySelector('.btns button');$('body').querySelectorAll('.heads button').forEach((x,j)=>x.setAttribute('aria-pressed',j===i));go.disabled=i>b;$('rung').innerHTML=i>b?'<span>Locked. Beat '+L[b]+(i-b>1?' and work your way up':'')+' first. Pays '+tok(E.rungPay(i,b))+'.</span>':'<span><b class="hot">'+(i+1)+'. '+L[i]+'</b> '+FACE[L[i]][2]+' Pays '+tok(E.rungPay(i,b))+(i<b?'':' and their hat')+'.</span>'};
   $('body').querySelectorAll('.heads button').forEach(x=>x.onclick=()=>{sfx.click();see(+x.dataset.i)});see(at);
 }
 function matchIntro(){
@@ -1507,7 +1572,7 @@ function matchHole(say){
 }
 function matchOver(st){
   const i=roundR.foe,b=beaten(),f=E.LADDER[i],first=st.win&&i===b,top=first&&i===E.LADDER.length-1;
-  if(st.win){bonus('Beat '+f,E.rungPay(i,b));if(first)store('ladder',b+1);sfx.win();clap(top?50:30)}else sfx.bad();
+  if(st.win){bonus('Beat '+f,E.rungPay(i,b));if(first)award(E.climb(wal,i));sfx.win();clap(top?50:30)}else sfx.bad();
   sheet('<h2>'+(top?'TOP OF THE WALL':st.win?'YOU BEAT '+f:f+' WINS')+'</h2>'+versus()+'<p>'+(top?'Nobody left to beat. Fifteen heads, all yours.':st.win?'Final: '+st.say+'.'+(first?' Next up: '+E.LADDER[i+1]+'.':''):'Final: '+st.say.replace('DOWN','UP')+'. Run it back.')+'</p>'+purse(),[...(st.win?(top?[]:[['NEXT HEAD',()=>ladder()]]):[['REMATCH',()=>{playoff=0;roundR=E.matchRound(i,Math.floor(Math.random()*1e9));matchIntro()}]]),['MATCH PLAY',()=>ladder(i),1],['TITLE',title,1]]);paintHeads();
 }
 /* ---------- practice: the range and the putting green ---------- */
@@ -1547,7 +1612,7 @@ function fetchBoard(){try{fetch('/api/golf-records').then(r=>r.ok?r.json():null)
 const top5=k=>shared&&shared[k]||recs(k);
 async function post(k,q){const r=await fetch('/api/golf-records',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({course:k,name:q.n,holes:q.h,scores:q.s})});const d=await r.json().catch(()=>null);if(!d||!d.ok)throw new Error(d&&d.error||'offline');shared[k]=E.records(d.scores);return d.at}
 function tours(){
-  phase='sheet';const L=[[E.MAJOR,'Nine nasty holes. Small fast greens, big wind, no pro shop. Same course for everyone. Winning pays 15 tokens.'],[9,'Nine Utah holes, mountains to red rock. A new route every round.'],[E.COURSE,'Six holes on the edge of the ocean. Same course every time, new wind and pins.']];
+  phase='sheet';const L=[[E.MAJOR,'Nine nasty holes. Small fast greens, big wind, no pro shop. Same course for everyone. Win for 15 tokens and the green jacket.'],[9,'Nine Utah holes, mountains to red rock. A new route every round.'],[E.COURSE,'Six holes on the edge of the ocean. Same course every time, new wind and pins.']];
   sheet('<h2>TOURNAMENTS</h2><div class="event"><h3>MATCH PLAY</h3><p>One on one, up the wall of heads. '+beaten()+' of '+E.LADDER.length+' beaten.</p><div class="btns"><button data-ladder>PICK A HEAD</button></div></div>'+L.map(([k,t])=>'<div class="event"><h3>'+COURSE_NAME(k)+'</h3><p>'+t+' '+best1(k)+'</p><div class="btns"><button data-go="'+k+'">PLAY</button><button class="alt" data-cards="'+k+'">SCORECARDS</button></div></div>').join(''),[]);
   $('body').querySelector('[data-ladder]').onclick=()=>{audio();sfx.click();ladder()};
   const last=[...$('body').querySelectorAll('.btns')].pop();
@@ -1567,9 +1632,9 @@ function settings(){
   const b=$('body').querySelectorAll('.btns button');b[1].classList.add('lookb');b[1].textContent='LOOK: '+LOOKS[look].name;b[2].textContent='SOUND: '+SND();$('body').querySelector('.btns').classList.add('stack');
 }
 function finalScreen(){
-  phase='sheet';const b=E.board(roundR),me=b.find(r=>r.me),win=roundR.result==='win',key='best'+roundR.kind,old=store(key),rec=old==null||me.rel<old;const list=recs(roundR.kind),hit=E.enter(list,me.rel,store('name'),{h:roundR.holes,s:roundR.mine}),cname=COURSES.find(q=>q[0]===roundR.kind)[1];if(hit.at>=0)keep5(roundR.kind,hit.l);if(rec)store(key,me.rel);store('round',null);if(win)roundR.kind===E.MAJOR?bonus('Won The Major',15):bonus('Won the Open',5);const sb=shared&&shared[roundR.kind],mine={h:roundR.holes,s:roundR.mine},sh=sb?E.enter(sb,me.rel,store('name'),mine):null,on=sh?sh.at>=0:hit.at>=0,pos=sh||hit;
-  const lead1=b.find(r=>!r.me).name,h=win?(roundR.kind===E.MAJOR?'YOU WON THE MAJOR':'YOU WON THE RETRO OPEN'):roundR.lostTo?'LOST IN THE PLAYOFF':'YOU FINISHED '+(b.filter(r=>r.pos===me.pos).length>1?'T':'')+me.pos+' OF 16';
-  sheet((win?'<canvas id="cupc" width="44" height="42" style="width:132px;height:126px"></canvas>':'')+'<h2>'+h+'</h2><p>'+(win?lead1+' would like a word with the equipment officials.':(roundR.lostTo||lead1)+' lifts the trophy.')+'</p>'+purse()+(on?'<div class="newrec"><h3>'+(pos.at===0?'NEW '+cname+' RECORD':'YOU MADE THE '+cname.replace(/^THE /,'')+' BOARD')+'</h3><p class="nm"><label for="nm">PUT YOUR NAME UP</label><input id="nm" maxlength="10" autocomplete="nickname" autocapitalize="characters" spellcheck="false" placeholder="YOUR NAME"></p>'+(sh?'<div class="btns" style="position:static;padding:0;margin:0 0 10px;background:none"><button id="postit">POST IT TO THE BOARD</button></div><p class="dim" id="posted" role="status">Everyone who plays will see this name and score.</p>':'')+recTable(pos.l,pos.at)+'</div>':'')+'<div class="cols"><div>'+card()+'</div><div>'+lead(10)+'</div></div>',
+  phase='sheet';const b=E.board(roundR),me=b.find(r=>r.me),win=roundR.result==='win',key='best'+roundR.kind,old=store(key),rec=old==null||me.rel<old;const list=recs(roundR.kind),hit=E.enter(list,me.rel,store('name'),{h:roundR.holes,s:roundR.mine}),cname=COURSES.find(q=>q[0]===roundR.kind)[1];if(hit.at>=0)keep5(roundR.kind,hit.l);if(rec)store(key,me.rel);store('round',null);if(win)roundR.kind===E.MAJOR?bonus('Won The Major',15):bonus('Won the tournament',5);if(win)award(E.feat(wal,{9:'utah',[E.COURSE]:'beach',[E.MAJOR]:'major'}[roundR.kind]));const sb=shared&&shared[roundR.kind],mine={h:roundR.holes,s:roundR.mine},sh=sb?E.enter(sb,me.rel,store('name'),mine):null,on=sh?sh.at>=0:hit.at>=0,pos=sh||hit;
+  const lead1=b.find(r=>!r.me).name,h=win?'YOU WON THE '+cname.replace(/^THE /,''):roundR.lostTo?'LOST IN THE PLAYOFF':'YOU FINISHED '+(b.filter(r=>r.pos===me.pos).length>1?'T':'')+me.pos+' OF 16';
+  sheet((win?'<canvas id="cupc" width="44" height="42" style="width:132px;height:126px"></canvas>':'')+'<h2>'+h+'</h2><p>'+(win?lead1+' would like a word with the equipment officials.':(roundR.lostTo||lead1)+' lifts the trophy.')+'</p>'+purse()+(on?'<div class="newrec"><h3>'+(pos.at===0?'NEW '+cname.replace(/^THE /,'')+' RECORD':'YOU MADE THE '+cname.replace(/^THE /,'')+' BOARD')+'</h3><p class="nm"><label for="nm">PUT YOUR NAME UP</label><input id="nm" maxlength="10" autocomplete="nickname" autocapitalize="characters" spellcheck="false" placeholder="YOUR NAME"></p>'+(sh?'<div class="btns" style="position:static;padding:0;margin:0 0 10px;background:none"><button id="postit">POST IT TO THE BOARD</button></div><p class="dim" id="posted" role="status">Everyone who plays will see this name and score.</p>':'')+recTable(pos.l,pos.at)+'</div>':'')+'<div class="cols"><div>'+card()+'</div><div>'+lead(10)+'</div></div>',
     [['PLAY AGAIN',()=>begin(roundR.kind)],['SHARE',async x=>{const t='Retro Open: '+rel(me.rel)+' over '+roundR.holes.length+' holes'+({[E.COURSE]:' at the Beach Open',9:' at the Utah Open',[E.MAJOR]:' at The Major'}[roundR.kind]||'')+', '+(win?'and I won the whole thing.':'finished '+me.pos+' of 16.')+'\nhttps://jettiverson.com/play/retro-open';try{await navigator.clipboard.writeText(t);x.textContent='COPIED'}catch{x.textContent='COPY BLOCKED'}},1],['TITLE',title,1]]);
   if(on){const i=$('nm');i.value=store('name')||'';i.oninput=()=>{const v=E.cleanName(i.value);store('name',v);if(hit.at>=0){hit.l[hit.at].n=v||'YOU';keep5(roundR.kind,hit.l)}$('body').querySelector('.recs .me td:nth-child(2)').textContent=v||'YOU'};i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')i.blur()};
     if(sh){const b=$('postit'),k=roundR.kind;b.onclick=async()=>{const n=E.cleanName(i.value);if(!n){$('posted').textContent='Type a name first.';i.focus();return}sfx.click();b.disabled=i.disabled=true;b.textContent='POSTING';try{const at=await post(k,{n,...mine});if($('posted')===null)return;b.hidden=true;$('posted').textContent=at>=0?'You are on the board, number '+(at+1)+'.':'Someone beat you to it while you were playing.';const t=$('body').querySelector('.recs');if(t)t.outerHTML=recTable(shared[k],at)}catch(e){if(!$('posted'))return;b.disabled=i.disabled=false;b.textContent='TRY AGAIN';$('posted').textContent=e.message==='name'?'Pick a different name.':'Could not reach the board. Your score is still saved on this device.'}}}}
@@ -1581,7 +1646,7 @@ function title(){
   const r=store('round');$('cont').hidden=!going();$('day2').classList.toggle('alt',!!going());if(going())$('cont').textContent='CONTINUE: '+COURSE_NAME(r.kind)+', HOLE '+(r.i+1);$('day2').textContent=page(today()).mine?'THE DAILY: SEE THE BOARD':page(today()).round?'FINISH THE DAILY':'PLAY THE DAILY';$('lock').textContent='LOCKER'+(wal.tokens?' ('+wal.tokens+')':' ROOM');show('title');
 }
 function howTo(){
-  phase='sheet';sheet('<h2>HOW TO PLAY</h2><h3>1. AIM</h3><p>Drag the course to move the target, or tap the map. Pick a club and hit SCOUT to see the landing spot up close. Tap the club name to compare every club. The lines on the map show how far this club and its neighbors go at full power.</p><h3>2. READ THE WIND</h3><p>Each ring around the target is about 5 mph of push. If the wind says 2 rings to the right, aim 2 rings left.</p><h3>3. SWING</h3><p>Pull back from the ball. The bar next to the ball is your power, and the white line on it is your target. The target follows your power. Let go when the needle is in the gold. Pull past the line for extra distance and a faster needle.</p><h3>4. SHAPE</h3><p>Tap STRAIGHT to switch to a draw (bends left, rolls out) or a fade (bends right, stops sooner). Either one still finishes on the target, so use them to get around trees or fight the wind. Miss the needle badly and you will top it, chunk it or shank it.</p><h3>5. SPIN</h3><p>While the ball is in the air, drag to bend it, or drag down for backspin and up for more roll. Better timing gives you more spin to spend.</p><h3>6. PUTT</h3><p>No needle here. Drag left or right until the line finds the cup, then pull back from the ball. A bar slides across the green to show where the ball will stop. Let go when it turns green. Pale ground is high, blue ground is low, and the arrows run downhill. Each square is five feet. Inside two feet is a gimme, and it still counts as a stroke.</p><h3>CHIP</h3><p>Inside 40 yards, the gold ring is where the ball lands and the dots are how it starts to roll, wind included. The dots stop early, so read the rest. A clean strike with a good read goes in now and then. Long grass and sand knock it around more.</p><h3>THE DAILY</h3><p>Three brutal holes a day, the same three for everyone: a nasty version of a Utah hole, then two from the ocean cliffs, the moon, a volcano and worse. Your first round counts. Send your card and friends get the same holes and the same wind.</p><h3>THE COURSE</h3><p>Every round is a new route through Utah. Mountain tees sit high, so the ball flies farther. Desert rocks are solid, but you can fly through an arch. Salt flats are hard and fast.</p><h3>TRICK BALLS</h3><p>'+Object.values(E.BALLS).map(b=>'<span style="color:var(--gold)">'+b.name+'</span> '+b.txt).join(' ')+' Make a birdie to earn another.</p><h3>CHANGED YOUR MIND?</h3><p>After you hit SWING, press CANCEL to go back and look again. If you are pulling the ball back, slide up to where you started and let go. No stroke either way.</p><h3>PLAYOFFS</h3><p>Finish level for the lead and it goes to sudden death on a fresh hole. You hit, then your rival hits. Tap to skip their shot.</p><h3>MATCH PLAY</h3><p>Three holes against one pro. Lowest score wins the hole. Win the match to unlock the next head and earn more tokens each time.</p><h3>PRACTICE</h3><p>The range and the putting green are free, unlimited and never count.</p><h3>TOKENS</h3><p>Every hole you finish pays a token, practice too. Birdies and chip-ins pay one more, an eagle three, a hole in one ten. Finishing The Daily adds three and winning a round adds five. Spend them in the locker room on hats, costumes, clubs and dances. Some costumes are free once you have finished enough holes. Looks only: nothing in there changes a shot.</p><h3>KEYBOARD</h3><p>Arrows aim, Q and E change club, D draws, F fades, S scouts, Space swings and hits. In the air, arrows add spin.</p>',[['GOT IT',settings]]);
+  phase='sheet';sheet('<h2>HOW TO PLAY</h2><h3>1. AIM</h3><p>Drag the course to move the target, or tap the map. Pick a club and hit SCOUT to see the landing spot up close. Tap the club name to compare every club. The lines on the map show how far this club and its neighbors go at full power.</p><h3>2. READ THE WIND</h3><p>Each ring around the target is about 5 mph of push. If the wind says 2 rings to the right, aim 2 rings left.</p><h3>3. SWING</h3><p>Pull back from the ball. The bar next to the ball is your power, and the white line on it is your target. The target follows your power. Let go when the needle is in the gold. Pull past the line for extra distance and a faster needle.</p><h3>4. SHAPE</h3><p>Tap STRAIGHT to switch to a draw (bends left, rolls out) or a fade (bends right, stops sooner). Either one still finishes on the target, so use them to get around trees or fight the wind. Miss the needle badly and you will top it, chunk it or shank it.</p><h3>5. SPIN</h3><p>While the ball is in the air, drag to bend it, or drag down for backspin and up for more roll. Better timing gives you more spin to spend.</p><h3>6. PUTT</h3><p>No needle here. Drag left or right until the line finds the cup, then pull back from the ball. A bar slides across the green to show where the ball will stop. Let go when it turns green. Pale ground is high, blue ground is low, and the arrows run downhill. Each square is five feet. Inside two feet is a gimme, and it still counts as a stroke.</p><h3>CHIP</h3><p>Inside 40 yards, the gold ring is where the ball lands and the dots are how it starts to roll, wind included. The dots stop early, so read the rest. A clean strike with a good read goes in now and then. Long grass and sand knock it around more.</p><h3>THE DAILY</h3><p>Three brutal holes a day, the same three for everyone: a nasty version of a Utah hole, then two from the ocean cliffs, the moon, a volcano and worse. Your first round counts. Send your card and friends get the same holes and the same wind.</p><h3>THE COURSE</h3><p>Every round is a new route through Utah. Mountain tees sit high, so the ball flies farther. Desert rocks are solid, but you can fly through an arch. Salt flats are hard and fast.</p><h3>TRICK BALLS</h3><p>'+Object.values(E.BALLS).map(b=>'<span style="color:var(--gold)">'+b.name+'</span> '+b.txt).join(' ')+' Make a birdie to earn another.</p><h3>CHANGED YOUR MIND?</h3><p>After you hit SWING, press CANCEL to go back and look again. If you are pulling the ball back, slide up to where you started and let go. No stroke either way.</p><h3>PLAYOFFS</h3><p>Finish level for the lead and it goes to sudden death on a fresh hole. You hit, then your rival hits. Tap to skip their shot.</p><h3>MATCH PLAY</h3><p>Three holes against one pro. Lowest score wins the hole. Win the match to unlock the next head and earn more tokens each time.</p><h3>PRACTICE</h3><p>The range and the putting green are free and unlimited. They pay no tokens and do not count toward trophies.</p><h3>TOKENS</h3><p>Every hole you finish pays a token, and so does playing The Daily again. Birdies and chip-ins pay one more, an eagle three, a hole in one ten. Finishing The Daily adds three, winning a tournament or Random 9 adds five, and The Major adds fifteen. Spend them in the shop, in the locker room.</p><h3>TROPHY CASE</h3><p>These cannot be bought. Finish enough holes, beat the match play heads, win a tournament or pull off a rare shot. Everything in the locker room is looks only: nothing changes a shot.</p><h3>KEYBOARD</h3><p>Arrows aim, Q and E change club, D draws, F fades, S scouts, Space swings and hits. In the air, arrows add spin.</p>',[['GOT IT',settings]]);
 }
 function menu(){
   if(['sheet','title','pause'].includes(phase))return;const was=phase;if(was==='after')return;if(was==='needle'){power=0;pull=null}phase='pause';

@@ -28,5 +28,6 @@
 - Retro Open title menu stays short: the Daily, Random 9, Tournaments, Locker Room, and one Help & Settings link. New features go inside those, not on the title.
 - Retro Open shared records live in the Airtable table Golf Records (tick Hidden to remove one). The server works out the score from the card and only saves top fives. If hole pars change, update src/lib/golfRecords.ts; a test checks they match.
 - Retro Open match play is a wall of heads like the old Tiger Woods games: beat one to unlock the next, tougher and better paid each time.
+- Retro Open locker room: an item is either bought with tokens (Shop) or earned (Trophy Case), never both. Keep match play payouts under a third of what the shop costs. Lion Forest stays brutal on purpose.
 - Retro Open look: pixel art all the way, golfer and world. A smooth WebGL backdrop was tried, it crashed Jett's Chrome, and Jett liked the pixel world better. Cliffs need visible walls and a bottom, never a flat dark patch.
 - Play page order: Play Me in Chess, Retro Open, Blunder of the Day, Card Games, then the rest. Card games share one box that opens to a choice; new card games go inside it, not on the main shelf.
