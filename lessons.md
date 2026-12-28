@@ -19,3 +19,5 @@
 - Retro Open: putting is one pull, no needle. Show the stopping point on the ground as they pull, keep aim and speed on separate controls, and tilt the camera down so the green can be read.
 - Retro Open: check the longest possible shot with every bonus stacked, not just the normal one. Let players compare clubs side by side.
 - Retro Open: a ball in the air needs a height line to its shadow, a marked landing spot and a slightly angled camera. Never let it sit on the horizon or under big text.
+- Retro Open: chips need a visible landing spot and the start of the roll, like putts have. Tune by simulating: a pure strike with a good read from 15 to 30 yards should drop about 1 time in 8 to 1 in 6, a sloppy one about 1 in 15.
+- Retro Open Daily 2: one nasty Utah hole, then a closer that could not exist in real life (think The Predator and TGL). First round counts, and friends compete through a link, no accounts.
