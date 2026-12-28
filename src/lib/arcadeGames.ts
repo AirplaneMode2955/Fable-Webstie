@@ -16,7 +16,7 @@ export type ArcadeGame = {
   href?: string;
   /** Kept playable by direct link + listed on /play/archived, but off the main shelf. */
   archived?: boolean;
-  /** 'cards' games get their own Card Table section on /play instead of the main shelf. */
+  /** 'cards' games sit behind the one Card Games box, on /play/card-games. */
   section?: 'cards';
 };
 
@@ -27,15 +27,6 @@ export const arcadeGames: ArcadeGame[] = [
     blurb:
       "A chess bot trained on 311 of my real games — it plays my openings, at my strength, with my habits. Beat 'The Eldrick' if you can.",
     tags: ['Game', 'Chess', 'AI'],
-    year: '2026',
-    mode: 'hosted',
-  },
-  {
-    slug: 'roxie-run',
-    title: 'Roxie Run',
-    blurb:
-      'My dog stole the laundry. Jump the golf carts, crawl under the clotheslines, grab socks to unlock outfits, and stay ahead of Izzy from red rock to snow.',
-    tags: ['Game', 'Runner', 'Canvas'],
     year: '2026',
     mode: 'hosted',
   },
@@ -56,6 +47,24 @@ export const arcadeGames: ArcadeGame[] = [
     tags: ['Game', 'Chess', 'Daily'],
     year: '2026',
     mode: 'route',
+  },
+  {
+    slug: 'card-games',
+    title: 'Card Games',
+    blurb:
+      'Cribbage and solitaire. I got tired of the ads in my card game apps, so I built my own. Pick a table and play as many hands as you like.',
+    tags: ['Game', 'Cards', 'Cribbage', 'Solitaire'],
+    year: '2026',
+    mode: 'route',
+  },
+  {
+    slug: 'roxie-run',
+    title: 'Roxie Run',
+    blurb:
+      'My dog stole the laundry. Jump the golf carts, crawl under the clotheslines, grab socks to unlock outfits, and stay ahead of Izzy from red rock to snow.',
+    tags: ['Game', 'Runner', 'Canvas'],
+    year: '2026',
+    mode: 'hosted',
   },
   {
     slug: 'brilliant-moves',

@@ -383,6 +383,7 @@ export const arcadeIcons: Record<string, (props: IconProps) => React.JSX.Element
   'table-talk': SoccerBadgeIcon,
   'career-signature': SignatureIcon,
   'pixel-terrarium': TerrariumIcon,
+  'card-games': PlayingCardsIcon,
   cribbage: CribBoardIcon,
   solitaire: PlayingCardsIcon,
   'read-the-green': GolfPuttIcon,
