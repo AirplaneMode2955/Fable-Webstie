@@ -12,7 +12,6 @@
 html,body{margin:0;height:100%;background:var(--ink);color:var(--cream);font:20px/1.2 var(--body);overflow:hidden;overscroll-behavior:none}
 canvas{image-rendering:pixelated}
 [hidden]{display:none!important}
-#scene{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:auto;pointer-events:none}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button,.link{font:11px/1.4 var(--head);color:#2b1c00;background:var(--gold);border:0;border-radius:0;padding:14px 18px;cursor:pointer;box-shadow:0 4px 0 #a5711a;text-decoration:none;display:inline-block;touch-action:manipulation}
 button:active{transform:translateY(3px);box-shadow:0 1px 0 #a5711a}
@@ -109,7 +108,6 @@ body[data-look=pocket] :is(#bag button,#swing,.btns button):not(.alt,.dark){box-
 </style>
 </head>
 <body>
-<canvas id="scene" aria-hidden="true" hidden></canvas>
 <canvas id="view" aria-label="Golf hole seen from behind the golfer"></canvas>
 <div id="hud">
   <div id="info" class="hudb"></div>
@@ -218,13 +216,6 @@ function surfAt(H,x,y){
 }
 const waterD=(H,x,y)=>{let d=1e9;for(const s of H.water)d=Math.min(d,chain(s,x,y)+wob(x,y)*.7);
   if(H.isle)d=Math.min(d,Math.max(-Math.min(...H.isle.map(s=>chain(s,x,y)))-wob(x,y)*.7,greenD(H,x,y)<1.6?1.6-greenD(H,x,y):-1e9));return d};
-/* the same edges as surfAt, as distances: water, fairway, green, sand, path. The scenery is painted from these. */
-function fields(H,x,y){
-  const w=wob(x,y),g=greenD(H,x,y)+Math.sin(Math.atan2(y-H.green[1],x-H.green[0])*3)*.7,far=99;let s=far,d=far;
-  for(const q of H.sand)s=Math.min(s,chain(q,x,y)+w*.4);for(const q of H.water)d=Math.min(d,chain(q,x,y)+w*.7);
-  d=Math.max(d,-s);if(H.isle)d=Math.min(d,-Math.min(...H.isle.map(q=>chain(q,x,y)))-w*.7);
-  return [Math.max(d,(H.land||1.6)-g),H.fw.length?chain(H.fw,x,y)+w:far,g,s,chain(H.path,x,y)-w*2];
-}
 function slopeAt(H,x,y){
   const g=H.green,s=H.slope,k=1+.35*Math.sin((x-g[0])*.22+(y-g[1])*.3);
   return {x:s[0]*k*1.3,y:s[1]*k*1.3};
@@ -610,10 +601,9 @@ const callIt=(s,par)=>s===1?'HOLE IN ONE':({'-3':'ALBATROSS','-2':'EAGLE','-1':'
 /* who you still have to beat after the last hole */
 const tied=R=>{const b=board(R),me=b.find(r=>r.me);return me.pos===1?b.filter(r=>!r.me&&r.pos===1).map(r=>r.name):[]};
 
-root.RetroOpen={fields,COAST,COURSE,hole,FANTASY,NASTY,CORNERS,daily,dayOf,pack,unpack,rank,cleanName,nearFt,pinOf,isChip,chipPath,chipPace,ground,G,SURF,CLUBS,HOLES,BALLS,PERKS,PROS,WATER,GREEN,FRINGE,SAND,FAIRWAY,TEE,ROUGH,DEEP,OUT,DRIVER,WEDGE,PUTTER,seeded,hash,surfAt,waterD,slopeAt,greenD,chain,start,has,lieOf,toPin,pinAim,canUse,reach,zones,needleSpeed,needle,grade,airTime,ring,shoot,BEND,GIMME,OVER,puttPath,puttPace,puttTell,heightAt,plan,forecast,windHelp,spinCtl,cupR,step,run,runOut,suggest,proHole,round,deal,land,dropOf,launch,parOf,board,shopAt,offers,take,callIt,tied,sum};
+root.RetroOpen={COAST,COURSE,hole,FANTASY,NASTY,CORNERS,daily,dayOf,pack,unpack,rank,cleanName,nearFt,pinOf,isChip,chipPath,chipPace,ground,G,SURF,CLUBS,HOLES,BALLS,PERKS,PROS,WATER,GREEN,FRINGE,SAND,FAIRWAY,TEE,ROUGH,DEEP,OUT,DRIVER,WEDGE,PUTTER,seeded,hash,surfAt,waterD,slopeAt,greenD,chain,start,has,lieOf,toPin,pinAim,canUse,reach,zones,needleSpeed,needle,grade,airTime,ring,shoot,BEND,GIMME,OVER,puttPath,puttPace,puttTell,heightAt,plan,forecast,windHelp,spinCtl,cupR,step,run,runOut,suggest,proHole,round,deal,land,dropOf,launch,parOf,board,shopAt,offers,take,callIt,tied,sum};
 })(typeof self!=='undefined'?self:this);
 </script>
-<script src="/arcade/retro-open/scenic.js"></script>
 <script>
 (function(){
 "use strict";
@@ -704,8 +694,8 @@ THEMES.push(
    g:{0:['#345c8c','#2c507c','#ffd0a0'],1:['#94cc60','#88c056','#7cb44c'],2:['#68a848','#609e42','#58943c'],3:['#f4d4a0','#e8c894','#c49c70'],4:['#60a044','#58943c','#508a36'],5:['#74b050','#6ca84a','#64a044'],6:['#648044','#5a743c','#74904c'],7:['#506c3c','#486236','#5c7844'],8:['#445c34','#3c522e','#506838']}});
 THEMES[1].rock=['#8c3c22','#b8542e','#e08850'];
 const ROCK=()=>T.rock||['#8c3c22','#b8542e','#e08850'];
-const LOOKS=[{name:'SCENIC'},{name:'STICKMAN'},{name:'POCKET'},{name:'NEON'},{name:'ARCADE'}];
-let look=clamp(store('look')||0,0,4);{const q=/[?&]look=(\w+)/.exec(location.search);if(q){const i=LOOKS.findIndex(l=>l.name===q[1].toUpperCase());if(i>=0)look=i}}
+const LOOKS=[{name:'ARCADE'},{name:'STICKMAN'},{name:'POCKET'},{name:'NEON'}];
+let look=(store('look')||0)%4;{const q=/[?&]look=(\w+)/.exec(location.search);if(q){const i=LOOKS.findIndex(l=>l.name===q[1].toUpperCase());if(i>=0)look=i}}
 const flat=(c,k)=>[c,k||c,c];
 const FLAT=[
   {sky:['#8fd3f5','#a9def7','#c4e9f9'],far:'#a8c8e0',mid:'#8ab4d0',snow:'#ffffff',haze:'#b4dcd8',cloud:'#ffffff',sun:'#ffe58a',leaf:['#3a9a56','#48b064','#48b064'],trunk:'#8a5a3a',
@@ -734,10 +724,6 @@ function size(){const w=innerWidth,h=innerHeight;S=clamp(Math.min(Math.round(w/3
 addEventListener('resize',size);
 
 /* the hole as a bitmap, with finer tiles around the green and the ball */
-/* the painted world. Look 0 uses it when the browser can; every other look, and any browser that cannot, draws in pixels */
-let world=null,worldTried=false;
-const scenic=()=>{if(look!==0)return false;if(!worldTried){worldTried=true;try{world=window.Scenic?Scenic.make($('scene'),store('force-scenic')):null}catch(e){world=null}}return !!world&&world.ok};
-const panW=()=>TAU*F*S*Math.min(devicePixelRatio||1,1.5);
 let PIN=[0,0],H=null,T=THEMES[0],map=null,fine=null,near=null,pal=[],mini=null,roundR=null;
 function code(x,y,edge){
   const s=E.surfAt(H,x,y);let v=0;
@@ -751,16 +737,16 @@ function code(x,y,edge){
 function tile(x0,y0,w,h,c){const nx=Math.ceil(w/c),ny=Math.ceil(h/c),a=new Uint8Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)a[j*nx+i]=code(x0+(i+.5)*c,y0+(j+.5)*c,1);return {x:x0,y:y0,nx,ny,k:1/c,a}}
 const maps={};
 function loadHole(n){
-  H=E.hole(n);PIN=E.pinOf(H);T=themeFor(H.theme);sky=null;near=null;
-  if(!maps[n]){const xs=H.path.map(p=>p[0]),lo=Math.min(...xs)-90,hi=Math.max(...xs)+90,g=H.green;maps[n]={map:tile(lo,-40,hi-lo,g[1]+130,scenic()?1.4:.7),fine:tile(g[0]-26,g[1]-26,52,52,.16)}}
-  map=maps[n].map;fine=maps[n].fine;const sc=scenic();$('scene').hidden=!sc;if(sc)world.load(H,E,panW());
+  H=E.hole(n);PIN=E.pinOf(H);T=themeFor(H.theme);sky=null;near=null;sprites={};spriteN=0;
+  if(!maps[n]){const xs=H.path.map(p=>p[0]),lo=Math.min(...xs)-90,hi=Math.max(...xs)+90,g=H.green;maps[n]={map:tile(lo,-40,hi-lo,g[1]+130,.7),fine:tile(g[0]-26,g[1]-26,52,52,.16)}}
+  map=maps[n].map;fine=maps[n].fine;
   pal=[0,.16,.34,.55].map(z=>{const a=new Uint32Array(40);for(let s=0;s<9;s++){const c=T.g[s];for(let v=0;v<4;v++)a[s*4+v]=u32(mix(v===3?mix(c[1],'#101830',.35):c[v],T.haze,z))}return a});
   /* minimap */
   const p=map,k=Math.max(1,Math.ceil(p.ny/86)),mw=Math.ceil(p.nx/k),mh=Math.ceil(p.ny/k);mini=document.createElement('canvas');mini.width=mw;mini.height=mh;mini.k=k/p.k;const q=mini.getContext('2d');
   for(let j=0;j<mh;j++)for(let i=0;i<mw;i++){const s=p.a[Math.min(p.ny-1,(j*k+(k>>1)))*p.nx+Math.min(p.nx-1,i*k+(k>>1))]>>2;q.fillStyle=T.g[s][0];q.fillRect(i,mh-1-j,1,1)}
   H.trees2.forEach(t=>{q.fillStyle=T.g[8][2];q.fillRect((t.x-p.x)/mini.k|0,mh-1-((t.y-p.y)/mini.k|0),1,1)});
 }
-function setLook(i){look=(i+5)%5;store('look',look);document.body.dataset.look=LOOKS[look].name.toLowerCase();for(const k in maps)delete maps[k];if(H){loadHole(H.n);if(M)tee(M.x,M.y)}document.querySelectorAll('.lookb').forEach(b=>b.textContent='LOOK: '+LOOKS[look].name)}
+function setLook(i){look=(i+4)%4;store('look',look);document.body.dataset.look=LOOKS[look].name.toLowerCase();for(const k in maps)delete maps[k];if(H){loadHole(H.n);if(M)tee(M.x,M.y)}document.querySelectorAll('.lookb').forEach(b=>b.textContent='LOOK: '+LOOKS[look].name)}
 /* the green's hills, baked once per hole: bands from low to high with an edge line between them */
 let relief=null;
 function bakeRelief(){
@@ -806,7 +792,9 @@ function paintSky(){
 }
 
 /* ---------- things that stand up ---------- */
-const sprites={};
+let sprites={},spriteN=0;
+/* every size of every tree is its own little canvas, so let the old ones go before they pile up */
+const keep=(z,c)=>{if(++spriteN>400){sprites={};spriteN=1}return sprites[z]=c};
 function tree(k,h){
   h=clamp(Math.round(h),3,170);const z=look+'/'+H.theme+k+'/'+h;if(sprites[z])return sprites[z];
   const c=document.createElement('canvas'),jun=T.tree==='juniper',asp=T.tree==='aspen'&&k===1,sno=T.tree==='snow',round=k===1&&!sno||jun;const w=Math.max(3,Math.round(h*(round?.72:.5)));c.width=w;c.height=h;const q=c.getContext('2d'),P=(col,x,y,a,b)=>{q.fillStyle=col;q.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(a)),Math.max(1,Math.round(b)))};
@@ -816,7 +804,7 @@ function tree(k,h){
   if(round){for(const [cx,cy,r] of [[.32,.5,.26],[.68,.5,.26],[.5,.3,.3],[.5,.56,.28]]){const rr=r*w*1.05;for(let y=-rr;y<=rr;y++){const a=Math.sqrt(Math.max(0,rr*rr-y*y));P(y>rr*.35&&!flatT?d:m,cx*w-a,cy*h+y,a*2,1);if(y<rr*.1)PP(l,cx*w-a*.7,cy*h+y,a*.55,1)}}
     if(h>16&&look!==1&&look!==3)for(let i=0;i<h*.7;i++){const x=E.hash(i,h)*w,y=E.hash(h,i)*h*.75,g=q.getImageData(x|0,y|0,1,1).data;if(g[3])P(i%3?d:l,x,y,h>50?2:1,1)}}
   else{const n=h>40?5:h>14?4:2;for(let i=0;i<n;i++){const a=h*(i/n*.74),b=h*((i+1.5)/n*.74+.02),W=w*(.36+.64*(i+1)/n);for(let y=a;y<b;y++){const t=(y-a)/(b-a),ww=Math.max(1,W*t);P(m,w/2-ww/2,y,ww,1);T.neon?(P(l,w/2-ww/2,y,1,1),P(l,w/2+ww/2-1,y,1,1)):(PP(l,w/2-ww/2,y,ww*.3,1),P(d,w/2+ww*.12,y,ww*.38,1));if(sno&&t<.42)P(l,w/2-ww/2,y,ww*.8,1);if(t>.85&&!flatT)P(d,w/2-ww/2,y,ww,1)}}}
-  return sprites[z]=c;
+  return keep(z,c);
 }
 function rockSprite(q,h){
   h=clamp(Math.round(h),4,230);const z='r'+look+'/'+H.theme+q.k+Math.round(q.r||0)+'/'+(q.x&7)+'/'+h;if(sprites[z])return sprites[z];
@@ -825,7 +813,7 @@ function rockSprite(q,h){
     const seg=(a,b)=>{a=Math.round(a);b=Math.round(b);if(b<=a)return;x.fillStyle=st&&!fl?mix(m,l,.4):m;x.fillRect(a,y,b-a,1);if(fl){x.fillStyle=d;x.fillRect(b-(b-a)*.28,y,(b-a)*.28,1);return}x.fillStyle=l;x.fillRect(a,y,Math.max(1,(b-a)*(neonR?.01:.16)),1);x.fillStyle=neonR?l:d;x.fillRect(b-Math.max(1,(b-a)*(neonR?.01:.3)),y,Math.max(1,(b-a)*(neonR?.01:.3)),1)};
     if(arch){const R0=Math.sqrt(Math.max(0,1-v*v)),o=w/2*Math.min(1,R0*(1+n*.05)+.01),vi=v/.8,i=vi<1?w/2*.6*Math.sqrt(1-vi*vi):0;if(i>0){seg(w/2-o,w/2-i);seg(w/2+i,w/2+o)}else seg(w/2-o,w/2+o)}
     else{const cap=v>.84,neck=v>.7&&!cap,b=q.r>6?(v>.93?.8:.92+.08*(1-v)):cap?.8:neck?.5:.66+.34*(1-v);const o=w/2*clamp(b+n*(q.r>6?.06:.2),.3,1);seg(w/2-o,w/2+o)}}
-  return sprites[z]=c;
+  return keep(z,c);
 }
 /* the overlook you tee off from, drawn over whatever is below it */
 function ledge(){
@@ -1219,14 +1207,6 @@ function drawGround(){
   }
   if(H.cliff)pit();X.putImageData(img,0,HZ);
 }
-/* hand the painted world this frame's camera and everything that stands up in it */
-function paintWorld(){
-  X.clearRect(0,0,VW,VH);const live=phase!=='title'&&M,putt=live&&isPutt()&&M.state!=='done'&&phase!=='intro'&&setup,sp=[],up=!!H.drop&&(phase==='title'||phase==='intro'||!!(setup&&setup.z&&cam.h>H.drop*.6)),bp=live?proj(M.x,M.y,bz()):null,bd=bp?bp.f:0;
-  H.trees2.forEach((t,i)=>{const p=proj(t.x,t.y,0);if(!p||p.f<6||p.f<bd&&phase!=='intro'&&Math.abs(p.x-VW/2)<VW*.3)return;const h=t.h*p.k*1.08;if(p.x<-h||p.x>VW+h)return;sp.push({f:p.f,x:p.x,y:p.y+h*.012,w:h,h,k:t.k,v:i,flip:i%3===1&&!T.neon,a:1})});
-  (H.rocks||[]).forEach((q,i)=>{const p=proj(q.x,q.y,-(q.b||(E.surfAt(H,q.x,q.y)===E.WATER?H.cliff||14:0)));if(!p||p.f<3)return;const h=(p.y-(proj(q.x,q.y,q.h)||p).y),w=(q.k==='arch'?q.w*2:q.r*2.3)*p.k;sp.push({f:p.f,x:p.x,y:p.y,w,h,rock:i,a:phase==='fly'&&p.f<bd?.45:1})});
-  sp.sort((a,b)=>b.f-a.f);const ga=putt?Math.atan2(PIN[0]-setup.x,PIN[1]-setup.y):0;
-  world.draw({cam,VW,VH,HZ,F,clock,still:calm,putt:!!putt,grid:putt?[setup.x,setup.y,Math.sin(ga),Math.cos(ga)]:null,up,sprites:sp,fade:sp.some(s=>s.a<1)});
-}
 function ringAt(x,y,r,c,dash){const n=Math.max(20,Math.min(90,r*8));X.fillStyle=c;for(let i=0;i<n;i++){if(dash&&i%dash===0)continue;const a=i/n*TAU,p=proj(x+Math.sin(a)*r,y+Math.cos(a)*r,0);if(p)X.fillRect(Math.round(p.x),Math.round(p.y),2,1)}}
 function drawPin(q){
   const g=PIN,p=q||proj(g[0],g[1],0);if(!p)return;const putt=phase!=='title'&&M&&E.toPin(M)<14,h=clamp(3.2*p.k,16,VH*.5),r=E.cupR(M)*1.15;
@@ -1235,10 +1215,9 @@ function drawPin(q){
   for(let i=0;i<fw;i++){const y=calm?0:Math.sin(i*.5-clock*6)*(i/fw)*Math.max(1,h*.02);R(i%7<5?'#f0505a':'#c83848',p.x+(d>0?w+i:-i-1),p.y-h+y,1,Math.max(1,fh*(1-i/fw*.45)))}
 }
 function drawScene(){
-  const sc=scenic();if(sc)paintWorld();else{if(world&&look===0&&!$('scene').hidden){for(const k in maps)delete maps[k];loadHole(H.n);if(M)tee(M.x,M.y)}
-  if(!sky)paintSky();
+    if(!sky)paintSky();
   const w=sky.width;let ox=((cam.a*F-VW/2)%w+w)%w;X.drawImage(sky,-ox,HZ-HZ0);if(ox+VW>w)X.drawImage(sky,w-ox,HZ-HZ0);
-  drawGround()}
+  drawGround();
   const live=phase!=='title'&&M,putt=live&&A&&A.club===E.PUTTER&&phase!=='intro';
   /* slope dots slide downhill */
   if(putt&&M.state!=='done'){const g=H.green,st=3,ln=(a,b,c,w)=>{const n=Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y),1);for(let i=0;i<=n;i++)R(c,lerp(a.x,b.x,i/n),lerp(a.y,b.y,i/n),w,w>1?w-1||1:1)};
@@ -1273,13 +1252,13 @@ function drawScene(){
   fc=live&&phase==='fly'&&A&&!isPutt()&&M.state==='fly'&&!M.bounces&&ph>.25?E.forecast(M):null;if(fc)drawSpot();
   /* sort everything upright, far to near */
   const list=[],bp=M?proj(M.x,M.y,phase==='title'?H.drop||0:bz()):null,up=H.drop&&(phase==='title'||M&&(phase==='intro'||setup&&setup.z)),lf=up?(proj(0,5,H.drop)||{f:0}).f:0,bd=bp?bp.f:0;
-  if(!sc)for(const t of H.trees2){const p=proj(t.x,t.y,0);if(!p||p.f<6||p.x<-90||p.x>VW+90||up&&p.f<lf+6)continue;if(p.f<bd*1.0&&phase!=='intro'&&Math.abs(p.x-VW/2)<VW*.3)continue;list.push([p.f,1,p,t])}
+  for(const t of H.trees2){const p=proj(t.x,t.y,0);if(!p||p.f<6||p.x<-90||p.x>VW+90||up&&p.f<lf+6)continue;if(p.f<bd*1.0&&phase!=='intro'&&Math.abs(p.x-VW/2)<VW*.3)continue;list.push([p.f,1,p,t])}
   {const p=proj(PIN[0],PIN[1],0);if(p)list.push([p.f,2,p])}
   if(crowd()){const P=H.path,e=P[P.length-1],q=P[P.length-2],a=Math.atan2(e[0]-q[0],e[1]-q[1]);for(const [u,v] of [[0,30],[30,20],[-30,20]]){const p=proj(H.green[0]+Math.sin(a)*v+Math.cos(a)*u,H.green[1]+Math.cos(a)*v-Math.sin(a)*u,0);if(p)list.push([p.f,3,p])}}
-  if(!sc)for(const q of H.rocks||[]){const p=proj(q.x,q.y,-(q.b||0));if(p&&p.f>3)list.push([p.f,7,p,q])}
+  for(const q of H.rocks||[]){const p=proj(q.x,q.y,-(q.b||0));if(p&&p.f>3)list.push([p.f,7,p,q])}
   for(const [x] of [[-3.4],[3.4]]){const p=proj(x,1.5,H.drop||0);if(p&&p.f<60)list.push([p.f,5,p])}
   if(bp)list.push([bp.f-.01,4,bp]);
-  if(up&&lf>0&&!sc)list.push([lf,8]);
+  if(up&&lf>0)list.push([lf,8]);
   if(setup&&live&&!scout&&phase!=='intro'&&phase!=='after'){const p=proj(setup.x,setup.y,setup.z);if(p)list.push([p.f-.005,6,p])}
   if(phase==='title'){const p=proj(0,0,H.drop||0);if(p)list.push([p.f,6,p])}
   list.sort((a,b)=>b[0]-a[0]);
@@ -1362,7 +1341,7 @@ function pocket(){const im=X.getImageData(0,0,VW,VH),a=new Uint32Array(im.data.b
 const shotH=()=>{const d=A?A.dist:200;return A&&A.club===E.PUTTER?clamp(2.5+E.toPin(M)*.27,2.7,8.5):chipping()?clamp(3.6+E.toPin(M)*.14,4.4,8):clamp(3.4+d*.036,3.6,12.5)};
 let last=0;
 function frame(now){
-  requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);if(world&&look===0&&phase!=='sheet'&&last)world.pace(now-last);last=now;if(phase==='pause')return;clock+=dt;cheer=Math.max(0,cheer-dt);
+  requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);last=now;if(phase==='pause')return;clock+=dt;cheer=Math.max(0,cheer-dt);
   for(const b of bits){b.t-=dt;b.vz-=14*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z=Math.max(b.floor||0,b.z+b.vz*dt)}bits=bits.filter(b=>b.t>0);
   if(phase==='title'){want=view(tall?-1:9,0,11,Math.atan2(H.path[1][0],H.path[1][1])+(calm?0:Math.sin(clock*.15)*.05),tall?.66:.9,H.drop);Object.assign(cam,want);setup=null}
   if(phase==='sheet'){}
@@ -1403,7 +1382,7 @@ function frame(now){
   if(phase==='rest'){$('spin').style.display='none';ph+=dt;if(ph>(calm?.5:fall?Math.min(2.6,.9+Math.sqrt(H.cliff/23)):.95))setupShot()}
   if(phase==='after'){ph+=dt;want=view(PIN[0],PIN[1],4.5,cam.a,.66);glide(dt,3)}
   if(phase==='x')phase='after';
-  if(shake>.2)shake*=Math.exp(-dt*9);else shake=0;cv.style.transform=$('scene').style.transform=shake?'translate('+(((Math.random()-.5)*shake*2)|0)+'px,'+(((Math.random()-.5)*shake*2)|0)+'px)':'';
+  if(shake>.2)shake*=Math.exp(-dt*9);else shake=0;cv.style.transform=shake?'translate('+(((Math.random()-.5)*shake*2)|0)+'px,'+(((Math.random()-.5)*shake*2)|0)+'px)':'';
   const tg=drawScene();if(fall){if(phase==='rest'||phase==='after')dropBall(dt);else if(phase!=='fly')fall=null}
   if(phase==='needle'||phase==='swing'||phase==='fly'&&(ph<.3||stop>0)&&setup)meter();
   drawReact(dt);
@@ -1421,7 +1400,7 @@ function frame(now){
 let shotHold=3;
 if(self!==top)$('hud').classList.add('framed');
 size();setLook(look);title();challenged();requestAnimationFrame(frame);
-window.__RO={snap(){if(want)Object.assign(cam,want)},get world(){return world},get fall(){return fall},miss(v){needT=0;for(let t=.3;t<3;t+=.001)if(Math.abs(E.needle(t-.025,E.needleSpeed(M,A.club,power))-v)<.01){needT=t;break}release()},setLook,setup:setupShot,get react(){return react},get tell(){return readPath},get M(){return M},get A(){return A},get phase(){return phase},get R(){return roundR},get needT(){return needT},E,release,cam,skip(){ph=99},perfect(){if(isPutt()){pull=null;power=1;needT=1;return release(1)}needT=0;for(let t=.3;t<2;t+=.001)if(Math.abs(E.needle(t-.025,E.needleSpeed(M,A.club,power)))<.01){needT=t;break}release()}};
+window.__RO={snap(){if(want)Object.assign(cam,want)},get fall(){return fall},miss(v){needT=0;for(let t=.3;t<3;t+=.001)if(Math.abs(E.needle(t-.025,E.needleSpeed(M,A.club,power))-v)<.01){needT=t;break}release()},setLook,setup:setupShot,get react(){return react},get tell(){return readPath},get M(){return M},get A(){return A},get phase(){return phase},get R(){return roundR},get needT(){return needT},E,release,cam,skip(){ph=99},perfect(){if(isPutt()){pull=null;power=1;needT=1;return release(1)}needT=0;for(let t=.3;t<2;t+=.001)if(Math.abs(E.needle(t-.025,E.needleSpeed(M,A.club,power)))<.01){needT=t;break}release()}};
 })();
 </script>
 </body>

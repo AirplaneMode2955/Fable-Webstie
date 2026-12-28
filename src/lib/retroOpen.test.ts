@@ -404,21 +404,6 @@ describe('Retro Open', () => {
     for (const n of R.holes) expect(E.hole(n).cliff).toBeGreaterThan(0);
   });
 
-  it('the painted edges are the real edges', () => {
-    // the scenery draws from fields(), the ball obeys surfAt(): they must agree about every spot on every hole
-    const ids = [...E.HOLES.keys()].concat([...E.FANTASY.keys()].map((i: number) => 100 + i * 10));
-    for (const id of ids) {
-      const H = E.hole(id);
-      for (let x = -150; x <= 150; x += 7.3) for (let y = -30; y <= H.green[1] + 60; y += 6.1) {
-        const s = E.surfAt(H, x, y), [w, fw, g, sand] = E.fields(H, x, y);
-        expect(w < 0, `${H.name} water at ${x},${y}`).toBe(s === E.WATER);
-        expect(g < 0).toBe(s === E.GREEN);
-        if (s === E.SAND) expect(sand).toBeLessThan(0);
-        if (s === E.FAIRWAY) expect(fw).toBeLessThan(0);
-      }
-    }
-  });
-
   it('everyone gets the same three holes, and the closer follows the weekday', () => {
     expect(E.dayOf(2026, 11, 28)).toBe(1);
     expect(E.hole(E.daily(1).holes[2]).name).toBe('MOON SHOT'); // a Monday
