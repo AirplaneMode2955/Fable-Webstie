@@ -552,4 +552,11 @@ describe('Retro Open', () => {
     expect(E.records('junk')).toEqual([]);
     expect(E.records([{ n: '<img>', r: 1 }, { r: 'x' }, null])[0].n).not.toMatch(/[<>]/);
   });
+
+  it('keeps the card behind a record and throws out broken ones', () => {
+    const c = { h: [0, 110, 3], s: [4, 5, 3] };
+    expect(E.enter([], 1, 'A', c).l[0]).toMatchObject(c);
+    for (const bad of [{ h: [0], s: [4, 4] }, { h: [999], s: [4] }, { h: [0], s: ['<img>'] }, { h: ['x'], s: [4] }, { h: 5, s: 5 }])
+      expect(E.records([{ n: 'A', r: 1, ...bad }])).toEqual([{ n: 'A', r: 1 }]);
+  });
 });
