@@ -653,6 +653,7 @@ const sfx={whoosh(){noise(.16,.1,1500)},rock(){tone(190,.1,'square',.12,0,80);no
   hit(q){noise(.09,.35,q==='miss'?700:3500);tone(q==='perfect'?900:420,.07,'square',.08,0,150);if(q==='perfect')[784,1175,1568].forEach((f,i)=>tone(f,.1,'square',.05,.06+i*.06))},
   putt(){tone(520,.05,'square',.07,0,300)},land(){tone(150,.08,'triangle',.18,0,70)},sand(){noise(.2,.3,900)},water(){noise(.5,.35,700);tone(300,.35,'sine',.1,0,80)},tree(){noise(.22,.3,2400)},skip(){tone(500,.09,'sine',.14,0,1000)},
   pin(){tone(1900,.14,'square',.08)},lip(){tone(900,.05);tone(600,.09,'square',.08,.06)},cup(){tone(300,.06,'triangle',.2);tone(200,.12,'triangle',.2,.07)},
+  groove(){[131,131,196,131,156,156,233,196,131,131,196,131].forEach((f,i)=>{tone(f,.13,'square',.06,.5+i*.227);if(i&1)tone(2400,.03,'triangle',.05,.5+i*.227,900)})},
   good(){[523,659,784,1047].forEach((f,i)=>tone(f,.15,'square',.08,i*.09))},bad(){[330,294,247].forEach((f,i)=>tone(f,.18,'square',.06,i*.13))},win(){[523,523,659,784,659,784,1047].forEach((f,i)=>tone(f,.2,'square',.08,i*.12))}};
 
 /* ---------- looks ---------- */
@@ -870,10 +871,52 @@ function golfer(p,bx,by,h,putt){
 }
 
 /* a little window on the golfer while the ball is away. Front view, so you can see his face. */
-let react=null;
+let react=null;const DANCE=3.6; /* seconds before the scorecard. Tap to skip. */
 const setReact=(k,d)=>{react={k,d:d||0,t:0}};
+/* ---------- victory dances ---------- */
+const DANCES=['THE FLOSS','THE ROBOT','THE WORM','MOONWALK','DISCO FEVER','SPRINKLER','CHICKEN DANCE','GIDDY UP'];
+/* deal from the ones not seen lately, so it is a different dance every time */
+function dance(){let seen=store('danced')||[];let l=DANCES.map((_,i)=>i).filter(i=>!seen.includes(i));if(!l.length){seen=seen.slice(-1);l=DANCES.map((_,i)=>i).filter(i=>!seen.includes(i))}
+  const n=l[Math.floor(Math.random()*l.length)];store('danced',seen.concat(n));setReact('dance',n);sfx.groove()}
+function drawDance(){
+  const n=react.d,t=calm?.35:react.t,w=84,h=70,x0=5,y0=Math.round(tall?VH*.52:VH-h-16),B=(c,x,y,a,b)=>R(c,x0+x,y0+y,a,b),ink='#17122a',S1=SHIRTS[shirt],stick=look===1,sk=stick?'#ffffff':'#f4e6d0',li=stick?ink:look===3?T.neon:sk,top=stick?ink:S1;
+  const beat=t*4.4,sn=Math.sin(beat*Math.PI/2),q=Math.floor(beat),odd=q&1?1:-1,snap=Math.sign(sn)*Math.pow(Math.abs(sn),.4);
+  R('#0d0f24',x0-2,y0-2,w+4,h+4);B(T.sky[2],0,0,w,h);B(T.g[6][0],0,50,w,20);B(T.g[4][0],0,56,w,14);
+  X.save();X.beginPath();X.rect(x0,y0,w,h);X.clip();
+  let cx=x0+w/2,gy=y0+64;
+  const P=(x,y)=>[cx+x,gy-y],line=(c,W,...ps)=>{for(const o of stick?[0]:[2,0])for(let i=1;i<ps.length;i++)limb(ps[i-1][0],ps[i-1][1],ps[i][0],ps[i][1],W+o,o?ink:c)};
+  const club=(x,y,a,l)=>{const e=[cx+x+Math.sin(a)*l,gy-y-Math.cos(a)*l];limb(cx+x,gy-y,e[0],e[1],3,ink);limb(cx+x,gy-y,e[0],e[1],1,'#dfe6f4');R(ink,e[0]-2,e[1]-2,6,5);R('#aab4cc',e[0]-1,e[1]-1,4,3)};
+  const head=(x,y,shades)=>{const [a,b]=P(x,y),r=6;for(let j=-r-1;j<=r+1;j++){const u=Math.sqrt((r+1)**2-j*j);R(ink,a-u,b+j,u*2+1,1)}for(let j=-r;j<=r;j++){const u=Math.sqrt(r*r-j*j);R(j<-2?S1:sk,a-u,b+j,u*2+1,1)}
+    R(ink,a-6,b-2,13,1);if(shades){R(ink,a-5,b-1,5,3);R(ink,a+1,b-1,5,3);R('#ffffff',a-4,b-1,1,1);R('#ffffff',a+2,b-1,1,1)}else{R(ink,a-3,b,2,1);R(ink,a+2,b,2,1)}R(ink,a-2,b+3,5,1);R('#f0505a',a-1,b+4,3,1)};
+  /* hips, shoulders, two feet, two arms as [elbow, hand]. Height is up from the grass. */
+  const body=(hip,sh,feet,arms)=>{feet.forEach(f=>{const k=[(hip[0]+f[0])/2+(f[2]||0),(hip[1]+f[1])/2];line(li,3,P(...hip),P(...k),P(f[0],f[1]));const a=P(f[0],f[1]);R(stick?ink:'#ffffff',a[0]-3,a[1]-1,6,3)});line(top,stick?3:6,P(...hip),P(...sh));
+    arms.forEach(([e,g])=>{line(top,3,P(...sh),P(...e));line(li,3,P(...e),P(...g))})};
+  if(n===0){ /* straight arms one way, hips the other */
+    const d=snap;body([-4*d,16],[0,30],[[-6,0],[6,0]],[[[d*8-3,24],[d*15-3,15]],[[d*8+3,24],[d*15+4,17]]]);head(0,38)}
+  else if(n===1){ /* locks into each pose, then clunk */
+    const m=q%4,u=m&1?9:-9,v=m&2?9:-9;body([0,16],[0,30],[[-6,0],[6,0]],[[[-10,30],[-10,30+u]],[[10,30],[10,30-v]]]);head([-3,0,3,0][m],38,1)}
+  else if(n===2){ /* face down on the green, wave running through him */
+    const X0=calm?0:-22+t*13,wave=i=>4+Math.max(0,Math.sin(beat*1.5-i*1.1))*9,y=i=>wave(i),at=i=>P(X0+18-i*9,y(i));line(li,3,at(2),at(3),at(4));line(top,stick?3:6,at(.6),at(2));line(li,3,at(.8),P(X0+15,0));const f=at(4);R(stick?ink:'#ffffff',f[0]-3,f[1]-2,4,4);head(X0+22,y(0)+5)}
+  else if(n===3){ /* walks forward, goes backward */
+    cx+=calm?0:20-t*13;const a=(1+sn)/2;body([0,16],[-1,30],[[-7+a*12,0,3],[5-a*12,sn*Math.cos(beat*Math.PI/2)>0?3:0,4]],[[[-8,27],[-5,18]],[[8,32],[5,42]]]);head(0,38+(sn>0?1:0),1)}
+  else if(n===4){ /* point up, point down, under a mirror ball on a lit floor */
+    for(let i=0;i<7;i++)for(let j=0;j<2;j++)B(['#ff5a8a','#ffc83d','#5fb8ff','#58d06a'][(i+j*2+(calm?0:q))%4],i*12,56+j*7,11,6);
+    for(let j=-4;j<=4;j++){const u=Math.round(Math.sqrt(16-j*j));for(let i=-u;i<=u;i++)B((i+j+(calm?0:q))%3?'#c8cce0':'#ffffff',12+i+0,10+j,1,1)}B(ink,12,0,1,6);
+    const up=odd>0;body([up?-3:3,16],[0,30],[[-8,0,-2],[7,0,2]],[up?[[7,36],[13,46]]:[[4,24],[-9,17]],[[-9,25],[-3,18]]]);head(up?2:-1,38,1)}
+  else if(n===5){ /* one hand behind the head, the other waters the course */
+    const m=(beat*1.5)%8,a=m<6?-1+Math.floor(m)/5*2:1-(m-6),dx=Math.sin(a)*17,hy=30+Math.cos(a)*3;body([0,16],[0,30],[[-6,0],[6,0]],[[[-9,36],[-4,40]],[[dx*.5,31],[dx,hy]]]);head(a*2,38);
+    for(let i=0;i<9;i++){const u=((calm?.4:t*2.2)+i/9)%1,g=P(dx+Math.sign(a||1)*u*24,hy+u*16-u*u*38+E.hash(i,2)*3);R(i%2?'#ffffff':'#7ad0ff',g[0],g[1],2,2)}}
+  else if(n===6){ /* elbows out, knees bent, no shame */
+    const f=Math.abs(Math.sin(beat*Math.PI)),dn=odd>0?4:0;body([0,15-dn],[0,29-dn],[[-8,0,-4],[8,0,4]],[[[-12,24-dn+f*9],[-4,25-dn]],[[12,24-dn+f*9],[4,25-dn]]]);head(odd*2,37-dn);
+    for(let i=0;i<4;i++){const u=((calm?.3:t*.7)+i/4)%1;B('#ffffff',14+i*18+Math.sin(u*9+i)*4,8+u*46,3,1)}}
+  else{ /* rides the putter off into the sunset */
+    cx+=calm?0:-16+t*11;const j=Math.abs(sn)*6,a=beat*Math.PI*1.5;club(-13,12+j,1.45,30);body([0,16+j],[1,30+j],[[-7,sn>0?4:0,-3],[8,sn>0?0:4,4]],[[[6,25+j],[10,16+j]],[[-6,37+j],[-7+(calm?0:Math.sin(a)*3),44+j]]]);head(2,38+j);
+    for(let i=0;i<18;i++){const g=i/18*TAU,o=P(-7+Math.cos(g)*11,46+j+Math.sin(g)*3);R('#e8c070',o[0],o[1],2,1)}}
+  X.restore();tinyText(DANCES[n],x0+Math.round((w-DANCES[n].length*4)/2),y0+h+4);
+}
 function drawReact(dt){
-  if(!react)return;react.t+=dt;if(react.t>3.4){react=null;return}
+  if(!react)return;react.t+=dt;if(react.t>(react.k==='dance'?DANCE+.4:3.4)){react=null;return}
+  if(react.k==='dance')return drawDance();
   const t=react.t,k=react.k,w=66,h=60,x0=5,y0=Math.round(tall?VH*.55:VH-h-7),B=(c,x,y,a,b)=>R(c,x0+x,y0+y,a,b),ink='#17122a',S1=SHIRTS[shirt],stick=look===1,sk=stick?'#ffffff':'#f4e6d0',li=stick?ink:look===3?T.neon:sk,osc=calm?0:Math.sin(t*9);
   R('#0d0f24',x0-2,y0-2,w+4,h+4);B(T.sky[2],0,0,w,h);B(T.g[6][0],0,40,w,20);B(T.g[4][0],0,46,w,14);
   X.save();X.beginPath();X.rect(x0,y0,w,h);X.clip();
@@ -896,7 +939,7 @@ function drawReact(dt){
 }
 
 /* ---------- game state ---------- */
-let M=null,A=null,phase='title',clock=0,acc=0,ph=0,swingP=0,pull=null,needT=0,power=0,tapPow=1,cheer=0,bits=[],trail=[],shake=0,stop=0,pullT=0,hist=[],fol=null,report='',readKey='',readPath=[],planned=null,scout=false,over=null,wait=0,aimDrag=null,spinDrag=null,keys={},playoff=0,setup=null,ballH=60,lastPass=0,spun=0,hush=0;
+let M=null,A=null,phase='title',clock=0,acc=0,ph=0,swingP=0,pull=null,needT=0,power=0,tapPow=1,cheer=0,bits=[],trail=[],shake=0,stop=0,pullT=0,hist=[],fol=null,report='',readKey='',readPath=[],planned=null,scout=false,over=null,wait=0,aimDrag=null,spinDrag=null,keys={},playoff=0,setup=null,ballH=60,lastPass=0,spun=0,hush=0,upNext=null;
 let rng=E.seeded(Date.now()&0xffffff);
 const PMAX=1.6,isPutt=()=>!!A&&A.club===E.PUTTER,sweep=t=>{const u=(t/1.9)%2;return PMAX*(u<1?u:2-u)};
 const L=()=>isPutt()?Math.min(180,innerHeight*(1-ballY)*.95):Math.min(130,innerHeight*(1-ballY)*.95,innerHeight*.2);
@@ -1073,15 +1116,17 @@ function onEvent(e){
   if(e.k==='rest'&&A.club!==E.PUTTER&&M.landed){const c=hyp(M.landed.x-M.from.x,M.landed.y-M.from.y),t=hyp(M.x-M.from.x,M.y-M.from.y),w=Math.round(E.windHelp(M,{club:M.club,dist:A.dist,aim:A.aim}));report='That went '+Math.round(t)+' yd: '+Math.round(c)+' in the air, '+(t>=c-.5?Math.round(t-c)+' of roll.':'then spun back '+Math.round(c-t)+'.')+(Math.abs(w)>3?' Wind '+(w>0?'added about ':'cost about ')+Math.abs(w)+'.':'')}
 }
 function holeDone(){
-  phase='after';ph=0;$('spin').style.display='none';const s=Math.min(M.strokes,H.par*2),d=s-H.par,n=E.callIt(s,H.par);cheer=d<0?3:0;if(d<0)setReact('cheer');else if(d>1)setReact('slump');
+  phase='after';ph=0;$('spin').style.display='none';const s=Math.min(M.strokes,H.par*2),d=s-H.par,n=E.callIt(s,H.par);cheer=d<0?3:0;
   if(d<0){sfx.good();clap(d<-1?40:24);burst(PIN[0],PIN[1],0,calm?0:60,['#ffc83d','#f0505a','#5fb8ff','#58d06a','#ffffff'],16)}else if(d>0)sfx.bad();else clap(9);
   const chipIn=M.chip&&!M.gimme&&M.state==='done'&&A.club!==E.PUTTER&&hyp(M.from.x-PIN[0],M.from.y-PIN[1])>2&&s<H.par*2;if(chipIn&&d>=0){sfx.good();clap(24)}
   shout(n,chipIn?'Chipped it in!':M.q&&s>=H.par*2?'Picked up. Nobody saw that.':d<=-2?'The crowd loses it.':'');
+  /* par or better, a chip-in, or any long putt earns a dance */
+  const party=s<H.par*2&&(d<=0||chipIn||isPutt()&&hyp(M.from.x-PIN[0],M.from.y-PIN[1])>6);if(party)dance();else if(d>1)setReact('slump');
   let won=null;
   if(playoff){settlePlayoff(s);return}
   bookHole(s,M.near);
   if(d<0&&!roundR.daily&&roundR.i<roundR.holes.length){const k=Object.keys(E.BALLS);won=k[Math.floor(Math.random()*3)];roundR.bag[won]++}
-  delete roundR.pos;save();wait=setTimeout(()=>roundR.daily?dailyScore():scoreScreen(won),calm?900:2100);
+  delete roundR.pos;save();upNext=()=>{clearTimeout(wait);upNext=null;roundR.daily?dailyScore():scoreScreen(won)};wait=setTimeout(upNext,party?DANCE*1000:calm?900:2100);
 }
 function settlePlayoff(s){
   const r=E.seeded(roundR.seed+playoff*4111),opp=roundR.rivals.map(n=>({n,s:E.proHole(E.PROS.find(p=>p.name===n),8,r)})),lo=Math.min(...opp.map(o=>o.s));
@@ -1121,7 +1166,7 @@ function finalScreen(){
   win?(sfx.win(),clap(50)):0;
 }
 function title(){
-  clearTimeout(wait);phase='title';M=null;tune='valley';loadHole([180,140,190,9,14,220,8][Math.floor(rng()*7)]);M=E.start(H.n,rng,[]);setup=null;scout=false;tee(0,0);ph=0;swingP=0;bits=[];trail=[];
+  clearTimeout(wait);upNext=null;phase='title';M=null;tune='valley';loadHole([180,140,190,9,14,220,8][Math.floor(rng()*7)]);M=E.start(H.n,rng,[]);setup=null;scout=false;tee(0,0);ph=0;swingP=0;bits=[];trail=[];
   const r=store('round');$('cont').hidden=!(r&&r.v===1&&r.i<r.holes.length);const b9=store('best9'),b3=store('best3'),b6=store('best6');$('day2').textContent=page(today()).mine?'THE DAILY: SEE THE BOARD':page(today()).round?'FINISH THE DAILY':'PLAY THE DAILY';$('best').textContent=[b9!=null?'Best 9: '+rel(b9):'',b3!=null?'Best 3: '+rel(b3):'',b6!=null?'Best Coast: '+rel(b6):''].filter(Boolean).join('   ');show('title');
 }
 function howTo(){
@@ -1137,6 +1182,7 @@ const bz=()=>M&&phase!=='fly'&&M.state!=='done'?M.z:0;
 const at=e=>({x:e.clientX/S,y:e.clientY/S,cx:e.clientX,cy:e.clientY});
 const miniBox=()=>{const s=1;return {x:VW-mini.width*s-4,y:Math.round(54/S)+2,w:mini.width*s,h:mini.height*s}};
 cv.addEventListener('pointerdown',e=>{
+  if(phase==='after'&&upNext&&ph>.7)return upNext();
   audio();$('clubs').hidden=true;const p=at(e);if(phase==='intro'){ph=99;return}
   if(phase==='needle'&&!pull){swingBtn();return}
   if(phase==='fly'){spinDrag=p;cv.setPointerCapture(e.pointerId);return}
@@ -1161,7 +1207,7 @@ addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key;if($('hud').classList.contains('on')&&(k===' '||k.startsWith('Arrow')))e.preventDefault();
   if(k==='Escape'){phase==='pause'?$('body').querySelector('.btns button').click():menu();return}
   if(!$('hud').classList.contains('on'))return;keys[k]=1;
-  if(k===' '&&!e.repeat){if(phase==='intro')ph=99;else swingBtn()}
+  if(k===' '&&!e.repeat){if(phase==='intro')ph=99;else if(phase==='after'&&upNext&&ph>.7)upNext();else swingBtn()}
   if(phase==='aim'){if(k==='q'||k==='Q')setClub(step(-1));if(k==='e'||k==='E')setClub(step(1));if(k==='s'||k==='S')$('scout').click();if(k==='d'||k==='D')setShape(A.shape===-1?0:-1);if(k==='f'||k==='F')setShape(A.shape===1?0:1)}
 },{passive:false});
 addEventListener('keyup',e=>{delete keys[e.key];if(M&&phase==='fly'&&e.key.startsWith('Arrow'))keySpin()});
@@ -1322,7 +1368,7 @@ function drawSpotTop(){
   return p;
 }
 /* 3x5 letters so labels stay on the pixel grid */
-const GL={P:'757440',O:'757550'.replace('0',''),W:'55575',E:'74647',R:'75655',T:'72222',A:'75755',G:'74757'};GL.P='75744';GL.O='75557';Object.assign(GL,{0:'75557',1:'26227',2:'71747',3:'71717',4:'55711',5:'74717',6:'74757',7:'71222',8:'75757',9:'75717',H:'55755',L:'44447',I:'72227',D:'65556',S:'74717',' ':'00000'});
+const GL={P:'757440',O:'757550'.replace('0',''),W:'55575',E:'74647',R:'75655',T:'72222',A:'75755',G:'34553'};GL.P='75744';GL.O='75557';Object.assign(GL,{0:'75557',1:'26227',2:'71747',3:'71717',4:'55711',5:'74717',6:'74757',7:'71222',8:'75757',9:'75717',H:'55755',L:'44447',I:'72227',D:'65556',S:'74717',' ':'00000',B:'65656',C:'34443',F:'74644',K:'55655',M:'57755',N:'65555',U:'55557',V:'55552',Y:'55222'});
 function tinyText(t,x,y){R('#12142b',x-2,y-2,t.length*4+3,9);for(const o of [0])[...t].forEach((c,i)=>[...GL[c]].forEach((n,j)=>{for(let b=0;b<3;b++)if(+n>>(2-b)&1)R(o?'#12142b':'#ffffff',x+i*4+b+(o?1:0),y+j+(o?1:0),1,1)}))}
 let good=[9,0],goodKey='';
 /* timing arc above the ball, and the pull line below it */
@@ -1418,7 +1464,7 @@ function frame(now){
 let shotHold=3;
 if(self!==top)$('hud').classList.add('framed');
 size();setLook(look);title();challenged();requestAnimationFrame(frame);
-window.__RO={snap(){if(want)Object.assign(cam,want)},get fall(){return fall},miss(v){needT=0;for(let t=.3;t<3;t+=.001)if(Math.abs(E.needle(t-.025,E.needleSpeed(M,A.club,power))-v)<.01){needT=t;break}release()},setLook,setup:setupShot,get react(){return react},get tell(){return readPath},get M(){return M},get A(){return A},get phase(){return phase},get R(){return roundR},get needT(){return needT},E,release,cam,skip(){ph=99},perfect(){if(isPutt()){pull=null;power=1;needT=1;return release(1)}needT=0;for(let t=.3;t<2;t+=.001)if(Math.abs(E.needle(t-.025,E.needleSpeed(M,A.club,power)))<.01){needT=t;break}release()}};
+window.__RO={snap(){if(want)Object.assign(cam,want)},dance(n){setReact('dance',n)},get fall(){return fall},miss(v){needT=0;for(let t=.3;t<3;t+=.001)if(Math.abs(E.needle(t-.025,E.needleSpeed(M,A.club,power))-v)<.01){needT=t;break}release()},setLook,setup:setupShot,get react(){return react},get tell(){return readPath},get M(){return M},get A(){return A},get phase(){return phase},get R(){return roundR},get needT(){return needT},E,release,cam,skip(){ph=99},perfect(){if(isPutt()){pull=null;power=1;needT=1;return release(1)}needT=0;for(let t=.3;t<2;t+=.001)if(Math.abs(E.needle(t-.025,E.needleSpeed(M,A.club,power)))<.01){needT=t;break}release()}};
 })();
 </script>
 </body>
