@@ -21,3 +21,4 @@
 - Retro Open: a ball in the air needs a height line to its shadow, a marked landing spot and a slightly angled camera. Never let it sit on the horizon or under big text.
 - Retro Open: chips need a visible landing spot and the start of the roll, like putts have. Tune by simulating: a pure strike with a good read from 15 to 30 yards should drop about 1 time in 8 to 1 in 6, a sloppy one about 1 in 15.
 - Retro Open daily: three holes, never two (two feels strange). One nasty Utah hole, then two that could not exist in real life (think The Predator and TGL). First round counts, and friends compete through a link, no accounts.
+- Retro Open scenery: the world looks real (cliffs with true depth, light, moving water), but the golfer stays the same pixel character. Never paint a drop as a flat dark patch.

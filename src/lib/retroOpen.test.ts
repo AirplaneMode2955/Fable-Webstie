@@ -377,7 +377,7 @@ describe('Retro Open', () => {
 
   it('every daily hole has a tee, a dry pin on a green that holds, and always finishes', () => {
     const ids = [...E.FANTASY.keys()].map((i: number) => 100 + i * 10).concat([...E.HOLES.keys()].map((i: number) => E.NASTY + i * 10));
-    expect(E.FANTASY).toHaveLength(7);
+    expect(E.FANTASY).toHaveLength(13);
     for (const base of ids) for (let v = 0; v < 4; v++) {
       const H = E.hole(base + v), pin = E.pinOf(H);
       expect(E.surfAt(H, 0, 0), H.name).toBe(E.TEE);
@@ -388,10 +388,34 @@ describe('Retro Open', () => {
   });
 
   it('the closers are hard but someone who reads the wind can make par', () => {
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < E.FANTASY.length; i++) {
       const par = E.hole(100 + i * 10).par, s: number[] = [];
       for (let k = 0; k < 16; k++) s.push(playHole(100 + i * 10 + (k % 4), k + 1, 0.25, true));
       expect(Math.min(...s), E.FANTASY[i].name).toBeLessThanOrEqual(par);
+    }
+  });
+
+  it('the coast is six ocean holes with a pro shop at the turn, and pros to beat', () => {
+    const R = E.round(E.COURSE, 5, []);
+    expect(R.holes.map((n: number) => E.hole(n).name)).toEqual(['GULL ROCK', 'CLIFFHANGER', 'THE COVE', 'LONG TIDE', 'SEA STACK', 'LAST LIGHT']);
+    expect(R.pros.every((p: any) => p.sc.length === 6)).toBe(true);
+    R.mine = [3, 4, 4];
+    expect(E.shopAt(R)).toBe(true);
+    for (const n of R.holes) expect(E.hole(n).cliff).toBeGreaterThan(0);
+  });
+
+  it('the painted edges are the real edges', () => {
+    // the scenery draws from fields(), the ball obeys surfAt(): they must agree about every spot on every hole
+    const ids = [...E.HOLES.keys()].concat([...E.FANTASY.keys()].map((i: number) => 100 + i * 10));
+    for (const id of ids) {
+      const H = E.hole(id);
+      for (let x = -150; x <= 150; x += 7.3) for (let y = -30; y <= H.green[1] + 60; y += 6.1) {
+        const s = E.surfAt(H, x, y), [w, fw, g, sand] = E.fields(H, x, y);
+        expect(w < 0, `${H.name} water at ${x},${y}`).toBe(s === E.WATER);
+        expect(g < 0).toBe(s === E.GREEN);
+        if (s === E.SAND) expect(sand).toBeLessThan(0);
+        if (s === E.FAIRWAY) expect(fw).toBeLessThan(0);
+      }
     }
   });
 
