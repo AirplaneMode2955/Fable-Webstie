@@ -155,7 +155,7 @@ body[data-look=pocket] :is(#bag button,#swing,.btns button):not(.alt,.dark){box-
 (function(root){
 "use strict";
 const G=10.7,TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),hyp=Math.hypot;
-const WATER=0,GREEN=1,FRINGE=2,SAND=3,FAIRWAY=4,TEE=5,ROUGH=6,DEEP=7,OUT=8;
+const WATER=0,GREEN=1,FRINGE=2,SAND=3,FAIRWAY=4,TEE=5,ROUGH=6,DEEP=7,OUT=8,STONE=9;
 /* e: bounce up, f: speed kept on a bounce, mu: roll drag, pow/zone: what the lie costs the next shot */
 const SURF=[
   {name:'WATER',e:0,f:0,mu:0,pow:1,zone:1},
@@ -166,7 +166,8 @@ const SURF=[
   {name:'TEE',e:.3,f:.3,mu:5,pow:1,zone:1.1},
   {name:'ROUGH',e:.2,f:.22,mu:11,pow:.88,zone:.8},
   {name:'DEEP ROUGH',e:.1,f:.15,mu:20,pow:.74,zone:.62},
-  {name:'OUT',e:.1,f:.15,mu:20,pow:.74,zone:.62}];
+  {name:'OUT',e:.1,f:.15,mu:20,pow:.74,zone:.62},
+  {name:'STONE',e:.4,f:.5,mu:2.4,pow:1,zone:.9}];
 const CLUBS=[
   {id:'DR',name:'DRIVER',carry:245,ang:20,wk:1,sp:1.12},
   {id:'3W',name:'3 WOOD',carry:220,ang:22,wk:1,sp:1.05},
@@ -216,27 +217,32 @@ function chain(c,x,y){
 const wob=(x,y)=>Math.sin(x*.21+y*.13)*.8+Math.sin(x*.09-y*.17+2)*1.1;
 /* the cup sits in the middle of the green unless a daily hole tucks it somewhere mean */
 const pinOf=H=>H.pin||H.green;
-const greenD=(H,x,y)=>{const g=H.green,u=(x-g[0])/g[2],v=(y-g[1])/g[3];return (hyp(u,v)-1)*Math.min(g[2],g[3])};
+/* a green is one oval, or several run together */
+const oval=(g,x,y)=>(hyp((x-g[0])/g[2],(y-g[1])/g[3])-1)*Math.min(g[2],g[3]),greenD=(H,x,y)=>{let d=oval(H.green,x,y);if(H.lobes)for(const g of H.lobes)d=Math.min(d,oval(g,x,y));return d};
 /* returns the surface and how far inside its edge we are, for shading the banks */
 function surfAt(H,x,y){
   const g=greenD(H,x,y)+Math.sin(Math.atan2(y-H.green[1],x-H.green[0])*3)*.7;
   if(g<0)return GREEN;if(g<1.6)return FRINGE;
   if(H.land&&g<H.land)return ROUGH;
   const w=wob(x,y);
+  if(H.stone)for(const s of H.stone)if(chain(s,x,y)<0)return STONE; /* paving goes over water, which makes it a bridge */
   if(H.isle&&Math.min(...H.isle.map(s=>chain(s,x,y)))+w*.7>0)return WATER;
   for(const s of H.sand)if(chain(s,x,y)+w*.4<0)return SAND;
   for(const s of H.water)if(chain(s,x,y)+w*.7<0)return WATER;
   if(Math.abs(x)<4&&Math.abs(y)<5)return TEE;
-  if(H.fw.length&&chain(H.fw,x,y)+w<0)return FAIRWAY;
+  if(H.fw.length&&chain(H.fw,x,y)+w<0)return FAIRWAY;if(H.lanes)for(const s of H.lanes)if(chain(s,x,y)+w<0)return FAIRWAY;
   const p=chain(H.path,x,y);
-  return p>72||y<-34?OUT:p>34+w*2?DEEP:ROUGH;
+  return p>(H.wide||72)||y<-34?OUT:p>34+w*2?DEEP:ROUGH;
 }
 const waterD=(H,x,y)=>{let d=1e9;for(const s of H.water)d=Math.min(d,chain(s,x,y)+wob(x,y)*.7);
   if(H.isle)d=Math.min(d,Math.max(-Math.min(...H.isle.map(s=>chain(s,x,y)))-wob(x,y)*.7,greenD(H,x,y)<1.6?1.6-greenD(H,x,y):-1e9));return d};
 const STEEP=1.95; /* how hard the greens break, everywhere */
 function slopeAt(H,x,y){
   const g=H.green,s=H.slope,k=1+.35*Math.sin((x-g[0])*.22+(y-g[1])*.3);
-  return {x:s[0]*k*STEEP,y:s[1]*k*STEEP};
+  const o={x:s[0]*k*STEEP,y:s[1]*k*STEEP};
+  /* humps and bowls: [across, along, radius, height] from the middle of the green */
+  if(H.hills)for(const q of H.hills){const dx=x-g[0]-q[0],dy=y-g[1]-q[1],e=2*q[3]/(q[2]*q[2])*Math.exp(-(dx*dx+dy*dy)/(q[2]*q[2]));o.x+=dx*e;o.y+=dy*e}
+  return o;
 }
 const FIRM={e:.33,f:.36,mu:4.2},FAST={e:.27,f:.32,mu:1.15},dry=(H,s)=>s===GREEN&&H.fast?FAST:H.firm&&(s===FAIRWAY||s===ROUGH)?FIRM:SURF[s];
 /* weather. Rain softens everything, fog hides the landing, night calms the wind and shortens the line you get on a putt */
@@ -258,7 +264,7 @@ function forest(H,n){
   for(let i=0;i<900&&out.length<(H.bare?14:H.grove?80:190);i++){
     const x=lo+r()*(hi-lo),y=-20+r()*(top+20),p=chain(H.path,x,y),s=surfAt(H,x,y);
     if((H.rocks||[]).some(q=>q.k==='mon'?Math.abs(q.x-x)<q.w+5&&y>q.y-(q.y>g[1]?40:14)&&y<q.y+8:hyp(q.x-x,q.y-y)<16)||(H.bare&&p<60))continue;
-    if(s<ROUGH||p<(s===OUT?0:27)||p>100||greenD(H,x,y)<17||waterD(H,x,y)<4)continue;
+    if(s<ROUGH||s===STONE||(H.pads||[]).some(q=>hyp(q.x-x,q.y-y)<14)||(H.lanes||[]).some(q=>chain(q,x,y)<5)||p<(s===OUT?0:27)||p>100||greenD(H,x,y)<17||waterD(H,x,y)<4)continue;
     if(p<60&&r()<.72)continue;
     if(out.some(o=>hyp(o.x-x,o.y-y)<6))continue;
     add(x,y);
@@ -299,25 +305,41 @@ const FANTASY=[
   {name:'LAST LIGHT',place:'THE COAST',coast:1,grove:1,par:4,theme:15,cliff:32,goo:['OCEAN','OFF THE CLIFF','OCEAN'],path:[[0,0],[-60,230],[40,425]],fw:[[-22,70,14],[-62,215,19],[-50,320,16],[8,403,13]],green:[40,425,14,13],water:[],
     isle:[[[-50,-40,62],[-70,90,60],[-88,230,64],[-60,340,56],[0,430,50]],[[40,425,24]]],sand:[[[22,434,6]],[[-86,222,7]],[[40,443,5]]],slope:[-.14,-.12],gale:6,tip:'The bay eats the straight line home. Take the corner, or take a chance.'},
   /* the seven wonders, in the order the tour plays them, then the honorary eighth for playoffs */
-  {name:'CHICHEN ITZA',place:'MEXICO',at:[20.7,-88.6],wonder:1,par:4,theme:20,path:[[0,0],[0,240],[-34,402]],fw:[[0,60,17],[0,215,25],[-22,300,18],[-32,382,14]],green:[-34,402,14,13],water:[[[-62,396,13],[-58,414,11]]],
-    sand:[[[-14,404,6]],[[34,232,8]]],rocks:[{k:'mon',m:'castillo',x:4,y:292,w:32,h:27}],slope:[.12,-.13],gale:6,tip:'The pyramid is in the way on purpose. Drive left for a clear look.'},
-  {name:'MACHU PICCHU',place:'PERU',at:[-13.2,-72.5],wonder:1,par:4,theme:19,goo:['CLOUDS','OFF THE MOUNTAIN','CLOUD'],path:[[0,0],[-18,200],[18,365]],fw:[[-4,60,14],[-18,195,21],[14,338,15]],green:[18,365,14,12],water:[],
-    isle:[[[0,-12,18],[-8,60,27],[-18,205,35]],[[8,306,24],[18,368,29]]],sand:[[[2,362,5]],[[36,372,5]]],rocks:[{k:'mon',m:'ruins',x:-42,y:178,w:11,h:8},{k:'mon',m:'ruins',x:12,y:214,w:9,h:7},{k:'mon',m:'peak',x:10,y:404,w:58,h:66}],slope:[-.12,-.13],gale:5,tip:'The terrace ends at 235. Lay up short, then fly the clouds.'},
-  {name:'CHRIST THE REDEEMER',place:'BRAZIL',at:[-22.9,-43.2],wonder:1,par:3,theme:18,drop:40,cliff:34,goo:['OCEAN','INTO THE BAY','OCEAN'],path:[[0,0],[0,178]],fw:[],green:[0,178,13,11],water:[],isle:[[[0,-8,12],[0,8,12]],[[0,178,21],[0,202,19]]],
-    sand:[[[-17,176,4]],[[15,170,4]]],rocks:[{k:'mon',m:'cristo',x:0,y:205,w:15,h:38}],slope:[.12,-.13],gale:7,tip:'Top of the mountain, straight down to the statue. Take a club less.'},
-  {name:'PETRA',place:'JORDAN',at:[30.3,35.4],wonder:1,par:4,theme:17,bare:1,path:[[0,0],[-6,215],[26,392]],fw:[[-2,60,14],[-6,215,17],[18,358,13]],green:[26,392,13,12],water:[],sand:[[[9,390,5]],[[43,396,5]],[[-28,250,8]]],
-    rocks:[...[[-31,120,34],[30,135,38],[-37,165,40],[28,180,36],[-36,212,34],[31,226,40],[-26,272,32],[48,280,36]].map(q=>({k:'hoodoo',x:q[0],y:q[1],h:q[2],r:7})),{k:'mon',m:'petra',x:26,y:416,w:36,h:44}],slope:[-.13,-.12],gale:4,tip:'Straight down the canyon. The walls give nothing back.'},
-  {name:'THE COLOSSEUM',place:'ITALY',at:[41.9,12.5],wonder:1,par:3,theme:21,path:[[0,0],[0,168]],fw:[],green:[0,168,13,11],water:[],sand:[[[-20,158,6],[-21,174,6]],[[20,158,6],[21,174,6]]],
-    rocks:[{k:'mon',m:'arcade',x:0,y:142,w:34,h:9},{k:'mon',m:'colosseum',x:0,y:194,w:50,h:31}],slope:[.14,-.1],gale:6,tip:'Drop it inside the arena. Short hits the arches, long hits history.'},
-  {name:'THE GREAT WALL',place:'CHINA',at:[40.4,116.6],wonder:1,par:5,theme:16,path:[[0,0],[-20,240],[12,400],[-5,530]],fw:[[0,60,17],[-20,235,22],[-4,325,18],[12,415,20],[-2,506,15]],green:[-5,530,14,13],water:[],sand:[[[-24,526,6]],[[14,534,6]],[[34,410,8]]],
-    rocks:[{k:'mon',m:'wall',x:-5,y:322,w:112,h:17}],slope:[.13,-.13],gale:6,tip:'Fly the wall or roll it through the gate. Just do not get stuck right behind it.'},
-  {name:'TAJ MAHAL',place:'INDIA',at:[27.2,78.0],wonder:1,par:5,theme:22,path:[[0,0],[-14,250],[-14,400],[0,522]],fw:[[0,60,18],[-4,232,25],[0,300,33],[0,440,33],[0,500,18]],green:[0,522,14,12],water:[[[0,296,7.5],[0,458,7.5]]],sand:[[[-20,518,6]],[[20,518,6]]],
-    rocks:[{k:'mon',m:'taj',x:0,y:548,w:44,h:42}],slope:[-.12,-.14],gale:6,tip:'The pool runs right up the middle. Pick a side and stay on it.'},
-  {name:'THE GREAT PYRAMID',place:'EGYPT',at:[30,31.1],wonder:2,par:4,theme:23,bare:1,path:[[0,0],[20,215],[-4,380]],fw:[[4,60,14],[20,215,19],[2,352,13]],green:[-4,380,13,12],water:[],sand:[[[-26,90,14],[-34,200,17],[-28,280,14]],[[58,140,14],[62,240,15]],[[14,382,5]],[[-22,374,6]]],
-    rocks:[{k:'mon',m:'pyramid',x:62,y:300,w:24,h:19},{k:'mon',m:'pyramid',x:-8,y:410,w:52,h:42}],slope:[.13,-.12],gale:7,tip:'The original wonder. Everything that is not grass is sand.'}];
+  {name:'CHICHEN ITZA',place:'MEXICO',at:[20.7,-88.6],wonder:1,par:4,theme:20,wide:88,path:[[0,0],[-12,220],[-34,405]],fw:[[0,50,16],[-14,212,20],[-32,300,14],[-34,384,12]],lanes:[[[8,205,13],[42,280,13],[34,350,12],[-8,392,10]]],
+    green:[-34,405,12,11],lobes:[[-21,412,9,8]],hills:[[-3,2,5,2.1],[13,8,6,-2.2]],water:[[[-68,330,16]],[[-60,404,11],[-56,420,9]]],stone:[[[-68,330,4.2]],[[4,306,4],[-16,372,3.2],[-25,392,3.4]]],push:[{c:[[4,306,4],[-16,372,3.2],[-25,392,3.4]],a:-.32,g:4.2,max:9}],
+    sand:[[[-14,398,5]],[[-20,428,5]],[[18,236,7]]],pads:[{x:-68,y:330,r:3.4,to:[-36,392],v:[.4,5.2],trick:1,txt:'DOWN THE CENOTE'}],trick:['THE SACRED CENOTE','Land on the stone in the sinkhole and ride the river underground.'],
+    rocks:[{k:'mon',m:'castillo',x:4,y:292,w:24,h:28},{k:'mon',m:'columns',x:58,y:236,w:17,h:9},{k:'mon',m:'hoop',x:36,y:338,w:11,h:20,thru:[0,.72,.13,.12,'THROUGH THE HOOP']},{k:'mon',m:'columns',x:-52,y:250,w:12,h:8}],slope:[.07,-.08],gale:6,tip:'Left past the pyramid, or right through the ball court. The sinkhole goes somewhere.'},
+  {name:'MACHU PICCHU',place:'PERU',at:[-13.2,-72.5],wonder:1,par:4,theme:19,wide:110,goo:['CLOUDS','OFF THE MOUNTAIN','CLOUD'],path:[[0,0],[-32,205],[18,370]],fw:[[-4,50,13],[-24,150,18],[-33,208,17]],lanes:[[[38,160,8],[42,222,13]],[[-2,322,13],[10,346,13]]],
+    green:[18,370,13,11],lobes:[[7,364,8,7]],hills:[[5,5,6,2.3],[-8,-5,5,-1.6]],water:[],isle:[[[0,-12,17],[-10,60,23],[-28,160,31],[-36,218,25]],[[36,158,15],[42,224,21]],[[2,268,9]],[[-4,318,21],[18,372,29]]],
+    stone:[[[-32,238,2.4],[-14,302,2.4]],[[-2,156,2.4],[26,164,2.4]],[[34,240,2.4],[10,304,2.4]]],vents:[{x:2,y:268,r:15,up:8}],
+    sand:[[[31,362,5]],[[4,380,5]],[[-44,196,6]]],rocks:[{k:'mon',m:'ruins',x:-46,y:120,w:11,h:8},{k:'mon',m:'ruins',x:-56,y:232,w:10,h:7},{k:'mon',m:'llama',x:-10,y:196,w:4.4,h:8},{k:'mon',m:'llama',x:54,y:206,w:4,h:7},{k:'mon',m:'sungate',x:3,y:337,w:9,h:13,thru:[0,.35,.4,.4,'THROUGH THE SUN GATE',1]},{k:'mon',m:'ruins',x:38,y:384,w:9,h:7},{k:'mon',m:'peak',x:10,y:412,w:58,h:68}],
+    trick:['THE SUN GATE','Go through the stone doorway in front of the green.'],slope:[-.06,-.09],gale:5,tip:'Terrace to terrace over the clouds. Warm air over the little rock lifts the ball.'},
+  {name:'CHRIST THE REDEEMER',place:'BRAZIL',at:[-22.9,-43.2],wonder:1,par:3,theme:18,drop:40,cliff:34,goo:['OCEAN','INTO THE BAY','OCEAN'],path:[[0,0],[0,178]],fw:[],green:[0,180,12,10],lobes:[[11,188,8,7]],hills:[[3,3,9,-3.4],[-8,-4,5,1.5]],water:[],
+    isle:[[[0,-8,12],[0,8,12]],[[0,178,21],[4,202,20]],[[-46,176,8]],[[50,206,9]],[[34,96,6]]],stone:[[[-15,166,3],[0,161,3],[15,166,3]]],sand:[[[-18,178,4.5],[-15,190,4]],[[20,176,4]]],
+    rocks:[{k:'mon',m:'sugarloaf',x:-46,y:138,w:21,h:34,b:34},{k:'mon',m:'sugarloaf',x:54,y:168,w:18,h:24,b:34},{k:'mon',m:'sugarloaf',x:-78,y:222,w:30,h:20,b:34},{k:'mon',m:'cristo',x:0,y:199,w:15,h:38,bank:1}],
+    trick:['OFF THE PEDESTAL','Bank it off the statue and finish on the green.'],slope:[.05,-.07],gale:7,tip:'Between the peaks and down to the bay. The middle of the green is a bowl.'},
+  {name:'PETRA',place:'JORDAN',at:[30.3,35.4],wonder:1,par:4,theme:17,bare:1,path:[[0,0],[-30,170],[-24,236],[22,385]],fw:[[-4,50,13],[-28,165,16],[-25,232,17],[4,325,12],[16,362,13]],green:[22,385,12,11],lobes:[[33,392,8,7]],hills:[[2,1,4,1.8],[11,7,6,-2]],water:[],
+    stone:[[[-27,190,2.6],[-22,246,2.6],[12,352,2.6],[19,371,3]],[[-42,262,4]]],push:[{c:[[-22,246,2.6],[12,352,2.6],[19,371,3]],a:.31,g:4.4,max:10}],sand:[[[6,384,5]],[[38,378,5]],[[-8,196,6]]],
+    pads:[{x:-42,y:262,r:3,to:[20,373],v:[.6,5],trick:1,txt:'INTO THE TOMB'}],trick:['THE HIDDEN TOMB','Find the alcove in the left canyon wall. It comes out at the Treasury.'],
+    rocks:[...[[-42,88,30,9],[18,96,34,9],[-54,130,40,10],[10,138,38,9],[-60,172,44,10],[6,176,42,9],[-57,214,40,10],[8,222,44,10],[-60,250,46,9],[14,264,42,10],[-36,284,44,9],[28,300,40,10],[-22,322,38,9],[42,336,36,9]].map(q=>({k:'hoodoo',x:q[0],y:q[1],h:q[2],r:q[3]})),{k:'arch',x:-6,y:296,w:15,h:24},{k:'mon',m:'camel',x:44,y:366,w:5.5,h:8},{k:'mon',m:'petra',x:24,y:412,w:36,h:46}],slope:[-.06,-.08],gale:4,tip:'Follow the canyon. The paved road carries a rolling ball all the way to the Treasury.'},
+  {name:'THE COLOSSEUM',place:'ITALY',at:[41.9,12.5],wonder:1,par:3,theme:21,path:[[0,0],[0,172]],fw:[],green:[0,173,11,9],lobes:[[-9,168,7,6],[9,178,8,6]],hills:[[0,0,9,-3.2],[-9,-5,4,1.2]],water:[],
+    stone:[[[-15,152,5],[0,149.5,4.5],[15,152,5]],[[0,14,2],[-20,86,2.6],[-8,136,2.6]],[[27,116,4]]],sand:[[[-26,160,6],[-22,184,6]],[[27,166,6],[23,188,5]]],
+    pads:[{x:27,y:116,r:3.2,up:20,to:[4,171],trick:1,txt:'CATAPULT'},{x:-7,y:149.5,r:1.5,to:[-26,166],txt:'TRAPDOOR. LIONS.',bad:1},{x:7,y:149.5,r:1.5,to:[27,170],txt:'TRAPDOOR. LIONS.',bad:1}],trick:['THE CATAPULT','Land short right on the round stone and get thrown into the arena.'],
+    rocks:[{k:'mon',m:'triumph',x:-20,y:86,w:12,h:17,thru:[0,.25,.24,.3,'UNDER THE ARCH']},{k:'mon',m:'columns',x:22,y:92,w:14,h:9},{k:'mon',m:'columns',x:46,y:128,w:10,h:8},{k:'mon',m:'arcade',x:0,y:142,w:36,h:9},{k:'mon',m:'colosseum',x:0,y:199,w:52,h:33}],slope:[.06,-.05],gale:6,tip:'The arena floor has trapdoors and the green is a bowl. Get past the arches.'},
+  {name:'THE GREAT WALL',place:'CHINA',at:[40.4,116.6],wonder:1,par:5,theme:16,path:[[0,0],[-24,235],[14,402],[-6,535]],fw:[[0,50,16],[-22,230,22],[-6,316,12],[13,408,19],[-1,512,14]],green:[-6,535,12,10],lobes:[[5,542,8,7],[-15,541,7,6]],hills:[[0,0,4.5,2],[10,7,6,-2.1]],
+    water:[[[-90,376,7],[-20,362,6],[30,366,6],[95,350,7]]],stone:[[[-15,262,4],[-5,322,3.6],[9,388,3.4]]],push:[{c:[[-15,262,4],[-5,322,3.6],[9,388,3.4]],a:.19,g:5,max:13}],sand:[[[-26,528,6]],[[14,530,5]],[[34,410,8]],[[-46,246,7]]],
+    rocks:[{k:'mon',m:'rampart',x:66,y:172,w:46,h:17},{k:'mon',m:'wall',x:-5,y:322,w:112,h:17,thru:[0,.2,.05,.3,'THROUGH THE GATE',1]},{k:'mon',m:'rampart',x:-60,y:436,w:44,h:17},{k:'mon',m:'beacon',x:52,y:455,w:6,h:26},{k:'mon',m:'beacon',x:-54,y:196,w:6,h:24},{k:'mon',m:'pagoda',x:-36,y:552,w:10,h:28},{k:'mon',m:'pagoda',x:28,y:560,w:7,h:19}],
+    trick:['THE GATE','Send it through the gate, not over the wall.'],slope:[.06,-.08],gale:6,tip:'Fly the wall, or land on the paved road. It runs through the gate and over the river.'},
+  {name:'TAJ MAHAL',place:'INDIA',at:[27.2,78.0],wonder:1,par:5,theme:22,wide:90,path:[[0,0],[-8,215],[-34,300],[-34,455],[0,522]],fw:[[0,50,16],[-6,214,25]],lanes:[[[-34,262,14],[-35,340,15]],[[34,262,14],[35,340,15]],[[-35,410,15],[-32,462,14],[0,500,14]],[[35,410,15],[32,462,14],[0,500,14]]],
+    green:[0,522,12,10],lobes:[[-10,517,7,6],[10,517,7,6]],hills:[[0,2,5,1.8],[-11,-4,5,-1.6],[11,-4,5,-1.6]],water:[[[0,262,7],[0,350,7]],[[0,400,7],[0,474,7]],[[-62,375,5],[62,375,5]]],
+    stone:[[[0,375,9]],[[-12,254,2.2],[-12,480,2.2]],[[12,254,2.2],[12,480,2.2]],[[-12,254,2.2],[12,254,2.2]]],pads:[{x:0,y:375,r:4,up:30,to:[0,507],trick:1,txt:'THE FOUNTAIN'}],trick:['THE LOTUS FOUNTAIN','Land in the middle of the garden. The fountain does the rest.'],
+    trees:[270,296,322,348,404,430,456].flatMap(y=>[[-55,y],[55,y]]),sand:[[[-20,526,5]],[[20,526,5]]],rocks:[{k:'mon',m:'darwaza',x:0,y:58,w:23,h:31,thru:[0,.35,.4,.4,'']},{k:'mon',m:'elephant',x:-46,y:236,w:7,h:10},{k:'mon',m:'elephant',x:52,y:392,w:6,h:9},{k:'mon',m:'taj',x:0,y:550,w:46,h:44}],slope:[-.05,-.08],gale:6,tip:'Out through the great gate, then pick a garden: left, right, or the fountain in the middle.'},
+  {name:'THE GREAT PYRAMID',place:'EGYPT',at:[30,31.1],wonder:2,par:4,theme:23,bare:1,wide:84,path:[[0,0],[24,205],[-6,385]],fw:[[4,50,14],[22,198,20]],lanes:[[[4,302,13],[-3,358,12]]],green:[-6,385,12,10],lobes:[[5,391,7,6]],hills:[[-2,1,5,2],[9,6,5,-1.6]],water:[[[-110,280,11],[-20,264,10],[40,262,10],[110,244,12]]],
+    stone:[[[18,238,3.2],[9,288,3.2]],[[-54,304,4]]],sand:[[[-26,90,14],[-34,190,16]],[[62,130,14],[70,200,14]],[[14,376,5]],[[-24,378,6]],[[44,316,10]]],pads:[{x:-54,y:304,r:3.2,to:[-7,371],v:[.2,5],trick:1,txt:'INTO THE TOMB'}],trick:["THE ROBBERS' TUNNEL",'There is a way in at the foot of the small pyramid.'],
+    rocks:[{k:'mon',m:'pyramid',x:-58,y:314,w:18,h:15},{k:'mon',m:'pyramid',x:70,y:336,w:27,h:22},{k:'mon',m:'obelisk',x:-17,y:348,w:1.7,h:17},{k:'mon',m:'obelisk',x:12,y:348,w:1.7,h:17},{k:'mon',m:'sphinx',x:34,y:378,w:13,h:14},{k:'mon',m:'camel',x:52,y:176,w:5.5,h:8},{k:'mon',m:'camel',x:-28,y:236,w:5,h:7.5},{k:'mon',m:'pyramid',x:-10,y:418,w:52,h:43}],slope:[.06,-.07],gale:7,tip:'Over the Nile, or bounce it across the bridge. Aim between the obelisks.'}];
 /* Landmarks are flat pictures standing across the hole. One function says what is at a spot: 0 is air, anything else is a color and stops the ball.
    u runs -1 to 1 across, v runs 0 to 1 up. */
-const cel=(x,n)=>{const q=x*n;return q-Math.floor(q)},SHAPES={
+const cel=(x,n)=>{const q=x*n;return q-Math.floor(q)},bit=R=>(u,v)=>{const w=Math.max(...R.map(q=>q.length));return +(R[clamp(Math.floor((1-v)*R.length),0,R.length-1)][clamp(Math.floor((u+1)/2*w),0,w-1)]||0)||0},SHAPES={
   wall(u,v){const c=u>-.13&&u<.13||Math.abs(Math.abs(u)-.62)<.055,a=Math.abs(u),top=c?.86:.52+.05*Math.sin(u*9);if(a<.05&&v<.46-(a/.05)**2*.12)return 0;const n=v>top?(cel(u,c?22:34)<.55&&v<top+.12):1;if(!n)return 0;
     if(c&&v>.6&&v<.74&&cel(u,24)>.35&&cel(u,24)<.7)return 1;if(Math.abs(v-top)<.025)return 4;return cel(v,11)<.16||cel(u+(Math.floor(v*11)&1)*.012,42)<.12?2:u>0&&c?2:3},
   castillo(u,v){const a=Math.abs(u);if(v>.78){if(a>.2)return 0;return v>.95?4:a<.06&&v<.9?1:u>.1?2:3}const i=Math.floor(v/.78*9),t=v/.78*9-i;if(a>1-i*.084)return 0;if(a<.13)return a>.105?4:cel(v,34)<.4?2:4;return t>.8?4:t<.15?1:u>0?2:3},
@@ -335,6 +357,20 @@ const cel=(x,n)=>{const q=x*n;return q-Math.floor(q)},SHAPES={
     if(v<.5&&a<.52){if(a<.17){const p=.42-(a/.13)**2*.09;return a<.13&&v<p?(a<.05&&v<.24?1:2):v>.46?5:4}const b=cel((a-.17)/.35,2),h=v<.29?v-.11:v-.31;return Math.abs(b-.5)<.27&&h>0&&h<.13-Math.abs(b-.5)*.12?2:v>.475||Math.abs(v-.295)<.01?5:u>0?3:4}
     if(a<.52&&a>.24){const d=a-.36;if(v<.56)return Math.abs(d)<.075?(cel(d+.075,20)<.45?2:4):0;return hyp(d*1.05,v-.575)<.075?u>0?3:4:Math.abs(d)<.008&&v<.7?5:0}
     if(v<.58&&a<.18)return v>.56?5:u>.05?3:4;if(v>=.58&&v<.9){const t=(v-.58)/.32,w=.185*Math.sqrt(Math.max(0,1-((t-.28)/.74)**2))*(t>.72?1-(t-.72)*1.9:1);if(a<w)return u>w*.45?2:u>0?3:4}return a<.009&&v>.85?5:0},
+  rampart(u,v){const a=Math.abs(u),t=a>.86,top=t?.86:.6;if(v>top&&!(cel(u,t?16:15)<.55&&v<top+.13))return 0;if(t&&v>.55&&v<.72&&cel(u,12)>.35&&cel(u,12)<.7)return 1;if(Math.abs(v-top)<.03)return 4;return cel(v,9)<.16||cel(u+(Math.floor(v*9)&1)*.03,18)<.12?2:3},
+  beacon(u,v){const a=Math.abs(u);if(v>.86)return a<.5*(1-(v-.86)/.14)**.6?5:0;if(v>.78)return cel(u,3)<.55&&a<.95?4:0;if(v>.7)return a<.95?4:0;if(a>.62+.25*(1-v))return 0;if(v>.45&&v<.58&&a<.16)return 1;return cel(v,14)<.2?2:u>.2?2:3},
+  pagoda(u,v){const a=Math.abs(u);if(v>.92)return a<.035?4:0;const n=4,q=v/.92*n,i=Math.min(n-1,Math.floor(q)),t=q-i,w=.92-i*.17;if(t>.55){const e=w*(1-(t-.55)*1.05)+(t<.66?.08:0);return a<e?t<.64?4:2:0}if(a>w*.62)return 0;if(a<.1&&i===0&&t<.42)return 1;return cel(u,9)<.22?5:t<.1?2:3},
+  columns(u,v){const t=cel((u+1)/2,7),i=Math.floor((u+1)*3.5),top=[1,.78,1,.55,.92,1,.7][i]||1;if(Math.abs(t-.5)>.24||v>top)return 0;return v<.08||v>top-.09?4:t>.6?2:t<.36?4:3},
+  hoop(u,v){const x=Math.abs(u),d=hyp(u*.95,(v-.72)*1.08);if(d<.25)return d<.13?0:d>.21||d<.16?2:4;if(v<.47)return x<.98?(v>.42?4:cel(v,7)<.18||cel(u+(Math.floor(v*7)&1)*.08,7)<.12?2:3):0;return 0},
+  sugarloaf(u,v){const e=(1-Math.abs(u)**2.3)*(1-.12*Math.sin(u*3+1));if(v>e)return 0;return v<.3+.1*Math.sin(u*14)?5:v>e-.05?4:u>.2+.1*Math.sin(v*13)?1:Math.sin(u*21+v*3)>.8?2:3},
+  sungate(u,v){const a=Math.abs(u),o=.42-.12*v;if(v<.74&&a<o)return 0;if(a>.96-.1*v)return 0;if(v>.74&&v<.86)return cel(u,2)<.05?2:4;return cel(v,8)<.17||cel(u+(Math.floor(v*8)&1)*.11,5)<.13?2:3},
+  darwaza(u,v){const a=Math.abs(u);if(v>.86){const t=cel((u+1)/2,9);return a<.7&&hyp((t-.5)*.9,(v-.86)*3)<.38?4:a>.86&&hyp((a-.93)*3,(v-.9)*3)<.24?4:0}if(a<.4){const p=.72-(a/.4)**2*.2;if(v<p)return 0;if(v<p+.05)return 4;if(v>.8)return 5}if(a>.85)return cel(v,6)<.1?4:u>0?2:3;if(v>.82)return 4;const b=cel((a-.4)/.45,1),y=cel(v/.8,2);return Math.abs(b-.5)<.3&&y>.12&&y<.72-Math.abs(b-.5)*.8?y>.6-Math.abs(b-.5)*.8?4:1:u>.4?2:3},
+  triumph(u,v){const a=Math.abs(u);if(a<.24&&v<.58-(a/.24)**2*.14||a>.42&&a<.7&&v<.38-((a-.56)/.14)**2*.07)return 0;if(v>.74)return v>.95||v<.78?4:cel(u,14)<.5&&v>.82&&v<.9&&a<.6?1:3;if(v>.68)return 5;return Math.abs(a-.33)<.035||Math.abs(a-.78)<.035||a>.95?4:u>.3?2:3},
+  obelisk(u,v){const w=v>.9?(1-v)*7:.95-.25*v;if(Math.abs(u)>w)return 0;return v>.9?5:v<.07?2:cel(v,13)<.3&&Math.abs(u)<.4?1:u>.15?2:4},
+  llama:bit(['..........4.4.....','..........444.....','..........4144....','..........4444....','..........44......','..........44......','.........444......','.54444444444......','5444433444444.....','.444333344444.....','.444555544444.....','.444455444444.....','.444444444444.....','..44.44.44.44.....','..33.33.33.33.....','..33.33.33.33.....','..11.11.11.11.....']),
+  camel:bit(['................333.','...............33133','....33.........33333','...3333....33..333..','..333333..3333.33...','.33333333333333333..','.3333355533333333...','33333555553333333...','3.33335553333332....','3.3333333333332.....','..333333333332......','..33.33...33.33.....','..33.33...33.33.....','..2...2...2...2.....','..2...2...2...2.....','..22..22..22..22....']),
+  elephant:bit(['......44444.........','......45554.........','.....5555555........','...33335553333......','..3333355533333.....','.333333555333333.33.','.33333355533332333333','23333335553333233313.','2.333335553333233333.','2.333333333333323333.','..33333333333333.4433','..3333333333333...433','..3333.33.3333.....33','..333..33..333.....33','..333..33..333....33.','..222..22..222.......']),
+  sphinx:bit(['..............5444......','.............544454.....','............55414145....','............54444445....','............55444455....','............55544555....','...........555333555....','..........33333333......','...3333333333333333.....','..333333333333333333....','.33222333333222333333...','3333333322333333333333..','333333333333333223333333','333333333333333333333333','222222222222222222222222']),
   pyramid(u,v){const w=1-v;if(Math.abs(u)>w)return 0;const e=.28*w,l=u<e;if(v>.8)return l?4:3;if(cel(v,18)<.2)return l?2:1;return cel(u+(Math.floor(v*18)&1)*.03,14)<.1?2:l?3:2}
 };
 const WONDER=FANTASY.map((h,i)=>i).filter(i=>FANTASY[i].wonder===1),GIZA=FANTASY.findIndex(h=>h.wonder===2),WONDERS=7;
@@ -457,7 +493,7 @@ function shoot(m,o){
   if(flub==='shank'){aim=o.aim+.8;d*=.4;bend=0}
   if(flub==='top'){aim=o.aim+k*.12;bend=0}
   m.flub=flub;m.shape=sh;m.line=o.aim;m.curl=0;m.pinHit=0;
-  m.from={x:m.x,y:m.y,lie:m.lie};m.chip=isChip(m,c);m.safe={x:m.x,y:m.y};m.club=c;m.ball=o.ball||null;m.q=q;m.aim=aim;m.strokes++;m.t=0;m.hit={};m.gimme=0;m.bounces=0;m.skips=0;m.landed=null;m.lip=0;
+  m.from={x:m.x,y:m.y,lie:m.lie};m.chip=isChip(m,c);m.safe={x:m.x,y:m.y};m.club=c;m.ball=o.ball||null;m.q=q;m.aim=aim;m.strokes++;m.t=0;m.hit={};m.gimme=0;m.bounces=0;m.skips=0;m.landed=null;m.lip=0;m.pad=0;m.bank=0;
   m.meter=c===PUTTER?0:({perfect:1,great:.75,good:.5,miss:.25})[q]*(has(m,'spin')?2:1);m.max=m.meter;m.spin={x:0,y:0};m.ctl={x:0,y:0};
   if(c===PUTTER){const v=Math.sqrt(2*ground(m.H,GREEN).mu*d);m.vx=Math.sin(aim)*v;m.vy=Math.cos(aim)*v;m.vz=0;m.state='roll'}
   else{let an=loft(m,c),v=isChip(m,c)?Math.sqrt(G*d/Math.sin(2*an)):launch(c,d,dropOf(m));
@@ -469,6 +505,7 @@ function spinCtl(m,x,y){m.ctl.x=clamp(x,-1,1);m.ctl.y=clamp(y,-1,1)}
 const cupR=m=>.2*(has(m,'cup')?1.5:1);
 function finish(m,k){
   m.vx=m.vy=m.vz=0;m.z=0;
+  if(m.bank&&(k==='in'||k==='rest'&&surfAt(m.H,m.x,m.y)===GREEN)){m.bank=0;m.ev.push({k:'trick'})}
   if(k==='in'){if(m.near==null)m.near=0;m.x=pinOf(m.H)[0];m.y=pinOf(m.H)[1];m.state='done';m.ev.push({k:'in'});return}
   if(k==='water'||k==='out'){
     if(!(m.duck&&k==='water'))m.strokes++; /* water is not a hazard to a duck */
@@ -508,7 +545,8 @@ function puttTell(m,aim,dist){
 /* height of the green, for shading: falls the same way slopeAt pulls */
 function heightAt(H,x,y){
   const g=H.green,s=H.slope,L=hyp(s[0],s[1])||1e-6,ux=s[0]/L,uy=s[1]/L,dx=x-g[0],dy=y-g[1],t=dx*ux+dy*uy,k=ux*.22+uy*.3,p=(dx-ux*t)*.22+(dy-uy*t)*.3;
-  return -L*STEEP*(t-(Math.abs(k)<.01?-.35*Math.sin(p)*t:.35/k*(Math.cos(p+k*t)-Math.cos(p))));
+  let up=0;if(H.hills)for(const q of H.hills)up+=q[3]*Math.exp(-((dx-q[0])**2+(dy-q[1])**2)/(q[2]*q[2]));
+  return up-L*STEEP*(t-(Math.abs(k)<.01?-.35*Math.sin(p)*t:.35/k*(Math.cos(p+k*t)-Math.cos(p))));
 }
 /* the shot you asked for, flush and with no wind: what the club label promises */
 /* inside 40 yards a wedge or iron is a chip: you get to see the bounce and the start of the roll, wind and all */
@@ -546,9 +584,10 @@ const windHelp=(m,o)=>ring(m,o.club,o.dist)/5*m.wind.mph*Math.cos(m.wind.a-o.aim
 function rocks(m,ox,oy){
   for(const q of m.H.rocks||[]){
     if(m.z>q.h)continue;
-    if(q.k==='mon'){
+    if(q.k==='mon'){const b=q.b||0,vv=(Math.max(0,m.z)+b)/(q.h+b);
       if((oy-q.y)*(m.y-q.y)>0||oy===m.y)continue;const t=(q.y-oy)/(m.y-oy),u=(ox+(m.x-ox)*t-q.x)/q.w;
-      if(Math.abs(u)>1||!SHAPES[q.m](u,Math.max(0,m.z)/q.h))continue;
+      if(Math.abs(u)>1)continue;if(!SHAPES[q.m](u,vv)){const o=q.thru;if(o&&Math.abs(u-o[0])<o[2]&&Math.abs(vv-o[1])<o[3]){m.ev.push({k:'thru',txt:o[4]});if(o[5])m.ev.push({k:'trick'})}continue}
+      if(q.bank)m.bank=1;
       m.y=oy;m.vy*=-.3;m.vx*=.5;m.meter=0;m.curl=0;m.ev.push({k:'rock',x:m.x,y:m.y,z:m.z});continue}
     if(q.k==='arch'){
       if((oy-q.y)*(m.y-q.y)>0||oy===m.y)continue;const u=Math.abs(m.x-q.x);
@@ -557,6 +596,14 @@ function rocks(m,ox,oy){
     else{const dx=m.x-q.x,dy=m.y-q.y,d=hyp(dx,dy)||1;if(d>q.r)continue;const nx=dx/d,ny=dy/d,v=m.vx*nx+m.vy*ny;m.x=q.x+nx*q.r;m.y=q.y+ny*q.r;if(v<0){m.vx=(m.vx-2*v*nx)*.35;m.vy=(m.vy-2*v*ny)*.35}}
     m.meter=0;m.curl=0;m.ev.push({k:'rock',x:m.x,y:m.y,z:m.z});
   }
+}
+/* a pad throws the ball somewhere else: into the air, or down a hole and out of another one. Once per shot. */
+function pads(m){
+  if(m.pad>0||m.ghost||!m.H.pads)return false;const q=m.H.pads.find(q=>hyp(m.x-q.x,m.y-q.y)<q.r);if(!q)return false;
+  m.pad=1;m.curl=0;m.meter=0;m.bounces++;m.ev.push({k:'pad',x:m.x,y:m.y,q});if(q.trick)m.ev.push({k:'trick'});
+  if(q.up){const T=2*q.up/G;m.vx=(q.to[0]-m.x)/T;m.vy=(q.to[1]-m.y)/T;m.vz=q.up;m.z=.01;m.state='fly'}
+  else{m.x=q.to[0];m.y=q.to[1];m.z=0;m.vx=q.v?q.v[0]:0;m.vy=q.v?q.v[1]:0;m.vz=0;m.state='roll'}
+  m.safe.x=q.to[0];m.safe.y=q.to[1];return true;
 }
 /* did this step carry the ball over the cup? */
 function cup(m,ox,oy){
@@ -578,6 +625,7 @@ function step(m,dt){
   if(m.state==='fly'){
     const k=windK(m,m.club)*m.wind.mph*(m.bounces?.3:1);
     m.vx+=Math.sin(m.wind.a)*k*dt;m.vy+=Math.cos(m.wind.a)*k*dt;m.vz-=G*dt;
+    if(H.vents)for(const q of H.vents)if(m.z<60&&hyp(m.x-q.x,m.y-q.y)<q.r){m.vz+=q.up*dt;if(!m.pad){m.pad=-1;m.ev.push({k:'vent'})}}
     if(m.curl&&!m.bounces){m.vx+=Math.cos(m.line)*m.curl*dt;m.vy-=Math.sin(m.line)*m.curl*dt}
     m.x+=m.vx*dt;m.y+=m.vy*dt;m.z+=m.vz*dt;
     for(let i=0;i<H.trees2.length;i++){const t=H.trees2[i];if(m.hit[i]||m.z>t.h)continue;const d=hyp(m.x-t.x,m.y-t.y);if(d>t.r)continue;
@@ -589,6 +637,7 @@ function step(m,dt){
     if(m.z<2.2&&hyp(m.x-pinOf(H)[0],m.y-pinOf(H)[1])<(m.chip?.1:.22)&&m.vz<0&&!m.pinHit&&!m.ghost){m.pinHit=1;m.vx*=.12;m.vy*=.12;m.ev.push({k:'pin'})}
     if(m.z<=0){
       m.z=0;if(!m.landed)m.landed={x:m.x,y:m.y};
+      if(pads(m))return;
       if(s===WATER){
         if(m.ball==='skip'&&m.skips<7&&hyp(m.vx,m.vy)>4){m.skips++;m.vz=Math.max(4,Math.abs(m.vz)*.45);m.vx*=.72;m.vy*=.72;m.bounces++;m.ev.push({k:'skip',x:m.x,y:m.y});return}
         return finish(m,'water')}
@@ -606,7 +655,9 @@ function step(m,dt){
   }
   const s=surfAt(H,m.x,m.y);
   if(s===WATER)return finish(m,'water');if(s===OUT)return finish(m,'out');
+  if(pads(m))return;
   m.safe.x=m.x;m.safe.y=m.y;
+  if(H.push)for(const q of H.push)if(chain(q.c,m.x,m.y)<0&&hyp(m.vx,m.vy)<q.max){m.vx+=Math.sin(q.a)*q.g*dt;m.vy+=Math.cos(q.a)*q.g*dt}
   const v=hyp(m.vx,m.vy),mu=ground(H,s).mu,g=s===GREEN?slopeAt(H,m.x,m.y):{x:0,y:0};
   if(v<.14||m.t>30){return finish(m,'rest')}
   const nv=Math.max(0,v-mu*dt);m.vx=m.vx*nv/v+g.x*dt;m.vy=m.vy*nv/v+g.y*dt;
@@ -627,14 +678,14 @@ function runOut(c,d,H){if(H&&H.wx==='rain')return runOut(c,d)*.62;let v=Math.sqr
 /* what the caddie hands you: a safe, sensible club and target */
 /* a landmark in the way: play it in still air as far as the first bounce, and if it clanks, find the most useful line that clears with room to spare */
 function suggest(m,ball){
-  const o=stockShot(m,ball),mons=(m.H.rocks||[]).filter(q=>q.k==='mon'&&q.y>m.y-2&&q.y<m.y+o.dist*1.1);if(o.club===PUTTER||!mons.length)return o;
+  const o=stockShot(m,ball),mons=(m.H.rocks||[]).filter(q=>(q.k==='mon'||m.H.wonder)&&q.y>m.y-2&&q.y<m.y+o.dist*1.1);if(o.club===PUTTER||!mons.length)return o;
   const clank=q=>{const c={...m,rng:()=>.5,wind:{mph:0,a:0},ctl:{x:0,y:0},spin:{x:0,y:0},ev:[],log:[]};shoot(c,{ball,acc:0,over:1,...q});for(let i=0;i<900&&(c.state==='fly'||c.state==='roll');i++){step(c,1/60);if(c.ev.some(e=>e.k==='rock'))return !(hyp(c.x-pinOf(m.H)[0],c.y-pinOf(m.H)[1])<toPin(m)*.12);if(c.ev.some(e=>e.k==='land'||e.k==='water')&&mons.every(q=>c.y>q.y||c.y<q.y-22))return false}return false},
     tight=q=>clank(q)||q.dist>20&&(clank({...q,dist:q.dist*.92})||clank({...q,aim:q.aim+.035})||clank({...q,aim:q.aim-.035}));
   if(!tight(o))return o;
   const pa=pinAim(m),D=toPin(m),L=[];
   for(let c=0;c<=WEDGE;c++)if(canUse(m,c))for(const k of [0,.08,-.08,.18,-.18,.32,-.32])for(const f of [1,.8]){const d=Math.min(reach(m,c,ball),D*.96)*f,x=m.x+Math.sin(pa+k)*d,y=m.y+Math.cos(pa+k)*d,l=surfAt(m.H,x,y);if(d<4||l===WATER||l===OUT)continue;
     L.push({club:c,dist:d,aim:pa+k,sc:hyp(x-pinOf(m.H)[0],y-pinOf(m.H)[1])+(l===SAND?25:l===DEEP?18:l===ROUGH?6:0)+c*.01})}
-  L.sort((a,b)=>a.sc-b.sc);const q=L.slice(0,40).find(q=>q.sc<D+12&&!tight(q));
+  L.sort((a,b)=>a.sc-b.sc);const q=L.slice(0,26).find(q=>q.sc<D+12&&!tight(q));
   /* nothing goes forward: chip back out to where something will */
   return q?{club:q.club,dist:q.dist,aim:q.aim}:{club:WEDGE,dist:Math.min(28,reach(m,WEDGE,ball)),aim:pa+Math.PI};
 }
@@ -741,9 +792,9 @@ const WARDROBE={
   divot:{kind:'hat',name:'DIVOT',at:5},flag:{kind:'club',name:'FLAGSTICK',at:75},splits:{kind:'dance',name:'THE SPLITS',at:150},goldputt:{kind:'club',name:'GOLD PUTTER',at:200},robot:{kind:'suit',name:'ROBOT',at:300},halo:{kind:'hat',name:'HALO',at:500},
   ...Object.fromEntries([['castanet','CASTANETS'],['daily','BUCKET CAP'],['scarf','BIG SCARF'],['bubble','BUBBLE'],['spark','BRIGHT IDEA'],['rickety','TAPED UP CAP'],['fill','FULL MUG'],['bros','SPARE HEAD'],['palm','PALM TREE'],['hover','HOVERCRAFT'],['speech','SPEECH BUBBLE'],['finale','FINALE HAT'],['talkie','WALKIE TALKIE'],['cupcake','CUPCAKE'],['drift','DRIFTWOOD'],['bison','BISON HORNS'],['nickel','ROCKER HAIR'],['shuffle','SHUFFLE VISOR'],['roary','ROAR EARS'],['scooter','SCOOTER HELMET'],['lion','LION KING']].map(([k,name],beat)=>[k,{kind:'hat',name,beat}])),mallard:{kind:'suit',name:'THE DUCK',beat:21},
   alarm:{kind:'hat',name:'ALARM CLOCK',streak:3},fire:{kind:'hat',name:'ON FIRE',streak:7},torch:{kind:'club',name:'TORCH',streak:14},sun:{kind:'suit',name:'THE SUN',streak:30},
-  beehive:{kind:'hat',name:'BEEHIVE',feat:'utah'},snorkel:{kind:'hat',name:'SNORKEL',feat:'beach'},explorer:{kind:'hat',name:'EXPLORER HAT',feat:'wonders'},jacket:{kind:'suit',name:'GREEN JACKET',feat:'major'},
+  beehive:{kind:'hat',name:'BEEHIVE',feat:'utah'},snorkel:{kind:'hat',name:'SNORKEL',feat:'beach'},globe:{kind:'hat',name:'GLOBE',feat:'stamps'},explorer:{kind:'hat',name:'EXPLORER HAT',feat:'wonders'},jacket:{kind:'suit',name:'GREEN JACKET',feat:'major'},
   ace:{kind:'hat',name:'ACE CARD',feat:'ace'},eagle:{kind:'hat',name:'EAGLE',feat:'eagle'},windmill:{kind:'hat',name:'WINDMILL',feat:'bomb'},chip:{kind:'hat',name:'POTATO CHIP',feat:'chip'}};
-const BOMB=30,FEATS={utah:'winning the Utah Open',beach:'winning the Beach Open',wonders:'winning the Tour of the Wonders',major:'winning The Major',ace:'making a hole in one',eagle:'making an eagle',bomb:'holing a putt from '+BOMB+' feet or more',chip:'chipping one in'};
+const BOMB=30,FEATS={utah:'winning the Utah Open',beach:'winning the Beach Open',wonders:'winning the Tour of the Wonders',stamps:'landing the trick shot at all seven wonders',major:'winning The Major',ace:'making a hole in one',eagle:'making an eagle',bomb:'holing a putt from '+BOMB+' feet or more',chip:'chipping one in'};
 /* what you did to earn it, and which shelf of the trophy case it sits on */
 const how=id=>{const q=WARDROBE[id];return q.streak?'playing The Daily '+q.streak+' days in a row':q.at?'finishing '+q.at+' holes':q.feat?FEATS[q.feat]:q.beat!=null?'beating '+LADDER[q.beat]+' in match play':''};
 const shelf=id=>{const q=WARDROBE[id];return q.cost?'shop':q.streak?'days':q.at?'holes':q.beat!=null?'heads':['utah','beach','wonders','major'].includes(q.feat)?'wins':'shots'};
@@ -883,7 +934,7 @@ function standoff(s,mine,foes){
 const realHole=n=>Number.isInteger(n)&&(n>=0&&n<HOLES.length||n>=100&&n<100+FANTASY.length*10&&n%10<4||n>=NASTY&&n<NASTY+HOLES.length*10&&n%10<4),okCard=q=>Array.isArray(q.h)&&Array.isArray(q.s)&&q.h.length===q.s.length&&q.h.length<=9&&q.h.every(realHole)&&q.s.every(v=>Number.isInteger(v)&&v>0&&v<30);
 const RECS=5,records=l=>(Array.isArray(l)?l:[]).filter(q=>q&&Number.isInteger(q.r)&&Math.abs(q.r)<60).map(q=>({n:cleanName(String(q.n||''))||'YOU',r:q.r,...(okCard(q)?{h:q.h,s:q.s}:{})})).sort((a,b)=>a.r-b.r).slice(0,RECS);
 function enter(l,r,n,c){l=records(l);let i=l.findIndex(q=>r<q.r);if(i<0)i=l.length;if(i>=RECS)return {l,at:-1};l.splice(i,0,{n:cleanName(n||'')||'YOU',r,...(c&&okCard(c)?{h:c.h,s:c.s}:{})});return {l:l.slice(0,RECS),at:i}}
-root.RetroOpen={WONDERS,WONDER,GIZA,SHAPES,TUBERS,fresh,STYLE,rival,duckShot,WX,canWx,fronts,canBig,DUCK,streakOf,keepUp,career,track,FIELDS,stakes,stakeSay,FEATS,how,shelf,feat,feats,climb,MAJOR,MAJORS,MATCH,LADDER,RANGE,rungSkill,rungPay,matchRound,matchState,WILD,encore,rivalShot,standoff,records,enter,WARDROBE,wallet,owns,wages,bank,buy,wear,nextUp,dice,outcome,COAST,COURSE,hole,FANTASY,NASTY,CORNERS,daily,dayOf,pack,unpack,rank,cleanName,nearFt,pinOf,isChip,chipPath,chipPace,ground,G,SURF,CLUBS,HOLES,BALLS,PERKS,PROS,WATER,GREEN,FRINGE,SAND,FAIRWAY,TEE,ROUGH,DEEP,OUT,DRIVER,WEDGE,PUTTER,seeded,hash,surfAt,waterD,slopeAt,greenD,chain,start,has,lieOf,toPin,pinAim,canUse,reach,zones,needleSpeed,needle,grade,airTime,ring,shoot,BEND,GIMME,OVER,puttPath,puttPace,puttTell,heightAt,plan,forecast,windHelp,spinCtl,cupR,step,run,runOut,suggest,proHole,round,deal,land,dropOf,launch,parOf,board,shopAt,offers,take,callIt,tied,sum};
+root.RetroOpen={STONE,chain,WONDERS,WONDER,GIZA,SHAPES,TUBERS,fresh,STYLE,rival,duckShot,WX,canWx,fronts,canBig,DUCK,streakOf,keepUp,career,track,FIELDS,stakes,stakeSay,FEATS,how,shelf,feat,feats,climb,MAJOR,MAJORS,MATCH,LADDER,RANGE,rungSkill,rungPay,matchRound,matchState,WILD,encore,rivalShot,standoff,records,enter,WARDROBE,wallet,owns,wages,bank,buy,wear,nextUp,dice,outcome,COAST,COURSE,hole,FANTASY,NASTY,CORNERS,daily,dayOf,pack,unpack,rank,cleanName,nearFt,pinOf,isChip,chipPath,chipPace,ground,G,SURF,CLUBS,HOLES,BALLS,PERKS,PROS,WATER,GREEN,FRINGE,SAND,FAIRWAY,TEE,ROUGH,DEEP,OUT,DRIVER,WEDGE,PUTTER,seeded,hash,surfAt,waterD,slopeAt,greenD,chain,start,has,lieOf,toPin,pinAim,canUse,reach,zones,needleSpeed,needle,grade,airTime,ring,shoot,BEND,GIMME,OVER,puttPath,puttPace,puttTell,heightAt,plan,forecast,windHelp,spinCtl,cupR,step,run,runOut,suggest,proHole,round,deal,land,dropOf,launch,parOf,board,shopAt,offers,take,callIt,tied,sum};
 })(typeof self!=='undefined'?self:this);
 </script>
 <script>
@@ -1006,6 +1057,8 @@ const NEON=[neon('#ff4cc8','#3ce8ff','#ffd84c'),neon('#ff8c3c','#ff4c8c','#ffe07
 FLAT[1].tree='juniper';FLAT[1].rock=['#b05c3c','#cf7450','#cf7450'];
 /* on four shades the short grass has to be the light one and the water the dark one */
 const PK=THEMES.map((t,i)=>({...t,g:{...t.g,0:['#20402c','#1c3a28','#9cc4a0'],1:['#e4f4a0','#d8ec90','#e4f4a0'],2:['#b0c868','#a8c060','#b0c868'],3:['#fff8d0','#f0e4b0','#c0b080'],4:['#b4cc6c','#a4bc60','#b4cc6c'],5:['#c8dc78','#c8dc78','#c8dc78'],6:i===4||i===6?['#dcd8a8','#d0cc9c','#dcd8a8']:['#74904c','#6c8848','#74904c'],7:i===4||i===6?['#c0bc8c','#b4b080','#c0bc8c']:['#4c6c3c','#446438','#4c6c3c'],8:['#3c5c34','#345430','#3c5c34']}}));
+for(const [L,c] of [[THEMES,['#c4b89c','#b4a88c','#a09478']],[FLAT,['#d4c8ac','#c8bc9c','#d4c8ac']],[PK,['#d0dc98','#c0cc88','#d0dc98']],[NEON,['#4c3c8c','#40307c','#5c4c9c']]])for(const t of L)t.g[9]=t.g[9]||c;
+{const st={17:['#d4a08c','#c48c78','#b07864'],19:['#a8b0a0','#98a090','#848c7c'],18:['#f0ece0','#4c4c54','#e0dcd0'],21:['#d8c4a4','#c8b08c','#b09874'],22:['#f0e4e4','#d8c4cc','#c4b0bc'],23:['#f0dca8','#dcc48c','#c4ac74']};for(const k in st)THEMES[k].g[9]=st[k]}
 const themeFor=i=>look===2?PK[i]:look===1?FLAT[i]:look===3?NEON[i%NEON.length]:THEMES[i];
 const SHIRTS=['#f0505a','#ffc83d','#58d06a','#5fb8ff','#b48cff','#ffffff'];
 let shirt=clamp(store('shirt')||0,0,5);
@@ -1024,6 +1077,7 @@ function code(x,y,edge){
   if(s===E.WATER)v=edge&&E.waterD(H,x,y)>-1.3?3:0;
   else if(s===E.GREEN)v=(Math.floor((x+y*.5)/3)&1);
   else if(s===E.FAIRWAY)v=(Math.floor((x-y*.35)/9)&1)^(Math.floor((x*.35+y)/16)&1);
+  else if(s===E.STONE)return s*4+((Math.floor(x/1.7)+Math.floor(y/1.7))&1);
   else v=E.hash(Math.floor(x*2),Math.floor(y*2))<.3?1:0;
   if(look!==1&&s>=E.SAND&&s!==E.FAIRWAY&&E.hash(Math.floor(x*4)+9,Math.floor(y*4))<.07)v=2;
   return s*4+v;
@@ -1034,11 +1088,12 @@ function loadHole(n){
   H=E.hole(n);PIN=E.pinOf(H);T=themeFor(H.theme);sky=null;near=null;sprites={};spriteN=0;
   if(!maps[n]){const xs=H.path.map(p=>p[0]),lo=Math.min(...xs)-90,hi=Math.max(...xs)+90,g=H.green;maps[n]={map:tile(lo,-40,hi-lo,g[1]+130,.7),fine:tile(g[0]-26,g[1]-26,52,52,.16)}}
   map=maps[n].map;fine=maps[n].fine;
-  pal=[0,.16,.34,.55].map(z=>{const a=new Uint32Array(40);for(let s=0;s<9;s++){const c=T.g[s];for(let v=0;v<4;v++)a[s*4+v]=u32(mix(v===3?mix(c[1],'#101830',.35):c[v],T.haze,z))}return a});
+  pal=[0,.16,.34,.55].map(z=>{const a=new Uint32Array(40);for(let s=0;s<10;s++){const c=T.g[s];for(let v=0;v<4;v++)a[s*4+v]=u32(mix(v===3?mix(c[1],'#101830',.35):c[v],T.haze,z))}return a});
   /* minimap */
   const p=map,k=Math.max(1,Math.ceil(p.ny/86)),mw=Math.ceil(p.nx/k),mh=Math.ceil(p.ny/k);mini=document.createElement('canvas');mini.width=mw;mini.height=mh;mini.k=k/p.k;const q=mini.getContext('2d');
   for(let j=0;j<mh;j++)for(let i=0;i<mw;i++){const s=p.a[Math.min(p.ny-1,(j*k+(k>>1)))*p.nx+Math.min(p.nx-1,i*k+(k>>1))]>>2;q.fillStyle=T.g[s][0];q.fillRect(i,mh-1-j,1,1)}
   for(const m of H.rocks||[])if(m.k==='mon'){q.fillStyle='#12142b';const x=(m.x-m.w-p.x)/mini.k|0,y=mh-1-((m.y-p.y)/mini.k|0),w=Math.max(3,m.w*2/mini.k|0);q.fillRect(x-1,y-1,w+2,3);q.fillStyle='#fff3d6';q.fillRect(x,y,w,1)}
+  for(const m of [...H.pads||[],...H.vents||[]])if(!m.bad){q.fillStyle='#ffc83d';q.fillRect(((m.x-p.x)/mini.k|0)-1,mh-2-((m.y-p.y)/mini.k|0),2,2)}
   H.trees2.forEach(t=>{q.fillStyle=T.g[8][2];q.fillRect((t.x-p.x)/mini.k|0,mh-1-((t.y-p.y)/mini.k|0),1,1)});
 }
 function setLook(i){look=(i+4)%4;store('look',look);document.body.dataset.look=LOOKS[look].name.toLowerCase();for(const k in maps)delete maps[k];if(H){loadHole(H.n);if(M){H=M.H;tee(M.x,M.y)}}document.querySelectorAll('.lookb').forEach(b=>b.textContent='LOOK: '+LOOKS[look].name)}
@@ -1112,18 +1167,36 @@ function rockSprite(q,h){
 }
 /* landmarks: painted from the same shape the ball hits, then stood up column by column so they hold their place as you turn */
 const MON={wall:['#4c4438','#84745c','#a8967a','#ccbc9c','#ccbc9c'],castillo:['#3c3c34','#8c8870','#b4b094','#dcd8bc','#dcd8bc'],peak:['#24482c','#386438','#5c8c4c','#a8b494','#a4c06c'],ruins:['#2c302c','#6c7068','#9c9c8c','#bcbcac','#bcbcac'],cristo:['#5c5c54','#a4a89c','#ccd0c4','#f4f4ec','#e4e0d0'],
-  petra:['#4c1c20','#a04c44','#c87060','#f0a88c','#ffc4a4'],arcade:['#4c3830','#a88460','#ccaa80','#f0d8ac','#f0d8ac'],colosseum:['#4c3430','#a07c5c','#c8a47c','#f0d4a8','#8c5c48'],taj:['#4c4c6c','#b0acc4','#dcd8e4','#ffffff','#e0b464'],pyramid:['#94703c','#c09850','#e0bc74','#fce4a8','#fce4a8']};
+  petra:['#4c1c20','#a04c44','#c87060','#f0a88c','#ffc4a4'],arcade:['#4c3830','#a88460','#ccaa80','#f0d8ac','#f0d8ac'],colosseum:['#4c3430','#a07c5c','#c8a47c','#f0d4a8','#8c5c48'],taj:['#4c4c6c','#b0acc4','#dcd8e4','#ffffff','#e0b464'],pyramid:['#94703c','#c09850','#e0bc74','#fce4a8','#fce4a8'],rampart:['#4c4438','#84745c','#a8967a','#ccbc9c','#ccbc9c'],beacon:['#4c4438','#84745c','#a8967a','#ccbc9c','#f08c30'],pagoda:['#3c1c1c','#2c4c44','#d8c8a4','#3c6c5c','#b83c30'],columns:['#6c6450','#a49c80','#ccc4a4','#ece4c8','#ece4c8'],hoop:['#4c4c40','#8c8870','#b4b094','#dcd8bc','#dcd8bc'],
+  sugarloaf:['#54504c','#6c685c','#8c8878','#b4b09c','#3c8444'],sungate:['#2c302c','#6c7068','#9c9c8c','#c4c4b0','#c4c4b0'],darwaza:['#5c2820','#984838','#b85c48','#f4e8dc','#d88c70'],triumph:['#6c5844','#b89c78','#d8c09c','#f4e4c4','#a08464'],obelisk:['#9c6c4c','#b87c58','#d89c74','#ecb890','#ffd860'],llama:['#2c2420','#8c6c4c','#e0d0b4','#f8f0e0','#d84c4c'],camel:['#2c1c14','#8c5c34','#c08c54','#d8a870','#c83c4c'],
+  elephant:['#1c1c24','#5c5c6c','#84848f','#ffe07c','#c83c6c'],sphinx:['#5c4020','#a47c44','#cca05c','#e4bc7c','#4c84a8']};
 function monSprite(q,h){
-  h=clamp(h<48?Math.round(h):Math.round(h/8)*8,3,200);const z='m'+look+q.m+q.w+'/'+h;if(sprites[z])return sprites[z];
-  const c=document.createElement('canvas'),w=Math.max(4,Math.min(1100,Math.round(h*q.w*2/q.h)));c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),a=new Uint32Array(im.data.buffer),C=(T.neon?['#0a0620','#241054','#341870',T.neon,T.grid]:look===2?['#20402c','#6c8848','#a4bc60','#e4f4a0','#fff8d0']:look===1?[MON[q.m][0],MON[q.m][2],MON[q.m][2],MON[q.m][3],MON[q.m][4]]:MON[q.m]).map(k=>u32(k)),S=E.SHAPES[q.m];
+  h=clamp(h<48?Math.round(h):Math.round(h/8)*8,3,200);const z='m'+look+q.m+q.w+'/'+q.h+'/'+h;if(sprites[z])return sprites[z];
+  const c=document.createElement('canvas'),w=Math.max(3,Math.min(1100,Math.round(h*q.w*2/(q.h+(q.b||0)))));c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),a=new Uint32Array(im.data.buffer),C=(T.neon?['#0a0620','#241054','#341870',T.neon,T.grid]:look===2?['#20402c','#6c8848','#a4bc60','#e4f4a0','#fff8d0']:look===1?[MON[q.m][0],MON[q.m][2],MON[q.m][2],MON[q.m][3],MON[q.m][4]]:MON[q.m]).map(k=>u32(k)),S=E.SHAPES[q.m];
   for(let y=0,o=0;y<h;y++)for(let i=0;i<w;i++,o++){const k=S((i+.5)/w*2-1,(h-y-.5)/h);if(k)a[o]=C[k-1]}
   x.putImageData(im,0,0);return keep(z,c);
 }
 const monDepth=q=>{const x=clamp(cam.x,q.x-q.w,q.x+q.w);return (x-cam.x)*Math.sin(cam.a)+(q.y-cam.y)*Math.cos(cam.a)};
 function monument(q,f){
-  const s=monSprite(q,q.h*F/Math.max(f,2)),sn=Math.sin(cam.a),cs=Math.cos(cam.a),D=q.y-cam.y;
+  const s=monSprite(q,(q.h+(q.b||0))*F/Math.max(f,2)),sn=Math.sin(cam.a),cs=Math.cos(cam.a),D=q.y-cam.y;
   for(let x=0;x<VW;x++){const r=(x+.5-VW/2)/F,d=D/(cs-sn*r);if(!(d>1.5))continue;const u=(cam.x+d*(sn+cs*r)-q.x)/q.w;if(u<=-1||u>=1)continue;
-    const y=HZ+cam.h*F/d,h=q.h*F/d,y0=Math.round(y-h);X.drawImage(s,Math.min(s.width-1,Math.floor((u+1)/2*s.width)),0,1,s.height,x,y0,1,Math.max(1,Math.round(y)-y0))}
+    const y=HZ+(cam.h+(q.b||0))*F/d,h=(q.h+(q.b||0))*F/d,y0=Math.round(y-h);X.drawImage(s,Math.min(s.width-1,Math.floor((u+1)/2*s.width)),0,1,s.height,x,y0,1,Math.max(1,Math.round(y)-y0))}
+}
+/* what moves on the ground: roads that carry the ball, warm air, fountains and holes that lead somewhere */
+function drawTricks(){
+  const t=calm?.3:clock;
+  for(const q of H.push||[])for(let i=1;i<q.c.length;i++){const a=q.c[i-1],b=q.c[i],L=hyp(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/L,dy=(b[1]-a[1])/L;for(let s=(t*5)%7;s<L;s+=7)for(let w=-1.6;w<=1.6;w+=.2){const k=s-Math.abs(w)*.9,p=proj(a[0]+dx*k+dy*w,a[1]+dy*k-dx*w,0);if(p&&p.f<190&&p.f>2)R('#ffc83d',p.x,p.y,Math.max(1,p.k*.22),Math.max(1,p.k*.1))}}
+  for(const q of H.pads||[]){const p=proj(q.x,q.y,0);if(!p||p.f<2)continue;const w=q.r*p.k,h=Math.max(1,w*cam.h/p.f);
+    if(!q.up)for(let y=-h;y<=h;y++){const a=Math.sqrt(1-(y/h)**2)*w*.72;R(y>h*.3?'#2c2438':'#0c0a18',p.x-a,p.y+y*.72,a*2,1)}
+    ringAt(q.x,q.y,q.r,q.bad?'#d84c3c':'#ffc83d',0);if(!q.bad)ringAt(q.x,q.y,q.r*(.72+.2*Math.sin(t*3)),'#fff3b0',4);
+    if(q.up&&H.theme===22)for(let i=0;i<26;i++){const u=(t*.7+i/26)%1,g=i*2.4,z=26*u*(1-u),b=proj(q.x+Math.sin(g)*u*3.4,q.y+Math.cos(g)*u*3.4,z);if(b)R(i%3?'#e4f4fc':'#8cc8e8',b.x,b.y,Math.max(1,b.k*.24),Math.max(1,b.k*.4))}}
+  for(const q of H.vents||[])for(let i=0;i<34;i++){const u=(t*.32+E.hash(i,3))%1,g=E.hash(i,7)*TAU,d=Math.sqrt(E.hash(i,9))*q.r,b=proj(q.x+Math.sin(g+u)*d,q.y+Math.cos(g+u)*d,u*34);if(b&&b.f>2)R(u<.5?'#fff0b0':'#ffd884',b.x,b.y,1,Math.max(2,b.k*1.3))}
+}
+/* a stamp for every trick shot you land, kept for good */
+function landTrick(){
+  if(foeing()||roundR.drill||!H.trick)return;const id=H.n-H.n%10,l=store('stamps')||[],now=!l.includes(id);sfx.good();clap(24);burst(M.x,M.y,M.z,calm?0:30,['#ffc83d','#ffffff','#5fb8ff'],12);
+  setTimeout(()=>{if(phase==='fly'||phase==='rest'||phase==='after')shout(H.trick[0],now?'Trick shot. Stamped.':'Trick shot')},700);
+  if(now){l.push(id);store('stamps',l);bonus('Trick shot',2);if(E.WONDER.every(i=>l.includes(100+i*10)))award(E.feat(wal,'stamps'))}
 }
 /* the overlook you tee off from, drawn over whatever is below it */
 function ledge(){
@@ -1184,6 +1257,7 @@ Object.assign(HATS,{
   halo(q,t){const y=-15+(calm?0:Math.round(Math.sin(t*3)));for(let a=0;a<32;a++){const u=a/32*TAU;q(Math.sin(u)<0?'#e0a01c':'#ffe07c',Math.round(Math.cos(u)*9),Math.round(y+Math.sin(u)*2.4),2,2)}for(const m of [-1,1])for(let i=0;i<3;i++)q('#ffffff',m<0?-14+i:8,-3+i*3,7-i,2)},
   beehive(q,t){q.st('#e0a030',-20,[3,5,6,7,7,8,8,9,9,9,9,8]);for(const [y,w] of [[-17,6],[-14,7],[-11,9]])q('#a86c1c',-w,y,w*2+1,1);q(INK,-2,-13,4,4);for(let i=0;i<3;i++){const a=(calm?1:t*(2+i*.6))+i*2.1,x=Math.cos(a)*13,y=-14+Math.sin(a*1.6)*6;q(INK,x-1,y-1,4,3);q('#ffc83d',x,y,2,1)}},
   explorer(q){q.st('#ecd8a4',-16,[3,6,7,8,9,9,9,9,9]);q('#fff0c8',-5,-14,3,5);q('#8c5c2c',-9,-8,19,2);q(INK,-14,-6,29,3);q('#dcc488',-13,-6,27,2);q('#b89858',-1,-18,3,2)},
+  globe(q,t){q.st(INK,-20,[4,7,8,9,10,10,10,10,10,10,9,8,7,4]);q.st('#2c78b4',-19,[3,6,7,8,9,9,9,9,9,8,7,3]);const o=calm?0:Math.floor(t*4)%14;for(const [x,y,w,h] of [[-6,-17,5,4],[-4,-13,3,5],[3,-16,5,5],[4,-11,3,3]]){const X0=((x+9+o)%18+18)%18-9;q('#58ac4c',X0,y,Math.min(w,8-X0),h)}q('#ffc83d',-6,-6,13,2)},
   snorkel(q){q('#2b2f55',-7,-4,15,1);q(INK,-6,-5,14,7);q('#3ce0d0',-5,-4,12,5);q('#9fe8ff',-4,-3,10,3);q('#ffffff',-3,-3,2,1);q('#ff8c2c',8,-16,3,20);q('#f0404c',8,-16,3,3);q('#ff8c2c',3,4,8,2)},
   ace(q){q(INK,-6,-23,13,17);q('#ffffff',-5,-22,11,15);q('#f0404c',-4,-21,2,3);q('#f0404c',3,-11,2,3);q('#f0404c',-2,-17,2,2);q('#f0404c',1,-17,2,2);q('#f0404c',-2,-15,5,2);q('#f0404c',-1,-13,3,1);q('#f0404c',0,-12,1,1);q.st(INK,-7,[6])},
   eagle(q,t){const f=calm?0:Math.sin(t*5)>0?2:0;for(const m of [-1,1])for(let i=0;i<4;i++)q(i%2?'#7a4a24':'#5a3418',m<0?-6-i*2:5+i*2,-15-i*f+i,3,6-i);q.st('#5a3418',-15,[3,4,4,4,4,3]);q.st('#ffffff',-20,[2,3,3,3,2]);q(INK,1,-18,1,1);q('#ffc83d',3,-18,3,2);q('#ffc83d',-3,-9,2,3);q('#ffc83d',2,-9,2,3)},
@@ -1550,7 +1624,7 @@ const COURSE_NAME=k=>COURSES.find(q=>q[0]===k)[1],going=()=>{const r=store('roun
 const best1=k=>{const l=top5(k);return l.length?'Record: <b class="hot" style="white-space:nowrap">'+l[0].n+' '+rel(l[0].r)+'</b>':'No record yet. Go set it.'};
 function tour(){
   phase='sheet';document.body.classList.add('touring');const hs=roundR.holes.map(n=>E.hole(n)),wild=roundR.kind===E.WILD,major=roundR.kind===E.MAJOR,world=roundR.kind===E.WONDERS,sea=roundR.kind===E.COURSE||wild||major||world;
-  sheet((major?'<h2>THE MAJOR</h2><p>The nasty version of nine Utah holes. Same pins and same wind every time, so the board is a fair fight. Par ':wild?'<h2>RANDOM 9</h2><p>Nine holes pulled from everywhere: Utah, the beach, the wonders of the world and places that do not exist. Par ':world?'<h2>TOUR OF THE WONDERS</h2><p>Seven holes at the seven wonders of the world. The landmarks are solid, so go over, around or through. Par ':sea?'<h2>THE BEACH OPEN</h2><p>Six holes on the edge of the ocean. Same course every time, new wind and pins. Par ':'<h2>THE UTAH OPEN</h2><p>'+(roundR.kind===9?'Nine stops':'Three stops')+', a new route every round. Par ')+E.parOf(roundR,hs.length)+'. '+best1(roundR.kind)+'</p>'+(going()?'<p class="hot">Teeing off drops your '+COURSE_NAME(going().kind)+' round in progress (hole '+Math.min(going().i+1,going().holes.length)+').</p>':'')+(major?'':'<h3>THE FIELD</h3><div class="secs lvls" role="group" aria-label="How good the pros are">'+E.FIELDS.map((f,i)=>'<button class="alt" data-lv="'+i+'" aria-pressed="'+(i===roundR.lv)+'">'+f.name+'</button>').join('')+'</div><p class="dim">'+E.FIELDS[roundR.lv].txt+' Win for '+E.FIELDS[roundR.lv].pay+' tokens.</p>')+'<div class="cols">'+(world?'<canvas id="utah" class="wide" width="132" height="72" style="width:min(396px,84vw);margin:0 auto" role="img" aria-label="World map of the seven stops"></canvas>':sea?'':'<canvas id="utah" width="92" height="112" style="width:min(276px,70vw);margin:0 auto"></canvas>')+'<table class="stops">'+hs.map((q,i)=>'<tr><td>'+(i+1)+'</td><td>'+(sea?q.name:q.place)+'<small>'+(world?q.place+', '+q.len+' yd':sea?q.len+' yd':q.name)+(q.drop?', '+q.drop+' yd drop':'')+(roundR.wx&&roundR.wx[i]?', <span class="hot">'+E.WX[roundR.wx[i]].name.toLowerCase()+'</span>':'')+'</small></td><td>Par '+q.par+'</td></tr>').join('')+'</table></div>',[['TEE OFF',()=>{document.body.classList.remove('touring');gate(teeOff)}],...(wild?[['SCORECARDS',()=>{document.body.classList.remove('touring');cards(E.WILD)},1]]:[]),['BACK',()=>{document.body.classList.remove('touring');wild?title():tours()},1]]);
+  sheet((major?'<h2>THE MAJOR</h2><p>The nasty version of nine Utah holes. Same pins and same wind every time, so the board is a fair fight. Par ':wild?'<h2>RANDOM 9</h2><p>Nine holes pulled from everywhere: Utah, the beach, the wonders of the world and places that do not exist. Par ':world?'<h2>TOUR OF THE WONDERS</h2><p>Seven holes at the seven wonders of the world. The landmarks are solid, and each hole hides one trick shot. Stamps: '+Math.min(7,(store('stamps')||[]).filter(n=>E.WONDER.includes((n-100)/10)).length)+' of 7. Par ':sea?'<h2>THE BEACH OPEN</h2><p>Six holes on the edge of the ocean. Same course every time, new wind and pins. Par ':'<h2>THE UTAH OPEN</h2><p>'+(roundR.kind===9?'Nine stops':'Three stops')+', a new route every round. Par ')+E.parOf(roundR,hs.length)+'. '+best1(roundR.kind)+'</p>'+(going()?'<p class="hot">Teeing off drops your '+COURSE_NAME(going().kind)+' round in progress (hole '+Math.min(going().i+1,going().holes.length)+').</p>':'')+(major?'':'<h3>THE FIELD</h3><div class="secs lvls" role="group" aria-label="How good the pros are">'+E.FIELDS.map((f,i)=>'<button class="alt" data-lv="'+i+'" aria-pressed="'+(i===roundR.lv)+'">'+f.name+'</button>').join('')+'</div><p class="dim">'+E.FIELDS[roundR.lv].txt+' Win for '+E.FIELDS[roundR.lv].pay+' tokens.</p>')+'<div class="cols">'+(world?'<canvas id="utah" class="wide" width="132" height="72" style="width:min(396px,84vw);margin:0 auto" role="img" aria-label="World map of the seven stops"></canvas>':sea?'':'<canvas id="utah" width="92" height="112" style="width:min(276px,70vw);margin:0 auto"></canvas>')+'<table class="stops">'+hs.map((q,i)=>'<tr><td>'+(i+1)+'</td><td>'+(sea?q.name:q.place)+'<small>'+(world?q.place+', '+q.len+' yd'+((store('stamps')||[]).includes(roundR.holes[i]-roundR.holes[i]%10)?', <b class="hot">stamped</b>':''):sea?q.len+' yd':q.name)+(q.drop?', '+q.drop+' yd drop':'')+(roundR.wx&&roundR.wx[i]?', <span class="hot">'+E.WX[roundR.wx[i]].name.toLowerCase()+'</span>':'')+'</small>'+(world?'<small>Trick: '+q.trick[1]+'</small>':'')+'</td><td>Par '+q.par+'</td></tr>').join('')+'</table></div>',[['TEE OFF',()=>{document.body.classList.remove('touring');gate(teeOff)}],...(wild?[['SCORECARDS',()=>{document.body.classList.remove('touring');cards(E.WILD)},1]]:[]),['BACK',()=>{document.body.classList.remove('touring');wild?title():tours()},1]]);
   $('body').querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{sfx.click();const y=$('sheet').scrollTop;store('lvl',+b.dataset.lv);begin(roundR.kind);$('sheet').scrollTop=y;$('body').querySelector('[data-lv="'+level()+'"]').focus({preventScroll:true})});
   if(world)return globe(hs);if(sea)return;const c=$('utah').getContext('2d'),P=(la,lo)=>[4+(lo+114.05)/5.0*84,4+(42-la)/5.0*104],B=(k,x,y,w,z)=>{c.fillStyle=k;c.fillRect(Math.round(x),Math.round(y),w,z)};
   B('#0d0f24',2,2,88,108);B('#c98a5a',4,4,84,104);for(let y=0;y<104;y++)for(let x=0;x<84;x+=2){const la=42-y/104*5,lo=x/84*5-114.05,m=Math.abs(lo+111.4+(41-la)*.18)<.42&&la>38.3,sa=la>40.3&&lo<-112.7;const q=E.hash(x,y);B(m?(q<.35?'#e8f0f8':'#5c8c50'):sa?(q<.5?'#ece8dc':'#dcd6c8'):la<38.6?(q<.5?'#c4602f':'#b05428'):(q<.5?'#b8a068':'#ac945c'),4+x,4+y,2,1)}
@@ -1579,7 +1653,7 @@ function nextHole(){
   /* a daily round picks up from the exact shot you left it on */
   if(roundR.pos){const p=roundR.pos;Object.assign(M,{x:p.x,y:p.y,lie:p.lie,strokes:p.strokes,near:p.near,rec:p.rec});if(p.x||p.y)M.z=0}
   tee(M.x,M.y);show(null);phase='intro';ph=0;busy(true);$('spin').style.display='none';$('dist').style.display='none';
-  tune=E.land(n)==='valley'&&H.theme===2?'dusk':E.land(n);beat=0;say(wx?E.WX[wx].name+'. '+E.WX[wx].txt:H.tip);info();if(duel&&roundR.foe===E.DUCK)sfx.quack(3);{const st=E.stakeSay(roundR,0);if(st&&!duel)say(E.stakes(roundR).name+' is in at '+rel(E.stakes(roundR).rel)+'. '+st)}if(!roundR.drill)shout(roundR.match?(playoff?'EXTRA HOLE':'HOLE '+(roundR.i+1)+' OF 3'):playoff?'PLAYOFF':(roundR.pros.length&&roundR.i===roundR.holes.length-1?'FINAL HOLE':'HOLE '+(roundR.i+1)),H.place+'  ·  PAR '+H.par+'  ·  '+H.len+' YD'+(wx?'  ·  '+E.WX[wx].name:''));
+  tune=E.land(n)==='valley'&&H.theme===2?'dusk':E.land(n);beat=0;say(wx&&!H.wonder?E.WX[wx].name+'. '+E.WX[wx].txt:H.tip);info();if(duel&&roundR.foe===E.DUCK)sfx.quack(3);{const st=E.stakeSay(roundR,0);if(st&&!duel)say(E.stakes(roundR).name+' is in at '+rel(E.stakes(roundR).rel)+'. '+st)}if(!roundR.drill)shout(roundR.match?(playoff?'EXTRA HOLE':'HOLE '+(roundR.i+1)+' OF 3'):playoff?'PLAYOFF':(roundR.pros.length&&roundR.i===roundR.holes.length-1?'FINAL HOLE':'HOLE '+(roundR.i+1)),H.place+'  ·  PAR '+H.par+'  ·  '+H.len+' YD'+(wx?'  ·  '+E.WX[wx].name:''));
 }
 /* the result is booked the moment you swing, so closing the page is not a mulligan and never costs you a good one */
 const counts=()=>!!(roundR&&!roundR.practice&&!roundR.match&&!roundR.drill&&!playoff);
@@ -1716,7 +1790,11 @@ function onEvent(e){
   if(e.k==='out')sfx.bad(),shout('OUT OF BOUNDS','One stroke penalty. Hit it again.');
   if(e.k==='skip'){sfx.skip();burst(e.x,e.y,0,10,['#ffffff'],6)}
   if(e.k==='tree'){sfx.tree();burst(e.x,e.y,e.z,16,T.dusk?['#20443c','#3a6450']:['#1e5634','#4c9c44'],8);say('Right in the tree.')}
-  if(e.k==='rock'){sfx.rock();burst(e.x,e.y,e.z,14,[ROCK()[0],ROCK()[2]],8);shout('OFF THE ROCKS')}
+  if(e.k==='pad'){if(e.q.bad)sfx.bad();else sfx.whoosh();burst(e.x,e.y,0,16,['#ffc83d','#fff3d6'],8);shout(e.q.txt);if(!e.q.up){tee(M.x,M.y)}}
+  if(e.k==='vent')say('Riding the warm air.');
+  if(e.k==='thru'&&e.txt)shout(e.txt);
+  if(e.k==='trick')landTrick();
+  if(e.k==='rock'){sfx.rock();burst(e.x,e.y,e.z,14,[ROCK()[0],ROCK()[2]],8);shout(H.wonder?'BONK':'OFF THE ROCKS',H.wonder?'That has stood for centuries.':'')}
   if(e.k==='pin'){sfx.pin();shout('OFF THE PIN')}
   if(e.k==='lip'){sfx.lip();shout('LIPPED OUT')}
   if(e.k==='gimme'){sfx.cup();say('Close enough. Tap-in counted.')}
@@ -1828,7 +1906,7 @@ function rack(){
   d.innerHTML='';for(const id of ids){const b=document.createElement('button'),c=document.createElement('canvas'),n=document.createElement('b'),s=document.createElement('span');c.width=40;c.height=40;if(W[id].kind==='dance'){c.width=84;c.height=70;c.className='wide'}n.textContent=secret(id)?'HEAD '+(W[id].beat+1):W[id].name;b.dataset.id=id;b.append(c,n,s);b.onclick=()=>tryOn(id);d.append(b);thumb(c,id);if(secret(id))paintOn(c,()=>{X.globalCompositeOperation='source-in';R('#3a4270',0,0,40,40);X.globalCompositeOperation='source-over'})}
   lockSay('');tags();
 }
-const SHORT={utah:'WIN UTAH OPEN',beach:'WIN BEACH OPEN',wonders:'WIN THE WONDERS',major:'WIN THE MAJOR',ace:'HOLE IN ONE',eagle:'MAKE AN EAGLE',bomb:'30 FT PUTT',chip:'CHIP-IN'};
+const SHORT={utah:'WIN UTAH OPEN',beach:'WIN BEACH OPEN',wonders:'WIN THE WONDERS',stamps:'7 TRICK SHOTS',major:'WIN THE MAJOR',ace:'HOLE IN ONE',eagle:'MAKE AN EAGLE',bomb:'30 FT PUTT',chip:'CHIP-IN'};
 function tags(){
   const W=E.WARDROBE;$('lkt').textContent=tok(wal.tokens);
   $('body').querySelectorAll('.rack button').forEach(b=>{const id=b.dataset.id,it=W[id],own=E.owns(wal,id),on=wal.wear[it.kind]===id;b.setAttribute('aria-pressed',lock.pick===id);b.classList.toggle('worn',on);b.classList.toggle('far',!own);b.querySelector('span').textContent=on?'WEARING':own?(it.kind==='dance'?'IN THE MIX':it.cost?'OWNED':'EARNED'):it.cost?tok(it.cost):it.at?it.at+' HOLES':it.streak?it.streak+' DAYS':it.feat?SHORT[it.feat]:secret(id)?'LOCKED':'UP NEXT'});
@@ -2105,7 +2183,7 @@ function drawPin(q){
 function drawScene(){
     if(!sky)paintSky();
   const w=sky.width;let ox=((cam.a*F-VW/2)%w+w)%w;X.drawImage(sky,-ox,HZ-HZ0);if(ox+VW>w)X.drawImage(sky,w-ox,HZ-HZ0);
-  drawGround();
+  drawGround();if(H.wonder)drawTricks();
   const live=phase!=='title'&&M,putt=live&&A&&A.club===E.PUTTER&&phase!=='intro';
   /* slope dots slide downhill */
   if(putt&&M.state!=='done'){const g=H.green,st=3,ln=(a,b,c,w)=>{const n=Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y),1);for(let i=0;i<=n;i++)R(c,lerp(a.x,b.x,i/n),lerp(a.y,b.y,i/n),w,w>1?w-1||1:1)};
@@ -2205,7 +2283,7 @@ function drawBall(p){
     else R('rgba(10,16,24,.5)',p.x-s/2,p.y,s+1,Math.max(1,s*.5))}
   R('#17122a',b.x-s/2-1,b.y-s,s+2,s+1);R('#17122a',b.x-s/2,b.y-s-1,s,s+3);const c=({sticky:'#8cff6a',skip:'#7ad0ff',rocket:'#ff7a5a'})[phase==='aim'||phase==='needle'?A&&A.ball:M.ball]||'#ffffff';R(c,b.x-s/2,b.y-s,s,s);if(s>2)R('#c8cce0',b.x-s/2+s-1,b.y-2,1,1);
 }
-const spotCol=()=>fc.s===E.WATER||fc.s===E.OUT?'#ff5a5a':fc.s<=E.FRINGE?'#58f07a':fc.s===E.SAND||fc.s>=E.ROUGH?'#ffb03c':'#ffffff';
+const spotCol=()=>fc.s===E.WATER||fc.s===E.OUT?'#ff5a5a':fc.s<=E.FRINGE?'#58f07a':fc.s===E.STONE?'#ffffff':fc.s===E.SAND||fc.s>=E.ROUGH?'#ffb03c':'#ffffff';
 /* the spot it is coming down on, and the road there */
 function drawSpot(){
   const c=spotCol(),u=calm?.5:(clock*1.5)%1,far=hyp(fc.x-cam.x,fc.y-cam.y),r0=Math.max(2.4,far*.028);ringAt(fc.x,fc.y,r0,c,0);ringAt(fc.x,fc.y,r0*1.04,'#12142b',2);ringAt(fc.x,fc.y,r0*(.25+u*.7),c,2);
@@ -2304,7 +2382,7 @@ function frame(now){
   drawReact(dt);
   if(M&&phase==='fly'&&!isPutt()){
     drawMini();const d=$('dist'),p=fc&&drawSpotTop();
-    if(p){d.style.display='block';d.textContent={[E.WATER]:(H.goo?H.goo[2]:'WATER')+'!',[E.OUT]:'OUT OF BOUNDS',[E.GREEN]:'GREEN',[E.FRINGE]:'FRINGE',[E.SAND]:'SAND',[E.ROUGH]:'ROUGH',[E.DEEP]:'DEEP ROUGH'}[fc.s]||'FAIRWAY';const w=d.offsetWidth;d.style.transform='translate('+Math.round(clamp(p.x*S-w/2,4,innerWidth-w-4))+'px,'+Math.round(Math.max(60,p.y*S-22*S/3-44))+'px)'}else d.style.display='none';
+    if(p){d.style.display='block';d.textContent={[E.WATER]:(H.goo?H.goo[2]:'WATER')+'!',[E.OUT]:'OUT OF BOUNDS',[E.GREEN]:'GREEN',[E.FRINGE]:'FRINGE',[E.SAND]:'SAND',[E.ROUGH]:'ROUGH',[E.DEEP]:'DEEP ROUGH',[E.STONE]:'STONE'}[fc.s]||'FAIRWAY';const w=d.offsetWidth;d.style.transform='translate('+Math.round(clamp(p.x*S-w/2,4,innerWidth-w-4))+'px,'+Math.round(Math.max(60,p.y*S-22*S/3-44))+'px)'}else d.style.display='none';
     if(ph>.25)say(coach?'Drag while it flies to bend it. Drag down for backspin.':Math.round(hyp(M.x-M.from.x,M.y-M.from.y))+' yd'+(M.z>1?'  ·  '+Math.round(M.z*3)+' ft up':'')+'  ·  '+feet(E.toPin(M)).toLowerCase()+' left')}
   else if(M&&(phase==='rest'||phase==='holed'||phase==='after')){$('dist').style.display='none';if(phase==='rest'&&!isPutt())drawMini()}
   if(M&&(phase==='aim'||phase==='needle')){windArrow();drawMini();

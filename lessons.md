@@ -37,3 +37,4 @@
 - Retro Open: the last head is a duck, Waddle Hagen. He chips in, then trash talks. A simulated expert should beat him about one match in four.
 - Retro Open Tour of the Wonders: seven fixed stops, one per wonder, Great Pyramid saved for playoffs and Random 9. Landmarks are drawn and made solid by one shape function (SHAPES), so the picture and the bounce always match. Add new landmarks there.
 - Retro Open: a new course needs four things that agree: the hole list, `src/lib/golfRecords.ts` pars, the shared board's course name, and a win-rate simulation (an expert should win about 6 in 10 on TOUR).
+- Retro Open hole design: a landmark on a normal hole is not enough. Each special hole needs at least two real routes, an odd-shaped green with humps or bowls, scenery to steer around, and one named trick shot. Show Jett overhead maps of new designs. The building blocks are `stone`, `lanes`, `lobes`, `hills`, `push`, `vents`, `pads` and `thru` on the hole.

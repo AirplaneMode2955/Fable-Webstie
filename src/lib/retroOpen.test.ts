@@ -676,7 +676,7 @@ describe('Retro Open', () => {
 
   it('landmarks are solid where they are drawn and open where they are not', () => {
     const throwAt = (x: number, z: number) => {
-      const m = E.start(100 + 18 * 10, E.seeded(1)), q = m.H.rocks[0];
+      const m = E.start(100 + 18 * 10, E.seeded(1)), q = m.H.rocks.find((r: { m?: string }) => r.m === 'wall');
       E.shoot(m, { club: 1, dist: 100, aim: 0, acc: 0, over: 1 });
       m.ev = [];
       Object.assign(m, { x: q.x + x, y: q.y - 1, z, vx: 0, vy: 40, vz: 0, state: 'fly', lie: E.ROUGH });
@@ -690,11 +690,13 @@ describe('Retro Open', () => {
 
   it('the caddie never aims you into a landmark, and still says how far a shot goes', () => {
     for (const i of [...E.WONDER, E.GIZA]) {
-      const n = 100 + i * 10, H = E.hole(n), q = H.rocks.find((r: { k: string; y: number }) => r.k === 'mon' && r.y < H.green[1]);
-      for (const y of [0, ...(q ? [q.y - 60, q.y - 40, q.y - 20] : [])]) {
+      const n = 100 + i * 10, H = E.hole(n), P = H.path;
+      const mid = (y: number) => { const k = P.findIndex((p: number[]) => p[1] >= y), a = P[k - 1], b = P[k]; return a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]); };
+      const q = H.rocks.find((r: { k: string; y: number }) => r.k === 'mon' && r.y < H.green[1]);
+      for (const y of [0, ...(q ? [q.y - 60, q.y - 40, q.y - 20].filter(v => v > 60) : [])]) {
         const m = E.start(n, () => 0.5);
         m.wind.mph = 0;
-        if (y) Object.assign(m, { x: H.fw.length ? H.path[1][0] * 0.5 : 0, y, z: 0, lie: E.ROUGH });
+        if (y) Object.assign(m, { x: mid(y), y, z: 0, lie: E.ROUGH });
         const o = E.suggest(m);
         expect(Number.isFinite(E.plan(m, { ...o, shape: 0 }).carry)).toBe(true);
         const c = { ...m, ev: [], rng: () => 0.5 };
@@ -702,6 +704,29 @@ describe('Retro Open', () => {
         while (c.state === 'fly' && !c.bounces) E.step(c, 1 / 120);
         expect(c.ev.some((e: { k: string }) => e.k === 'rock'), `${H.name} from ${y}`).toBe(false);
       }
+    }
+  });
+
+  it('every wonder has a trick shot that can really be hit, and it only counts once a swing', () => {
+    // from the tee or a normal second shot: club, yards, aim offset from the pin
+    for (const i of [...E.WONDER, E.GIZA]) {
+      const n = 100 + i * 10, H = E.hole(n), pad = (H.pads || []).find((p: { trick?: number }) => p.trick), gate = H.rocks.find((r: { thru?: unknown[]; bank?: number }) => (r.thru && r.thru[5]) || r.bank);
+      const to = pad || gate, spots = H.par === 3 ? [[0, 0]] : [[0, 0], ...[205, 225, 245, 262, 310].map(y => [H.path[1][0], y])];
+      let won = 0;
+      for (const [x, y] of spots) for (let c = 0; c <= E.WEDGE && !won; c++) for (let k = -6; k <= 6 && !won; k++) for (let f = 0; f < 30 && !won; f++) {
+        const m = E.start(n, () => 0.5);
+        m.wind.mph = 0;
+        if (y) Object.assign(m, { x, y, z: 0, lie: E.FAIRWAY });
+        if (!E.canUse(m, c)) continue;
+        const D = Math.hypot(to.x - m.x, to.y - m.y), d = D * (0.62 + f * 0.025);
+        if (d > E.reach(m, c) || d < 45) continue;
+        E.shoot(m, { club: c, dist: d, aim: Math.atan2(to.x - m.x, to.y - m.y) + k * 0.012, acc: 0, over: 1 });
+        for (let t = 0; t < 2400 && (m.state === 'fly' || m.state === 'roll'); t++) E.step(m, 1 / 60);
+        const got = m.ev.filter((e: { k: string }) => e.k === 'trick').length;
+        expect(got).toBeLessThanOrEqual(1);
+        won += got;
+      }
+      expect(won, H.name).toBeGreaterThan(0);
     }
   });
 
