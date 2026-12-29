@@ -35,3 +35,5 @@
 - Retro Open difficulty: it was "way too easy" on Dec 28, 2026. Judge changes with simulated players. The gold zone barely matters; green slope, the gimme, wind and the price of missing gold do. A good player should win the Utah Open on TOUR about two times in three.
 - Retro Open match play: every head plays like who it spoofs (STYLE), pros and YouTubers both. After any physics or style change, re-tune SKILL so the wall still gets harder in order.
 - Retro Open: the last head is a duck, Waddle Hagen. He chips in, then trash talks. A simulated expert should beat him about one match in four.
+- Retro Open Tour of the Wonders: seven fixed stops, one per wonder, Great Pyramid saved for playoffs and Random 9. Landmarks are drawn and made solid by one shape function (SHAPES), so the picture and the bounce always match. Add new landmarks there.
+- Retro Open: a new course needs four things that agree: the hole list, `src/lib/golfRecords.ts` pars, the shared board's course name, and a win-rate simulation (an expert should win about 6 in 10 on TOUR).

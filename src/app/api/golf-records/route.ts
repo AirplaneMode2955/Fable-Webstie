@@ -58,7 +58,8 @@ export async function POST(request: NextRequest) {
     if (at >= BOARD_SIZE) return NextResponse.json({ ok: true, at: -1, scores: now });
     const res = await fetch(TABLE, {
       method: 'POST', headers,
-      body: JSON.stringify({ records: [{ fields: { Name: name, Course: COURSES[course], ToPar: rel, Card: card, PlayedAt: new Date().toISOString() } }] }),
+      // typecast lets the first score on a new course add its name to the Course list
+      body: JSON.stringify({ typecast: true, records: [{ fields: { Name: name, Course: COURSES[course], ToPar: rel, Card: card, PlayedAt: new Date().toISOString() } }] }),
     });
     if (!res.ok) throw new Error(`Airtable ${res.status} ${await res.text().catch(() => '')}`);
     const scores = [...now];

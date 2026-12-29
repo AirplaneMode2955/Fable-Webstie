@@ -50,7 +50,7 @@ td{padding:4px 2px;text-align:center;border-top:1px solid var(--line)}
 .wrap{overflow-x:auto}
 .stops td{text-align:left}.stops td:first-child{color:var(--gold);width:24px}.stops td:last-child{white-space:nowrap;text-align:right;color:var(--dim)}.stops small{display:block;font-size:17px;color:var(--dim)}
 #utah{display:block}
-@media (max-width:700px){.touring #utah{width:184px!important}:is(.touring .btns,.picks.two~.btns){position:sticky;bottom:0;padding:10px 0;background:var(--ink)}}
+@media (max-width:700px){.touring #utah{width:184px!important}.touring #utah.wide{width:min(396px,84vw)!important}:is(.touring .btns,.picks.two~.btns){position:sticky;bottom:0;padding:10px 0;background:var(--ink)}}
 .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:14px}
 .picks button{background:var(--panel);color:var(--cream);box-shadow:inset 0 0 0 2px var(--line);text-align:left;padding:18px 16px;font:21px/1.2 var(--body)}
 .picks button:hover{box-shadow:inset 0 0 0 3px var(--gold)}
@@ -257,7 +257,7 @@ function forest(H,n){
   for(const t of H.trees||[])add(t[0],t[1],1);
   for(let i=0;i<900&&out.length<(H.bare?14:H.grove?80:190);i++){
     const x=lo+r()*(hi-lo),y=-20+r()*(top+20),p=chain(H.path,x,y),s=surfAt(H,x,y);
-    if((H.rocks||[]).some(q=>hyp(q.x-x,q.y-y)<16)||(H.bare&&p<60))continue;
+    if((H.rocks||[]).some(q=>q.k==='mon'?Math.abs(q.x-x)<q.w+5&&y>q.y-(q.y>g[1]?40:14)&&y<q.y+8:hyp(q.x-x,q.y-y)<16)||(H.bare&&p<60))continue;
     if(s<ROUGH||p<(s===OUT?0:27)||p>100||greenD(H,x,y)<17||waterD(H,x,y)<4)continue;
     if(p<60&&r()<.72)continue;
     if(out.some(o=>hyp(o.x-x,o.y-y)<6))continue;
@@ -297,7 +297,47 @@ const FANTASY=[
   {name:'SEA STACK',place:'THE COAST',coast:1,par:3,theme:15,cliff:36,goo:['OCEAN','SPLASH','OCEAN'],path:[[0,0],[0,172]],fw:[],green:[0,172,12,11],water:[],isle:[[[-34,-44,50],[0,-3,14]],[[0,172,19]],[[-120,70,52],[-104,215,46]]],sand:[[[-14,168,3.4]]],
     rocks:[[46,120,58,8],[-36,205,50,7],[64,214,62,9]].map(q=>({k:'hoodoo',x:q[0],y:q[1],h:q[2]-36,r:q[3],b:36})),slope:[.1,.12],gale:5,tip:'The green broke off from the mainland a while ago. Nobody moved the pin.'},
   {name:'LAST LIGHT',place:'THE COAST',coast:1,grove:1,par:4,theme:15,cliff:32,goo:['OCEAN','OFF THE CLIFF','OCEAN'],path:[[0,0],[-60,230],[40,425]],fw:[[-22,70,14],[-62,215,19],[-50,320,16],[8,403,13]],green:[40,425,14,13],water:[],
-    isle:[[[-50,-40,62],[-70,90,60],[-88,230,64],[-60,340,56],[0,430,50]],[[40,425,24]]],sand:[[[22,434,6]],[[-86,222,7]],[[40,443,5]]],slope:[-.14,-.12],gale:6,tip:'The bay eats the straight line home. Take the corner, or take a chance.'}];
+    isle:[[[-50,-40,62],[-70,90,60],[-88,230,64],[-60,340,56],[0,430,50]],[[40,425,24]]],sand:[[[22,434,6]],[[-86,222,7]],[[40,443,5]]],slope:[-.14,-.12],gale:6,tip:'The bay eats the straight line home. Take the corner, or take a chance.'},
+  /* the seven wonders, in the order the tour plays them, then the honorary eighth for playoffs */
+  {name:'CHICHEN ITZA',place:'MEXICO',at:[20.7,-88.6],wonder:1,par:4,theme:20,path:[[0,0],[0,240],[-34,402]],fw:[[0,60,17],[0,215,25],[-22,300,18],[-32,382,14]],green:[-34,402,14,13],water:[[[-62,396,13],[-58,414,11]]],
+    sand:[[[-14,404,6]],[[34,232,8]]],rocks:[{k:'mon',m:'castillo',x:4,y:292,w:32,h:27}],slope:[.12,-.13],gale:6,tip:'The pyramid is in the way on purpose. Drive left for a clear look.'},
+  {name:'MACHU PICCHU',place:'PERU',at:[-13.2,-72.5],wonder:1,par:4,theme:19,goo:['CLOUDS','OFF THE MOUNTAIN','CLOUD'],path:[[0,0],[-18,200],[18,365]],fw:[[-4,60,14],[-18,195,21],[14,338,15]],green:[18,365,14,12],water:[],
+    isle:[[[0,-12,18],[-8,60,27],[-18,205,35]],[[8,306,24],[18,368,29]]],sand:[[[2,362,5]],[[36,372,5]]],rocks:[{k:'mon',m:'ruins',x:-42,y:178,w:11,h:8},{k:'mon',m:'ruins',x:12,y:214,w:9,h:7},{k:'mon',m:'peak',x:10,y:404,w:58,h:66}],slope:[-.12,-.13],gale:5,tip:'The terrace ends at 235. Lay up short, then fly the clouds.'},
+  {name:'CHRIST THE REDEEMER',place:'BRAZIL',at:[-22.9,-43.2],wonder:1,par:3,theme:18,drop:40,cliff:34,goo:['OCEAN','INTO THE BAY','OCEAN'],path:[[0,0],[0,178]],fw:[],green:[0,178,13,11],water:[],isle:[[[0,-8,12],[0,8,12]],[[0,178,21],[0,202,19]]],
+    sand:[[[-17,176,4]],[[15,170,4]]],rocks:[{k:'mon',m:'cristo',x:0,y:205,w:15,h:38}],slope:[.12,-.13],gale:7,tip:'Top of the mountain, straight down to the statue. Take a club less.'},
+  {name:'PETRA',place:'JORDAN',at:[30.3,35.4],wonder:1,par:4,theme:17,bare:1,path:[[0,0],[-6,215],[26,392]],fw:[[-2,60,14],[-6,215,17],[18,358,13]],green:[26,392,13,12],water:[],sand:[[[9,390,5]],[[43,396,5]],[[-28,250,8]]],
+    rocks:[...[[-31,120,34],[30,135,38],[-37,165,40],[28,180,36],[-36,212,34],[31,226,40],[-26,272,32],[48,280,36]].map(q=>({k:'hoodoo',x:q[0],y:q[1],h:q[2],r:7})),{k:'mon',m:'petra',x:26,y:416,w:36,h:44}],slope:[-.13,-.12],gale:4,tip:'Straight down the canyon. The walls give nothing back.'},
+  {name:'THE COLOSSEUM',place:'ITALY',at:[41.9,12.5],wonder:1,par:3,theme:21,path:[[0,0],[0,168]],fw:[],green:[0,168,13,11],water:[],sand:[[[-20,158,6],[-21,174,6]],[[20,158,6],[21,174,6]]],
+    rocks:[{k:'mon',m:'arcade',x:0,y:142,w:34,h:9},{k:'mon',m:'colosseum',x:0,y:194,w:50,h:31}],slope:[.14,-.1],gale:6,tip:'Drop it inside the arena. Short hits the arches, long hits history.'},
+  {name:'THE GREAT WALL',place:'CHINA',at:[40.4,116.6],wonder:1,par:5,theme:16,path:[[0,0],[-20,240],[12,400],[-5,530]],fw:[[0,60,17],[-20,235,22],[-4,325,18],[12,415,20],[-2,506,15]],green:[-5,530,14,13],water:[],sand:[[[-24,526,6]],[[14,534,6]],[[34,410,8]]],
+    rocks:[{k:'mon',m:'wall',x:-5,y:322,w:112,h:17}],slope:[.13,-.13],gale:6,tip:'Fly the wall or roll it through the gate. Just do not get stuck right behind it.'},
+  {name:'TAJ MAHAL',place:'INDIA',at:[27.2,78.0],wonder:1,par:5,theme:22,path:[[0,0],[-14,250],[-14,400],[0,522]],fw:[[0,60,18],[-4,232,25],[0,300,33],[0,440,33],[0,500,18]],green:[0,522,14,12],water:[[[0,296,7.5],[0,458,7.5]]],sand:[[[-20,518,6]],[[20,518,6]]],
+    rocks:[{k:'mon',m:'taj',x:0,y:548,w:44,h:42}],slope:[-.12,-.14],gale:6,tip:'The pool runs right up the middle. Pick a side and stay on it.'},
+  {name:'THE GREAT PYRAMID',place:'EGYPT',at:[30,31.1],wonder:2,par:4,theme:23,bare:1,path:[[0,0],[20,215],[-4,380]],fw:[[4,60,14],[20,215,19],[2,352,13]],green:[-4,380,13,12],water:[],sand:[[[-26,90,14],[-34,200,17],[-28,280,14]],[[58,140,14],[62,240,15]],[[14,382,5]],[[-22,374,6]]],
+    rocks:[{k:'mon',m:'pyramid',x:62,y:300,w:24,h:19},{k:'mon',m:'pyramid',x:-8,y:410,w:52,h:42}],slope:[.13,-.12],gale:7,tip:'The original wonder. Everything that is not grass is sand.'}];
+/* Landmarks are flat pictures standing across the hole. One function says what is at a spot: 0 is air, anything else is a color and stops the ball.
+   u runs -1 to 1 across, v runs 0 to 1 up. */
+const cel=(x,n)=>{const q=x*n;return q-Math.floor(q)},SHAPES={
+  wall(u,v){const c=u>-.13&&u<.13||Math.abs(Math.abs(u)-.62)<.055,a=Math.abs(u),top=c?.86:.52+.05*Math.sin(u*9);if(a<.05&&v<.46-(a/.05)**2*.12)return 0;const n=v>top?(cel(u,c?22:34)<.55&&v<top+.12):1;if(!n)return 0;
+    if(c&&v>.6&&v<.74&&cel(u,24)>.35&&cel(u,24)<.7)return 1;if(Math.abs(v-top)<.025)return 4;return cel(v,11)<.16||cel(u+(Math.floor(v*11)&1)*.012,42)<.12?2:u>0&&c?2:3},
+  castillo(u,v){const a=Math.abs(u);if(v>.78){if(a>.2)return 0;return v>.95?4:a<.06&&v<.9?1:u>.1?2:3}const i=Math.floor(v/.78*9),t=v/.78*9-i;if(a>1-i*.084)return 0;if(a<.13)return a>.105?4:cel(v,34)<.4?2:4;return t>.8?4:t<.15?1:u>0?2:3},
+  peak(u,v){const x=u+.12,e=1-Math.abs(x)**1.25*1.12-.06*Math.sin(u*23)-.03*Math.sin(u*61);if(v>e)return 0;const w=x+.1*Math.sin(v*17);if(v>.82)return w<0?4:2;if(v<.42&&u<.5&&cel(v,16)<.22)return 5;return Math.sin(v*31+u*19)>.72?1:w<0?3:2},
+  ruins(u,v){const g=cel((u+1)/2,2),t=.55+.42*(1-Math.abs(g-.5)*2);if(v>t||g<.04)return 0;if(Math.abs(g-.5)<.12&&v<.45)return 1;return cel(v,6)<.2||cel(u+(Math.floor(v*6)&1)*.05,9)<.14?2:3},
+  cristo(u,v){const a=Math.abs(u);if(v<.2)return a<.2-(v>.15?-.03:0)?(v>.15?4:u>.05?1:2):0;if(hyp(u*.42,(v-.925))<.045||v>.95&&v<.965&&a<.06)return u>.04?3:4;if(v>.735&&v<.845-.02*a){if(a<.98&&v>.765-.05*(1-a)*(a>.2?1:0))return a>.9?5:v<.775?2:4}
+    if(v<.86&&a<.15+.05*(1-v)*2)return cel(u+.02*v,9)<.25?2:u>.09?2:u>.02?3:4;return 0},
+  petra(u,v){const a=Math.abs(u),cl=.8+.14*Math.sin(u*7+1)+.05*Math.sin(u*31);if(a>.5||v>.93){if(a<.04&&v<=1)return 4;return v<cl?(Math.sin(v*40+Math.sin(u*9)*2)>.55?2:Math.sin(u*37)>.8?1:3):0}
+    if(v<.05)return 2;if(v<.46){if(a<.09&&v<.36)return 1;const c=cel(a+.02,8.2);return a>.47?3:c<.45?5:1}if(v<.5)return 5;if(v<.6)return (v-.5)/.1<1-a/.4?(Math.abs((v-.5)/.1-(1-a/.4))<.25?5:4):2;
+    if(v<.82){if(a<.15)return cel(u+.075,9)<.5?5:1;if(a<.2)return 1;return cel(a,9)<.5?5:2}if(v<.86)return 5;return a<.15*(1-(v-.86)/.09)?5:a>.22&&a<.5&&v<.86+(a-.22)*.25?4:1},
+  arcade(u,v){const t=cel((u+1)/2,9),o=Math.abs(t-.5)/.32,top=u>.35?.8+.12*Math.sin(u*40):1;if(v>top)return 0;if(o<1&&v<.45+.27*Math.sqrt(1-o*o))return 0;return v>.86?4:Math.abs(t-.5)>.44?4:u>.2?2:3},
+  colosseum(u,v){const top=u<.05?1:u<.3?.8:u<.62?.58:.58-.1*Math.sin(u*30);if(v>top||Math.abs(u)>.995)return 0;const q=Math.asin(clamp(u,-1,1))/Math.PI+.5,t=cel(q,17),k=v<.78?Math.floor(v/.26):3,w=k<3?cel(v/.26,1):(v-.78)/.22;if(w>.88||w<.05)return 4;
+    if(k===3)return Math.abs(t-.5)<.13&&w>.35&&w<.62&&Math.floor(q*17)&1?1:3;const o=Math.abs(t-.5)/.3;if(o<1&&w<.42+.32*Math.sqrt(1-o*o))return k<2&&o<.55&&w<.3?5:1;return Math.abs(t-.5)>.44?4:u>.35?2:3},
+  taj(u,v){const a=Math.abs(u);if(v<.09)return v>.07?4:cel(u,20)<.12?2:3;const mi=Math.abs(a-.92);if(a>.8){if(v<.72&&mi<.035-.012*v)return cel(v,4.2)<.09?2:u<0?4:3;return v<.8&&hyp(mi*1.05,v-.73)<.055?4:0}
+    if(v<.5&&a<.52){if(a<.17){const p=.42-(a/.13)**2*.09;return a<.13&&v<p?(a<.05&&v<.24?1:2):v>.46?5:4}const b=cel((a-.17)/.35,2),h=v<.29?v-.11:v-.31;return Math.abs(b-.5)<.27&&h>0&&h<.13-Math.abs(b-.5)*.12?2:v>.475||Math.abs(v-.295)<.01?5:u>0?3:4}
+    if(a<.52&&a>.24){const d=a-.36;if(v<.56)return Math.abs(d)<.075?(cel(d+.075,20)<.45?2:4):0;return hyp(d*1.05,v-.575)<.075?u>0?3:4:Math.abs(d)<.008&&v<.7?5:0}
+    if(v<.58&&a<.18)return v>.56?5:u>.05?3:4;if(v>=.58&&v<.9){const t=(v-.58)/.32,w=.185*Math.sqrt(Math.max(0,1-((t-.28)/.74)**2))*(t>.72?1-(t-.72)*1.9:1);if(a<w)return u>w*.45?2:u>0?3:4}return a<.009&&v>.85?5:0},
+  pyramid(u,v){const w=1-v;if(Math.abs(u)>w)return 0;const e=.28*w,l=u<e;if(v>.8)return l?4:3;if(cel(v,18)<.2)return l?2:1;return cel(u+(Math.floor(v*18)&1)*.03,14)<.1?2:l?3:2}
+};
+const WONDER=FANTASY.map((h,i)=>i).filter(i=>FANTASY[i].wonder===1),GIZA=FANTASY.findIndex(h=>h.wonder===2),WONDERS=7;
 const COAST=FANTASY.map((h,i)=>i).filter(i=>FANTASY[i].coast),COURSE=6,WILD=10,MAJOR=20,MATCH=30; /* a round kind of 10 is nine random holes, */ /* a round kind of 6 is the coast course */
 /* Hole ids. 0 to 19 are the Utah tour. 100+ is a fantasy closer, 1000+ a nasty version of a Utah hole; the last digit says which corner the pin is in. */
 /* par 5s that get no mercy and play as par 4s, and holes too friendly to ever be nasty */
@@ -506,6 +546,10 @@ const windHelp=(m,o)=>ring(m,o.club,o.dist)/5*m.wind.mph*Math.cos(m.wind.a-o.aim
 function rocks(m,ox,oy){
   for(const q of m.H.rocks||[]){
     if(m.z>q.h)continue;
+    if(q.k==='mon'){
+      if((oy-q.y)*(m.y-q.y)>0||oy===m.y)continue;const t=(q.y-oy)/(m.y-oy),u=(ox+(m.x-ox)*t-q.x)/q.w;
+      if(Math.abs(u)>1||!SHAPES[q.m](u,Math.max(0,m.z)/q.h))continue;
+      m.y=oy;m.vy*=-.3;m.vx*=.5;m.meter=0;m.curl=0;m.ev.push({k:'rock',x:m.x,y:m.y,z:m.z});continue}
     if(q.k==='arch'){
       if((oy-q.y)*(m.y-q.y)>0||oy===m.y)continue;const u=Math.abs(m.x-q.x);
       if((u/q.w)**2+(m.z/q.h)**2>1||(u/(q.w*.6))**2+(m.z/(q.h*.8))**2<1)continue;
@@ -581,7 +625,20 @@ function run(m,ctl){for(let i=0;i<9000&&(m.state==='fly'||m.state==='roll');i++)
 function runOut(c,d,H){if(H&&H.wx==='rain')return runOut(c,d)*.62;let v=Math.sqrt(d*G/Math.sin(2*CLUBS[c].ang*Math.PI/180)),a=CLUBS[c].ang*Math.PI/180,h=v*Math.cos(a),z=v*Math.sin(a),x=0,b=0;
   while(1){h*=b++?.45:.25;z*=.25;if(z<1.1)break;x+=h*2*z/G}return x+h*h/3.2}
 /* what the caddie hands you: a safe, sensible club and target */
+/* a landmark in the way: play it in still air as far as the first bounce, and if it clanks, find the most useful line that clears with room to spare */
 function suggest(m,ball){
+  const o=stockShot(m,ball),mons=(m.H.rocks||[]).filter(q=>q.k==='mon'&&q.y>m.y-2&&q.y<m.y+o.dist*1.1);if(o.club===PUTTER||!mons.length)return o;
+  const clank=q=>{const c={...m,rng:()=>.5,wind:{mph:0,a:0},ctl:{x:0,y:0},spin:{x:0,y:0},ev:[],log:[]};shoot(c,{ball,acc:0,over:1,...q});for(let i=0;i<900&&(c.state==='fly'||c.state==='roll');i++){step(c,1/60);if(c.ev.some(e=>e.k==='rock'))return !(hyp(c.x-pinOf(m.H)[0],c.y-pinOf(m.H)[1])<toPin(m)*.12);if(c.ev.some(e=>e.k==='land'||e.k==='water')&&mons.every(q=>c.y>q.y||c.y<q.y-22))return false}return false},
+    tight=q=>clank(q)||q.dist>20&&(clank({...q,dist:q.dist*.92})||clank({...q,aim:q.aim+.035})||clank({...q,aim:q.aim-.035}));
+  if(!tight(o))return o;
+  const pa=pinAim(m),D=toPin(m),L=[];
+  for(let c=0;c<=WEDGE;c++)if(canUse(m,c))for(const k of [0,.08,-.08,.18,-.18,.32,-.32])for(const f of [1,.8]){const d=Math.min(reach(m,c,ball),D*.96)*f,x=m.x+Math.sin(pa+k)*d,y=m.y+Math.cos(pa+k)*d,l=surfAt(m.H,x,y);if(d<4||l===WATER||l===OUT)continue;
+    L.push({club:c,dist:d,aim:pa+k,sc:hyp(x-pinOf(m.H)[0],y-pinOf(m.H)[1])+(l===SAND?25:l===DEEP?18:l===ROUGH?6:0)+c*.01})}
+  L.sort((a,b)=>a.sc-b.sc);const q=L.slice(0,40).find(q=>q.sc<D+12&&!tight(q));
+  /* nothing goes forward: chip back out to where something will */
+  return q?{club:q.club,dist:q.dist,aim:q.aim}:{club:WEDGE,dist:Math.min(28,reach(m,WEDGE,ball)),aim:pa+Math.PI};
+}
+function stockShot(m,ball){
   const d=toPin(m);
   if(canUse(m,PUTTER))return {club:PUTTER,dist:puttPace(m,pinAim(m)),aim:pinAim(m)};
   let long=0;while(!canUse(m,long))long++;
@@ -612,15 +669,16 @@ const PROS=[
 /* how good a week the pros are having. Your score is your score, so the records board stays fair. */
 const FIELDS=[{name:'WEEKEND',pay:5,txt:'The pros are hung over.'},{name:'TOUR',pay:8,txt:'The pros brought their real clubs.'},{name:'LEGEND',pay:14,txt:'The pros have something to prove.'}];
 function proHole(p,n,rng,lv){
-  const H=hole(n),par=H.par,r=rng(),e=(par===5?.05:.004)*(.5+p.w),b=.15+.22*p.s+.06*p.w+(par===5?.14:par===3?-.05:0)+(n===3?.08:0)+[0,.16,.34][lv||0],o=(.17-.1*p.s+.06*p.w+(H.nasty?.1:0))*[1,.6,.2][lv||0];
+  const H=hole(n),par=H.par,r=rng(),e=(par===5?.05:.004)*(.5+p.w),b=.15+.22*p.s+.06*p.w+(par===5?.14:par===3?-.05:0)+(n===3?.08:0)-(H.wonder?.14:0)+[0,.16,.34][lv||0],o=(.17-.1*p.s+.06*p.w+(H.nasty?.1:0))*[1,.6,.2][lv||0];
   return par+(r<e?-2:r<e+b?-1:r>1-o*.18*p.w?2:r>1-o?1:0);
 }
-const land=n=>[14,15].includes(hole(n).theme)?'coast':[3,6,9].includes(hole(n).theme)?'mountain':[1,4,5,7,11].includes(hole(n).theme)?'desert':'valley';
+const land=n=>[14,15,18].includes(hole(n).theme)?'coast':[3,6,9,16,19].includes(hole(n).theme)?'mountain':[1,4,5,7,11,17,20,23].includes(hole(n).theme)?'desert':'valley';
 /* deal a fresh tour: the right mix of pars, some of every landscape, and the holes you have not seen lately first.
    recent is a list of hole numbers, newest last */
 function deal(kind,rng,recent){
   if(kind===WILD){const l=[...HOLES.keys(),...FANTASY.map((_,i)=>100+i*10)];for(let i=l.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l.slice(0,9).map(n=>n<100?n:n+Math.floor(rng()*4))}
   if(kind===MAJOR)return [...MAJORS];
+  if(kind===WONDERS)return WONDER.map(i=>100+i*10+Math.floor(rng()*4));
   if(kind===COURSE)return COAST.map(i=>100+i*10+Math.floor(rng()*4));
   const old=n=>{const i=(recent||[]).lastIndexOf(n);return i<0?0:i+1},want=kind===3?{3:1,4:1,5:1}:{3:2,4:5,5:2};
   let best=null;
@@ -660,7 +718,7 @@ function stakeSay(R,strokes,putting){
   if(next<=k.win)return callIt(k.win,par)+' wins it.';if(next===k.tie)return (putting?'Hole this':callIt(k.tie,par))+' for a playoff.';
   return 'Out of reach. Play for pride.';
 }
-const shopAt=R=>(R.kind===9||R.kind===WILD)&&(R.mine.length===3||R.mine.length===6)||R.kind===COURSE&&R.mine.length===3;
+const shopAt=R=>(R.kind===9||R.kind===WILD)&&(R.mine.length===3||R.mine.length===6)||(R.kind===COURSE||R.kind===WONDERS)&&R.mine.length===3;
 function offers(R){const rng=seeded(R.seed+R.mine.length*31),l=Object.keys(PERKS).filter(k=>!R.perks.includes(k)),o=[];while(o.length<3)o.push(l.splice(Math.floor(rng()*l.length),1)[0]);return o}
 function take(R,p){R.perks.push(p);if(p==='bag')for(const b in R.bag)R.bag[b]+=2}
 const callIt=(s,par)=>s===1?'HOLE IN ONE':({'-3':'ALBATROSS','-2':'EAGLE','-1':'BIRDIE','0':'PAR','1':'BOGEY','2':'DOUBLE BOGEY','3':'TRIPLE BOGEY'})[s-par]||'+'+(s-par);
@@ -683,12 +741,12 @@ const WARDROBE={
   divot:{kind:'hat',name:'DIVOT',at:5},flag:{kind:'club',name:'FLAGSTICK',at:75},splits:{kind:'dance',name:'THE SPLITS',at:150},goldputt:{kind:'club',name:'GOLD PUTTER',at:200},robot:{kind:'suit',name:'ROBOT',at:300},halo:{kind:'hat',name:'HALO',at:500},
   ...Object.fromEntries([['castanet','CASTANETS'],['daily','BUCKET CAP'],['scarf','BIG SCARF'],['bubble','BUBBLE'],['spark','BRIGHT IDEA'],['rickety','TAPED UP CAP'],['fill','FULL MUG'],['bros','SPARE HEAD'],['palm','PALM TREE'],['hover','HOVERCRAFT'],['speech','SPEECH BUBBLE'],['finale','FINALE HAT'],['talkie','WALKIE TALKIE'],['cupcake','CUPCAKE'],['drift','DRIFTWOOD'],['bison','BISON HORNS'],['nickel','ROCKER HAIR'],['shuffle','SHUFFLE VISOR'],['roary','ROAR EARS'],['scooter','SCOOTER HELMET'],['lion','LION KING']].map(([k,name],beat)=>[k,{kind:'hat',name,beat}])),mallard:{kind:'suit',name:'THE DUCK',beat:21},
   alarm:{kind:'hat',name:'ALARM CLOCK',streak:3},fire:{kind:'hat',name:'ON FIRE',streak:7},torch:{kind:'club',name:'TORCH',streak:14},sun:{kind:'suit',name:'THE SUN',streak:30},
-  beehive:{kind:'hat',name:'BEEHIVE',feat:'utah'},snorkel:{kind:'hat',name:'SNORKEL',feat:'beach'},jacket:{kind:'suit',name:'GREEN JACKET',feat:'major'},
+  beehive:{kind:'hat',name:'BEEHIVE',feat:'utah'},snorkel:{kind:'hat',name:'SNORKEL',feat:'beach'},explorer:{kind:'hat',name:'EXPLORER HAT',feat:'wonders'},jacket:{kind:'suit',name:'GREEN JACKET',feat:'major'},
   ace:{kind:'hat',name:'ACE CARD',feat:'ace'},eagle:{kind:'hat',name:'EAGLE',feat:'eagle'},windmill:{kind:'hat',name:'WINDMILL',feat:'bomb'},chip:{kind:'hat',name:'POTATO CHIP',feat:'chip'}};
-const BOMB=30,FEATS={utah:'winning the Utah Open',beach:'winning the Beach Open',major:'winning The Major',ace:'making a hole in one',eagle:'making an eagle',bomb:'holing a putt from '+BOMB+' feet or more',chip:'chipping one in'};
+const BOMB=30,FEATS={utah:'winning the Utah Open',beach:'winning the Beach Open',wonders:'winning the Tour of the Wonders',major:'winning The Major',ace:'making a hole in one',eagle:'making an eagle',bomb:'holing a putt from '+BOMB+' feet or more',chip:'chipping one in'};
 /* what you did to earn it, and which shelf of the trophy case it sits on */
 const how=id=>{const q=WARDROBE[id];return q.streak?'playing The Daily '+q.streak+' days in a row':q.at?'finishing '+q.at+' holes':q.feat?FEATS[q.feat]:q.beat!=null?'beating '+LADDER[q.beat]+' in match play':''};
-const shelf=id=>{const q=WARDROBE[id];return q.cost?'shop':q.streak?'days':q.at?'holes':q.beat!=null?'heads':['utah','beach','major'].includes(q.feat)?'wins':'shots'};
+const shelf=id=>{const q=WARDROBE[id];return q.cost?'shop':q.streak?'days':q.at?'holes':q.beat!=null?'heads':['utah','beach','wonders','major'].includes(q.feat)?'wins':'shots'};
 /* read a saved wallet, trusting nothing in it */
 function wallet(s){
   const n=v=>Math.max(0,Math.min(1e6,Math.floor(+v||0))),w={v:2,tokens:n(s&&s.tokens),holes:n(s&&s.holes),beat:Math.min(LADDER.length,n(s&&s.beat)),streak:n(s&&s.streak),feats:Object.keys(FEATS).filter(k=>s&&Array.isArray(s.feats)&&s.feats.includes(k)),own:[],wear:{},owe:[]};
@@ -773,7 +831,7 @@ function matchState(res){
   return {up,left,over,win:over&&up>0,say:over?(left?a+' AND '+left:a+' UP'):up?a+(up>0?' UP':' DOWN'):'ALL SQUARE'};
 }
 function encore(R,k){
-  const rng=seeded((R.luck||R.seed)+4111),sea=COAST.map(i=>100+i*10),pool=(R.kind===MAJOR?POOL.map(n=>NASTY+n*10):R.kind===COURSE?sea:R.kind===WILD?[...HOLES.keys(),...sea]:[...HOLES.keys()]).filter(n=>hole(n).par<5),been=R.holes.map(root10);
+  const rng=seeded((R.luck||R.seed)+4111),sea=COAST.map(i=>100+i*10),pool=(R.kind===WONDERS?(k===1?[]:WONDER.map(i=>100+i*10)).concat(100+GIZA*10):R.kind===MAJOR?POOL.map(n=>NASTY+n*10):R.kind===COURSE?sea:R.kind===WILD?[...HOLES.keys(),...sea]:[...HOLES.keys()]).filter(n=>hole(n).par<5),been=R.holes.map(root10);
   let l=pool.filter(n=>!been.includes(root10(n)));if(!l.length)l=pool.filter(n=>root10(n)!==been[been.length-1]);
   for(let i=l.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[l[i],l[j]]=[l[j],l[i]]}
   const n=l[(k-1)%l.length];return n<100?n:n+Math.floor(rng()*4);
@@ -825,7 +883,7 @@ function standoff(s,mine,foes){
 const realHole=n=>Number.isInteger(n)&&(n>=0&&n<HOLES.length||n>=100&&n<100+FANTASY.length*10&&n%10<4||n>=NASTY&&n<NASTY+HOLES.length*10&&n%10<4),okCard=q=>Array.isArray(q.h)&&Array.isArray(q.s)&&q.h.length===q.s.length&&q.h.length<=9&&q.h.every(realHole)&&q.s.every(v=>Number.isInteger(v)&&v>0&&v<30);
 const RECS=5,records=l=>(Array.isArray(l)?l:[]).filter(q=>q&&Number.isInteger(q.r)&&Math.abs(q.r)<60).map(q=>({n:cleanName(String(q.n||''))||'YOU',r:q.r,...(okCard(q)?{h:q.h,s:q.s}:{})})).sort((a,b)=>a.r-b.r).slice(0,RECS);
 function enter(l,r,n,c){l=records(l);let i=l.findIndex(q=>r<q.r);if(i<0)i=l.length;if(i>=RECS)return {l,at:-1};l.splice(i,0,{n:cleanName(n||'')||'YOU',r,...(c&&okCard(c)?{h:c.h,s:c.s}:{})});return {l:l.slice(0,RECS),at:i}}
-root.RetroOpen={TUBERS,fresh,STYLE,rival,duckShot,WX,canWx,fronts,canBig,DUCK,streakOf,keepUp,career,track,FIELDS,stakes,stakeSay,FEATS,how,shelf,feat,feats,climb,MAJOR,MAJORS,MATCH,LADDER,RANGE,rungSkill,rungPay,matchRound,matchState,WILD,encore,rivalShot,standoff,records,enter,WARDROBE,wallet,owns,wages,bank,buy,wear,nextUp,dice,outcome,COAST,COURSE,hole,FANTASY,NASTY,CORNERS,daily,dayOf,pack,unpack,rank,cleanName,nearFt,pinOf,isChip,chipPath,chipPace,ground,G,SURF,CLUBS,HOLES,BALLS,PERKS,PROS,WATER,GREEN,FRINGE,SAND,FAIRWAY,TEE,ROUGH,DEEP,OUT,DRIVER,WEDGE,PUTTER,seeded,hash,surfAt,waterD,slopeAt,greenD,chain,start,has,lieOf,toPin,pinAim,canUse,reach,zones,needleSpeed,needle,grade,airTime,ring,shoot,BEND,GIMME,OVER,puttPath,puttPace,puttTell,heightAt,plan,forecast,windHelp,spinCtl,cupR,step,run,runOut,suggest,proHole,round,deal,land,dropOf,launch,parOf,board,shopAt,offers,take,callIt,tied,sum};
+root.RetroOpen={WONDERS,WONDER,GIZA,SHAPES,TUBERS,fresh,STYLE,rival,duckShot,WX,canWx,fronts,canBig,DUCK,streakOf,keepUp,career,track,FIELDS,stakes,stakeSay,FEATS,how,shelf,feat,feats,climb,MAJOR,MAJORS,MATCH,LADDER,RANGE,rungSkill,rungPay,matchRound,matchState,WILD,encore,rivalShot,standoff,records,enter,WARDROBE,wallet,owns,wages,bank,buy,wear,nextUp,dice,outcome,COAST,COURSE,hole,FANTASY,NASTY,CORNERS,daily,dayOf,pack,unpack,rank,cleanName,nearFt,pinOf,isChip,chipPath,chipPace,ground,G,SURF,CLUBS,HOLES,BALLS,PERKS,PROS,WATER,GREEN,FRINGE,SAND,FAIRWAY,TEE,ROUGH,DEEP,OUT,DRIVER,WEDGE,PUTTER,seeded,hash,surfAt,waterD,slopeAt,greenD,chain,start,has,lieOf,toPin,pinAim,canUse,reach,zones,needleSpeed,needle,grade,airTime,ring,shoot,BEND,GIMME,OVER,puttPath,puttPace,puttTell,heightAt,plan,forecast,windHelp,spinCtl,cupR,step,run,runOut,suggest,proHole,round,deal,land,dropOf,launch,parOf,board,shopAt,offers,take,callIt,tied,sum};
 })(typeof self!=='undefined'?self:this);
 </script>
 <script>
@@ -918,6 +976,16 @@ THEMES.push(
    g:{0:['#1c74b4','#1868a4','#c4f0fc'],1:['#84dc68','#78d05e','#6cc454'],2:['#5cb850','#54b048','#4ca640'],3:['#f8e8c0','#ecdcb0','#ccb488'],4:['#54b04c','#4ca444','#449c3c'],5:['#68c05a','#60b852','#58b04c'],6:['#5c9048','#548640','#6c9c54'],7:['#4c7c3c','#447236','#5c8848'],8:['#407034','#38642e','#4c7c3c']}},
   {sky:['#34508c','#6c6ca4','#c88898','#f4a874','#ffd898'],far:'#6c5c74',mid:'#4c4860',snow:'#d89880',haze:'#d8a088',cloud:'#ffc4a0',sun:'#fff0b0',tree:'pine',dusk:1,peak:.24,rock:['#4c3830','#8c6448','#d89c68'],
    g:{0:['#345c8c','#2c507c','#ffd0a0'],1:['#94cc60','#88c056','#7cb44c'],2:['#68a848','#609e42','#58943c'],3:['#f4d4a0','#e8c894','#c49c70'],4:['#60a044','#58943c','#508a36'],5:['#74b050','#6ca84a','#64a044'],6:['#648044','#5a743c','#74904c'],7:['#506c3c','#486236','#5c7844'],8:['#445c34','#3c522e','#506838']}});
+/* 16 to 23: China, Petra, Rio, Machu Picchu, Chichen Itza, Rome, Agra, Giza */
+{const D=(b,o,g)=>({...THEMES[b],...o,g:{...THEMES[b].g,...g}}),up='#ffffff';THEMES.push(
+  D(0,{sky:['#7ca4c4','#a0c0cc','#c4d8cc','#e4e8c8','#f8ecc8'],far:'#8cac9c',mid:'#58846c',snow:'#a8c4a8',haze:'#c4d4bc',cloud:up,sun:'#fff4c8',tree:'pine',peak:.62,mesa:0,dusk:0,rock:['#6c5c4c','#94846c','#bcac90']}),
+  D(1,{sky:['#4c94cc','#84b4d8','#c4d0cc','#f0d8b8','#fce4c4'],far:'#d08c74',mid:'#a85c4c',snow:'#e8b094',haze:'#e0b098',cloud:'#fff0e4',rock:['#8c3c34','#c4685a','#ec9c80']},{6:['#d49070','#c88464','#b87458'],7:['#b87058','#ac644c','#9c5844'],8:['#9c5444','#904a3c','#844034']}),
+  D(14,{sky:['#2c78d8','#58a0ec','#8cc4f8','#c0e4fc','#f0f8f4'],far:'#4c8c6c',mid:'#2c6c48',snow:'#6cac80',peak:.62,rock:['#4c4840','#7c7464','#b0a48c'],leaf:['#145028','#207c38','#58b84c']},{6:['#3c8c40','#348038','#4c9c4c'],7:['#2c7434','#28682e','#38843c'],8:['#205c2c','#1c5228','#2c6c34']}),
+  D(9,{sky:['#4c84c0','#7cacd4','#acd0e4','#d4e8ec','#f4f8f4'],far:'#6c9484',mid:'#44705c',snow:'#dce8e4',haze:'#dce8ec',cloud:up,peak:.8,rock:['#54605c','#848c80','#b8bca8'],leaf:['#1c4c2c','#2c6c3c','#5c9c4c']}),
+  D(8,{sky:['#2c8cd8','#5cb0e8','#94d0f0','#c8e8f0','#f4f4dc'],far:'#4c8c54',mid:'#2c6c3c',snow:'#5c9c5c',haze:'#a8d0b0',cloud:up,sun:'#fff4b0',peak:.2},{0:['#2cb0b8','#249ca8','#b4f4e8'],6:['#4c9840','#448c38','#5ca84c'],7:['#34783c','#2e6c34','#408844']}),
+  D(15,{sky:['#4c6cac','#8c8cc0','#dca8a0','#f8cc90','#ffe8b4'],far:'#a88c94',mid:'#7c7468',snow:'#d8b0a0',haze:'#e4bc9c',peak:.24,leaf:['#1c3c2c','#2c5838','#5c8848']}),
+  D(0,{sky:['#8c9cd4','#b8b0dc','#e4c4d8','#f8d8cc','#fff0dc'],far:'#c4a8bc',mid:'#94909c',snow:'#e8ccd0',haze:'#ecd4d4',cloud:'#fff4f0',sun:'#fff8dc',tree:'pine',peak:.16,mesa:0,dusk:0,rock:['#a09cac','#d0ccd4',up],leaf:['#1c4c34','#2c6c44','#5c9c5c']},{0:['#5ca4c4','#5098b8','#ecf4f8']}),
+  D(1,{sky:['#5c9cd0','#94bcd4','#d0d4c0','#f4e0b0','#fff0c8'],far:'#d8b47c',mid:'#bc9460',snow:'#ecd09c',haze:'#ecd4a8',cloud:'#fff8e8',peak:.2,rock:['#8c6c40','#bc9860','#e8c88c']},{3:['#f0d494','#e8ca88','#d0ac68'],6:['#d8b878','#d0ae6e','#c49c5c'],7:['#ccaa6a','#c4a062','#b89054'],8:['#c09c5e','#b89456','#ac864a']}))}
 THEMES[1].rock=['#8c3c22','#b8542e','#e08850'];
 const ROCK=()=>T.rock||['#8c3c22','#b8542e','#e08850'];
 const LOOKS=[{name:'ARCADE'},{name:'STICKMAN'},{name:'POCKET'},{name:'NEON'}];
@@ -938,7 +1006,7 @@ const NEON=[neon('#ff4cc8','#3ce8ff','#ffd84c'),neon('#ff8c3c','#ff4c8c','#ffe07
 FLAT[1].tree='juniper';FLAT[1].rock=['#b05c3c','#cf7450','#cf7450'];
 /* on four shades the short grass has to be the light one and the water the dark one */
 const PK=THEMES.map((t,i)=>({...t,g:{...t.g,0:['#20402c','#1c3a28','#9cc4a0'],1:['#e4f4a0','#d8ec90','#e4f4a0'],2:['#b0c868','#a8c060','#b0c868'],3:['#fff8d0','#f0e4b0','#c0b080'],4:['#b4cc6c','#a4bc60','#b4cc6c'],5:['#c8dc78','#c8dc78','#c8dc78'],6:i===4||i===6?['#dcd8a8','#d0cc9c','#dcd8a8']:['#74904c','#6c8848','#74904c'],7:i===4||i===6?['#c0bc8c','#b4b080','#c0bc8c']:['#4c6c3c','#446438','#4c6c3c'],8:['#3c5c34','#345430','#3c5c34']}}));
-const themeFor=i=>look===2?PK[i]:look===1?FLAT[i]:look===3?NEON[i]:THEMES[i];
+const themeFor=i=>look===2?PK[i]:look===1?FLAT[i]:look===3?NEON[i%NEON.length]:THEMES[i];
 const SHIRTS=['#f0505a','#ffc83d','#58d06a','#5fb8ff','#b48cff','#ffffff'];
 let shirt=clamp(store('shirt')||0,0,5);
 
@@ -970,6 +1038,7 @@ function loadHole(n){
   /* minimap */
   const p=map,k=Math.max(1,Math.ceil(p.ny/86)),mw=Math.ceil(p.nx/k),mh=Math.ceil(p.ny/k);mini=document.createElement('canvas');mini.width=mw;mini.height=mh;mini.k=k/p.k;const q=mini.getContext('2d');
   for(let j=0;j<mh;j++)for(let i=0;i<mw;i++){const s=p.a[Math.min(p.ny-1,(j*k+(k>>1)))*p.nx+Math.min(p.nx-1,i*k+(k>>1))]>>2;q.fillStyle=T.g[s][0];q.fillRect(i,mh-1-j,1,1)}
+  for(const m of H.rocks||[])if(m.k==='mon'){q.fillStyle='#12142b';const x=(m.x-m.w-p.x)/mini.k|0,y=mh-1-((m.y-p.y)/mini.k|0),w=Math.max(3,m.w*2/mini.k|0);q.fillRect(x-1,y-1,w+2,3);q.fillStyle='#fff3d6';q.fillRect(x,y,w,1)}
   H.trees2.forEach(t=>{q.fillStyle=T.g[8][2];q.fillRect((t.x-p.x)/mini.k|0,mh-1-((t.y-p.y)/mini.k|0),1,1)});
 }
 function setLook(i){look=(i+4)%4;store('look',look);document.body.dataset.look=LOOKS[look].name.toLowerCase();for(const k in maps)delete maps[k];if(H){loadHole(H.n);if(M){H=M.H;tee(M.x,M.y)}}document.querySelectorAll('.lookb').forEach(b=>b.textContent='LOOK: '+LOOKS[look].name)}
@@ -1041,6 +1110,21 @@ function rockSprite(q,h){
     else{const cap=v>.84,neck=v>.7&&!cap,b=q.r>6?(v>.93?.8:.92+.08*(1-v)):cap?.8:neck?.5:.66+.34*(1-v);const o=w/2*clamp(b+n*(q.r>6?.06:.2),.3,1);seg(w/2-o,w/2+o)}}
   return keep(z,c);
 }
+/* landmarks: painted from the same shape the ball hits, then stood up column by column so they hold their place as you turn */
+const MON={wall:['#4c4438','#84745c','#a8967a','#ccbc9c','#ccbc9c'],castillo:['#3c3c34','#8c8870','#b4b094','#dcd8bc','#dcd8bc'],peak:['#24482c','#386438','#5c8c4c','#a8b494','#a4c06c'],ruins:['#2c302c','#6c7068','#9c9c8c','#bcbcac','#bcbcac'],cristo:['#5c5c54','#a4a89c','#ccd0c4','#f4f4ec','#e4e0d0'],
+  petra:['#4c1c20','#a04c44','#c87060','#f0a88c','#ffc4a4'],arcade:['#4c3830','#a88460','#ccaa80','#f0d8ac','#f0d8ac'],colosseum:['#4c3430','#a07c5c','#c8a47c','#f0d4a8','#8c5c48'],taj:['#4c4c6c','#b0acc4','#dcd8e4','#ffffff','#e0b464'],pyramid:['#94703c','#c09850','#e0bc74','#fce4a8','#fce4a8']};
+function monSprite(q,h){
+  h=clamp(h<48?Math.round(h):Math.round(h/8)*8,3,200);const z='m'+look+q.m+q.w+'/'+h;if(sprites[z])return sprites[z];
+  const c=document.createElement('canvas'),w=Math.max(4,Math.min(1100,Math.round(h*q.w*2/q.h)));c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),a=new Uint32Array(im.data.buffer),C=(T.neon?['#0a0620','#241054','#341870',T.neon,T.grid]:look===2?['#20402c','#6c8848','#a4bc60','#e4f4a0','#fff8d0']:look===1?[MON[q.m][0],MON[q.m][2],MON[q.m][2],MON[q.m][3],MON[q.m][4]]:MON[q.m]).map(k=>u32(k)),S=E.SHAPES[q.m];
+  for(let y=0,o=0;y<h;y++)for(let i=0;i<w;i++,o++){const k=S((i+.5)/w*2-1,(h-y-.5)/h);if(k)a[o]=C[k-1]}
+  x.putImageData(im,0,0);return keep(z,c);
+}
+const monDepth=q=>{const x=clamp(cam.x,q.x-q.w,q.x+q.w);return (x-cam.x)*Math.sin(cam.a)+(q.y-cam.y)*Math.cos(cam.a)};
+function monument(q,f){
+  const s=monSprite(q,q.h*F/Math.max(f,2)),sn=Math.sin(cam.a),cs=Math.cos(cam.a),D=q.y-cam.y;
+  for(let x=0;x<VW;x++){const r=(x+.5-VW/2)/F,d=D/(cs-sn*r);if(!(d>1.5))continue;const u=(cam.x+d*(sn+cs*r)-q.x)/q.w;if(u<=-1||u>=1)continue;
+    const y=HZ+cam.h*F/d,h=q.h*F/d,y0=Math.round(y-h);X.drawImage(s,Math.min(s.width-1,Math.floor((u+1)/2*s.width)),0,1,s.height,x,y0,1,Math.max(1,Math.round(y)-y0))}
+}
 /* the overlook you tee off from, drawn over whatever is below it */
 function ledge(){
   const D=H.drop,poly=(pts,cols,edge)=>{const s=Math.sin(cam.a),c=Math.cos(cam.a),V=pts.map(p=>{const dx=p[0]-cam.x,dy=p[1]-cam.y;return [dx*s+dy*c,dx*c-dy*s]}),C=[];
@@ -1099,6 +1183,7 @@ Object.assign(HATS,{
   divot(q){q.st('#7a4a24',-10,[6,7,6]);q('#5a3418',-4,-9,2,1);q('#5a3418',3,-8,2,1);q('#58a05c',-7,-13,15,3);for(const [x,h] of [[-6,2],[-3,4],[0,2],[2,5],[5,3]])q('#78c868',x,-12-h,1,h);q('#ffffff',-1,-16,4,1);q('#ffffff',0,-15,2,4)},
   halo(q,t){const y=-15+(calm?0:Math.round(Math.sin(t*3)));for(let a=0;a<32;a++){const u=a/32*TAU;q(Math.sin(u)<0?'#e0a01c':'#ffe07c',Math.round(Math.cos(u)*9),Math.round(y+Math.sin(u)*2.4),2,2)}for(const m of [-1,1])for(let i=0;i<3;i++)q('#ffffff',m<0?-14+i:8,-3+i*3,7-i,2)},
   beehive(q,t){q.st('#e0a030',-20,[3,5,6,7,7,8,8,9,9,9,9,8]);for(const [y,w] of [[-17,6],[-14,7],[-11,9]])q('#a86c1c',-w,y,w*2+1,1);q(INK,-2,-13,4,4);for(let i=0;i<3;i++){const a=(calm?1:t*(2+i*.6))+i*2.1,x=Math.cos(a)*13,y=-14+Math.sin(a*1.6)*6;q(INK,x-1,y-1,4,3);q('#ffc83d',x,y,2,1)}},
+  explorer(q){q.st('#ecd8a4',-16,[3,6,7,8,9,9,9,9,9]);q('#fff0c8',-5,-14,3,5);q('#8c5c2c',-9,-8,19,2);q(INK,-14,-6,29,3);q('#dcc488',-13,-6,27,2);q('#b89858',-1,-18,3,2)},
   snorkel(q){q('#2b2f55',-7,-4,15,1);q(INK,-6,-5,14,7);q('#3ce0d0',-5,-4,12,5);q('#9fe8ff',-4,-3,10,3);q('#ffffff',-3,-3,2,1);q('#ff8c2c',8,-16,3,20);q('#f0404c',8,-16,3,3);q('#ff8c2c',3,4,8,2)},
   ace(q){q(INK,-6,-23,13,17);q('#ffffff',-5,-22,11,15);q('#f0404c',-4,-21,2,3);q('#f0404c',3,-11,2,3);q('#f0404c',-2,-17,2,2);q('#f0404c',1,-17,2,2);q('#f0404c',-2,-15,5,2);q('#f0404c',-1,-13,3,1);q('#f0404c',0,-12,1,1);q.st(INK,-7,[6])},
   eagle(q,t){const f=calm?0:Math.sin(t*5)>0?2:0;for(const m of [-1,1])for(let i=0;i<4;i++)q(i%2?'#7a4a24':'#5a3418',m<0?-6-i*2:5+i*2,-15-i*f+i,3,6-i);q.st('#5a3418',-15,[3,4,4,4,4,3]);q.st('#ffffff',-20,[2,3,3,3,2]);q(INK,1,-18,1,1);q('#ffc83d',3,-18,3,2);q('#ffc83d',-3,-9,2,3);q('#ffc83d',2,-9,2,3)},
@@ -1464,15 +1549,28 @@ function teeOff(){const d=store('dealt')||{};delete d[roundR.kind];store('dealt'
 const COURSE_NAME=k=>COURSES.find(q=>q[0]===k)[1],going=()=>{const r=store('round');return r&&r.v===1&&Array.isArray(r.holes)?r:null};
 const best1=k=>{const l=top5(k);return l.length?'Record: <b class="hot" style="white-space:nowrap">'+l[0].n+' '+rel(l[0].r)+'</b>':'No record yet. Go set it.'};
 function tour(){
-  phase='sheet';document.body.classList.add('touring');const hs=roundR.holes.map(n=>E.hole(n)),wild=roundR.kind===E.WILD,major=roundR.kind===E.MAJOR,sea=roundR.kind===E.COURSE||wild||major;
-  sheet((major?'<h2>THE MAJOR</h2><p>The nasty version of nine Utah holes. Same pins and same wind every time, so the board is a fair fight. Par ':wild?'<h2>RANDOM 9</h2><p>Nine holes pulled from everywhere: Utah, the beach and places that do not exist. Par ':sea?'<h2>THE BEACH OPEN</h2><p>Six holes on the edge of the ocean. Same course every time, new wind and pins. Par ':'<h2>THE UTAH OPEN</h2><p>'+(roundR.kind===9?'Nine stops':'Three stops')+', a new route every round. Par ')+E.parOf(roundR,hs.length)+'. '+best1(roundR.kind)+'</p>'+(going()?'<p class="hot">Teeing off drops your '+COURSE_NAME(going().kind)+' round in progress (hole '+Math.min(going().i+1,going().holes.length)+').</p>':'')+(major?'':'<h3>THE FIELD</h3><div class="secs lvls" role="group" aria-label="How good the pros are">'+E.FIELDS.map((f,i)=>'<button class="alt" data-lv="'+i+'" aria-pressed="'+(i===roundR.lv)+'">'+f.name+'</button>').join('')+'</div><p class="dim">'+E.FIELDS[roundR.lv].txt+' Win for '+E.FIELDS[roundR.lv].pay+' tokens.</p>')+'<div class="cols">'+(sea?'':'<canvas id="utah" width="92" height="112" style="width:min(276px,70vw);margin:0 auto"></canvas>')+'<table class="stops">'+hs.map((q,i)=>'<tr><td>'+(i+1)+'</td><td>'+(sea?q.name:q.place)+'<small>'+(sea?q.len+' yd':q.name)+(q.drop?', '+q.drop+' yd drop':'')+(roundR.wx&&roundR.wx[i]?', <span class="hot">'+E.WX[roundR.wx[i]].name.toLowerCase()+'</span>':'')+'</small></td><td>Par '+q.par+'</td></tr>').join('')+'</table></div>',[['TEE OFF',()=>{document.body.classList.remove('touring');gate(teeOff)}],...(wild?[['SCORECARDS',()=>{document.body.classList.remove('touring');cards(E.WILD)},1]]:[]),['BACK',()=>{document.body.classList.remove('touring');wild?title():tours()},1]]);
+  phase='sheet';document.body.classList.add('touring');const hs=roundR.holes.map(n=>E.hole(n)),wild=roundR.kind===E.WILD,major=roundR.kind===E.MAJOR,world=roundR.kind===E.WONDERS,sea=roundR.kind===E.COURSE||wild||major||world;
+  sheet((major?'<h2>THE MAJOR</h2><p>The nasty version of nine Utah holes. Same pins and same wind every time, so the board is a fair fight. Par ':wild?'<h2>RANDOM 9</h2><p>Nine holes pulled from everywhere: Utah, the beach, the wonders of the world and places that do not exist. Par ':world?'<h2>TOUR OF THE WONDERS</h2><p>Seven holes at the seven wonders of the world. The landmarks are solid, so go over, around or through. Par ':sea?'<h2>THE BEACH OPEN</h2><p>Six holes on the edge of the ocean. Same course every time, new wind and pins. Par ':'<h2>THE UTAH OPEN</h2><p>'+(roundR.kind===9?'Nine stops':'Three stops')+', a new route every round. Par ')+E.parOf(roundR,hs.length)+'. '+best1(roundR.kind)+'</p>'+(going()?'<p class="hot">Teeing off drops your '+COURSE_NAME(going().kind)+' round in progress (hole '+Math.min(going().i+1,going().holes.length)+').</p>':'')+(major?'':'<h3>THE FIELD</h3><div class="secs lvls" role="group" aria-label="How good the pros are">'+E.FIELDS.map((f,i)=>'<button class="alt" data-lv="'+i+'" aria-pressed="'+(i===roundR.lv)+'">'+f.name+'</button>').join('')+'</div><p class="dim">'+E.FIELDS[roundR.lv].txt+' Win for '+E.FIELDS[roundR.lv].pay+' tokens.</p>')+'<div class="cols">'+(world?'<canvas id="utah" class="wide" width="132" height="72" style="width:min(396px,84vw);margin:0 auto" role="img" aria-label="World map of the seven stops"></canvas>':sea?'':'<canvas id="utah" width="92" height="112" style="width:min(276px,70vw);margin:0 auto"></canvas>')+'<table class="stops">'+hs.map((q,i)=>'<tr><td>'+(i+1)+'</td><td>'+(sea?q.name:q.place)+'<small>'+(world?q.place+', '+q.len+' yd':sea?q.len+' yd':q.name)+(q.drop?', '+q.drop+' yd drop':'')+(roundR.wx&&roundR.wx[i]?', <span class="hot">'+E.WX[roundR.wx[i]].name.toLowerCase()+'</span>':'')+'</small></td><td>Par '+q.par+'</td></tr>').join('')+'</table></div>',[['TEE OFF',()=>{document.body.classList.remove('touring');gate(teeOff)}],...(wild?[['SCORECARDS',()=>{document.body.classList.remove('touring');cards(E.WILD)},1]]:[]),['BACK',()=>{document.body.classList.remove('touring');wild?title():tours()},1]]);
   $('body').querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{sfx.click();const y=$('sheet').scrollTop;store('lvl',+b.dataset.lv);begin(roundR.kind);$('sheet').scrollTop=y;$('body').querySelector('[data-lv="'+level()+'"]').focus({preventScroll:true})});
-  if(sea)return;const c=$('utah').getContext('2d'),P=(la,lo)=>[4+(lo+114.05)/5.0*84,4+(42-la)/5.0*104],B=(k,x,y,w,z)=>{c.fillStyle=k;c.fillRect(Math.round(x),Math.round(y),w,z)};
+  if(world)return globe(hs);if(sea)return;const c=$('utah').getContext('2d'),P=(la,lo)=>[4+(lo+114.05)/5.0*84,4+(42-la)/5.0*104],B=(k,x,y,w,z)=>{c.fillStyle=k;c.fillRect(Math.round(x),Math.round(y),w,z)};
   B('#0d0f24',2,2,88,108);B('#c98a5a',4,4,84,104);for(let y=0;y<104;y++)for(let x=0;x<84;x+=2){const la=42-y/104*5,lo=x/84*5-114.05,m=Math.abs(lo+111.4+(41-la)*.18)<.42&&la>38.3,sa=la>40.3&&lo<-112.7;const q=E.hash(x,y);B(m?(q<.35?'#e8f0f8':'#5c8c50'):sa?(q<.5?'#ece8dc':'#dcd6c8'):la<38.6?(q<.5?'#c4602f':'#b05428'):(q<.5?'#b8a068':'#ac945c'),4+x,4+y,2,1)}
   B('#4c9cd8',P(41.4,-112.9)[0],P(41.6,-112.9)[1],10,16);B('#4c9cd8',P(41.9,-111.4)[0]-1,P(42,-111.4)[1],4,4);
   /* the bite Wyoming takes out of the corner */const w=P(41,-111.05);B(getComputedStyle(document.body).getPropertyValue('--ink')||'#12142b',w[0],0,92,w[1]);B('#0d0f24',w[0],2,2,w[1]-2);B('#0d0f24',w[0],w[1]-1,90-w[0],2);
-  const pt=hs.map(q=>P(...q.at));/* nudge pins apart where stops crowd together */for(let k=0;k<60;k++)for(let i=0;i<pt.length;i++)for(let j=0;j<i;j++){const a=pt[i],b=pt[j],dx=a[0]-b[0]||.1,dy=a[1]-b[1]||.1,ox=8-Math.abs(dx),oy=10-Math.abs(dy);if(ox>0&&oy>0){if(ox<oy){a[0]+=Math.sign(dx)*ox/2;b[0]-=Math.sign(dx)*ox/2}else{a[1]+=Math.sign(dy)*oy/2;b[1]-=Math.sign(dy)*oy/2}}}pt.forEach(p=>{p[0]=clamp(p[0],7,84);p[1]=clamp(p[1],8,103)});c.fillStyle='#fff3d6';for(let i=1;i<pt.length;i++){const a=pt[i-1],b=pt[i],n=Math.ceil(hyp(b[0]-a[0],b[1]-a[1])/3);for(let j=0;j<n;j++)c.fillRect(Math.round(lerp(a[0],b[0],j/n)),Math.round(lerp(a[1],b[1],j/n)),1,1)}
+  pins(c,hs.map(q=>P(...q.at)),84,103)
+}
+/* numbered stops with a dotted route between them */
+function pins(c,pt,W,HH){
+  const B=(k,x,y,w,z)=>{c.fillStyle=k;c.fillRect(Math.round(x),Math.round(y),w,z)};
+  /* nudge pins apart where stops crowd together */for(let k=0;k<60;k++)for(let i=0;i<pt.length;i++)for(let j=0;j<i;j++){const a=pt[i],b=pt[j],dx=a[0]-b[0]||.1,dy=a[1]-b[1]||.1,ox=8-Math.abs(dx),oy=10-Math.abs(dy);if(ox>0&&oy>0){if(ox<oy){a[0]+=Math.sign(dx)*ox/2;b[0]-=Math.sign(dx)*ox/2}else{a[1]+=Math.sign(dy)*oy/2;b[1]-=Math.sign(dy)*oy/2}}}pt.forEach(p=>{p[0]=clamp(p[0],7,W);p[1]=clamp(p[1],8,HH)});c.fillStyle='#fff3d6';for(let i=1;i<pt.length;i++){const a=pt[i-1],b=pt[i],n=Math.ceil(hyp(b[0]-a[0],b[1]-a[1])/3);for(let j=0;j<n;j++)c.fillRect(Math.round(lerp(a[0],b[0],j/n)),Math.round(lerp(a[1],b[1],j/n)),1,1)}
   const DG=['','26227','71747','71317','55711','74717','74757','71222','75757','75717'];pt.forEach((p,i)=>{B('#12142b',p[0]-3,p[1]-4,7,9);B('#ffc83d',p[0]-2,p[1]-3,5,7);[...DG[i+1]].forEach((n,j)=>{for(let b=0;b<3;b++)if(+n>>(2-b)&1)B('#12142b',p[0]-1+b,p[1]-2+j,1,1)})});
+}
+/* a rough world, [longitude, latitude] around each coast */
+const LAND=[[-166,66,-156,71,-125,70,-95,72,-82,68,-94,60,-82,53,-78,62,-65,59,-56,52,-66,44,-75,38,-81,31,-81,25,-84,30,-97,27,-97,20,-91,19,-87,21,-88,16,-83,14,-82,8,-86,11,-95,16,-105,20,-113,30,-118,34,-124,41,-124,48,-135,58,-152,59,-164,55],[-55,60,-42,60,-22,70,-20,81,-60,82,-70,77],[-78,8,-72,12,-60,9,-50,1,-35,-7,-39,-17,-48,-27,-58,-36,-66,-46,-69,-54,-75,-50,-71,-30,-70,-18,-81,-6],[-17,15,-10,31,-5,36,10,37,20,32,33,31,43,12,51,11,40,-5,40,-16,32,-28,26,-34,18,-34,12,-17,9,-1,8,5,-8,5],[-9,37,-9,43,-1,44,-4,48,8,54,10,58,5,60,14,68,28,71,45,67,70,73,105,77,140,73,180,69,178,64,162,58,157,51,155,60,140,58,140,48,129,41,128,35,122,40,122,30,115,22,108,20,109,12,104,9,101,13,103,2,98,8,97,16,91,22,80,14,77,8,73,19,66,25,57,26,56,18,44,13,35,28,35,36,27,37,23,37,19,42,13,45,18,40,16,38,8,44,0,39],[-5,50,1,52,-3,58,-6,57],[131,32,140,35,142,43,141,45,136,37],[95,5,105,-5,115,-9,119,-3,118,6,110,2,102,0],[132,-2,150,-9,141,-9],[114,-22,122,-17,131,-12,137,-15,142,-11,153,-26,149,-38,140,-37,130,-32,116,-35],[44,-16,50,-15,47,-25,44,-24]].map(a=>{const o=[];for(let i=0;i<a.length;i+=2)o.push([a[i],a[i+1]]);return o});
+function globe(hs){
+  const c=$('utah').getContext('2d'),P=(la,lo)=>[4+(lo+135)/292*124,4+(74-la)/130*64],on=(x,y)=>LAND.some(p=>{let q=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])q=!q}return q});
+  c.fillStyle='#0d0f24';c.fillRect(2,2,128,68);
+  for(let y=0;y<64;y++)for(let x=0;x<124;x++){const lo=(x+.5)/124*292-135,la=74-(y+.5)/64*130,h=E.hash(x,y);c.fillStyle=!on(lo,la)?(h<.06?'#3c8cc8':'#2c78b4'):la>62?(h<.5?'#e8f0f8':'#d4e0ec'):Math.abs(la-23)<9&&lo>-18&&lo<60||la<-18&&la>-31&&lo>115?(h<.5?'#dcb878':'#d0aa68'):h<.4?'#5ca850':'#4c9844';c.fillRect(4+x,4+y,1,1)}
+  pins(c,hs.map(q=>P(...q.at)),124,63);
 }
 function nextHole(){
   const n=playoff?E.encore(roundR,playoff):roundR.holes[roundR.i];loadHole(n);
@@ -1532,7 +1630,7 @@ function settle(at){
   sheet('<h2>STILL TIED</h2><p>'+roundR.rivals.join(' and ')+' matched you. On to another hole.</p><p>'+h.name+', '+h.place+'. Par '+h.par+', '+h.len+' yd.</p>'+purse(),[['NEXT PLAYOFF HOLE',()=>{playoff++;nextHole()}]]);
 }
 function setupShot(){
-  $('clubs').hidden=true;phase='aim';over=null;pull=null;power=0;scout=false;swingP=0;trail=[];tee(M.x,M.y);A=E.suggest(M);A.ball=null;A.shape=0;react=null;fol=null;$('spin').style.display='none';busy(false);bag();refresh();cta();spot();
+  $('clubs').hidden=true;if(phase==='intro')$('big').classList.remove('on');phase='aim';over=null;pull=null;power=0;scout=false;swingP=0;trail=[];tee(M.x,M.y);A=E.suggest(M);A.ball=null;A.shape=0;react=null;fol=null;$('spin').style.display='none';busy(false);bag();refresh();cta();spot();
   const d=E.toPin(M),putt=A.club===E.PUTTER;
   const first=!store('taught');
   if(first)say('Drag the course to aim. Pull back from the ball, then let go when the needle hits gold.');
@@ -1730,7 +1828,7 @@ function rack(){
   d.innerHTML='';for(const id of ids){const b=document.createElement('button'),c=document.createElement('canvas'),n=document.createElement('b'),s=document.createElement('span');c.width=40;c.height=40;if(W[id].kind==='dance'){c.width=84;c.height=70;c.className='wide'}n.textContent=secret(id)?'HEAD '+(W[id].beat+1):W[id].name;b.dataset.id=id;b.append(c,n,s);b.onclick=()=>tryOn(id);d.append(b);thumb(c,id);if(secret(id))paintOn(c,()=>{X.globalCompositeOperation='source-in';R('#3a4270',0,0,40,40);X.globalCompositeOperation='source-over'})}
   lockSay('');tags();
 }
-const SHORT={utah:'WIN UTAH OPEN',beach:'WIN BEACH OPEN',major:'WIN THE MAJOR',ace:'HOLE IN ONE',eagle:'MAKE AN EAGLE',bomb:'30 FT PUTT',chip:'CHIP-IN'};
+const SHORT={utah:'WIN UTAH OPEN',beach:'WIN BEACH OPEN',wonders:'WIN THE WONDERS',major:'WIN THE MAJOR',ace:'HOLE IN ONE',eagle:'MAKE AN EAGLE',bomb:'30 FT PUTT',chip:'CHIP-IN'};
 function tags(){
   const W=E.WARDROBE;$('lkt').textContent=tok(wal.tokens);
   $('body').querySelectorAll('.rack button').forEach(b=>{const id=b.dataset.id,it=W[id],own=E.owns(wal,id),on=wal.wear[it.kind]===id;b.setAttribute('aria-pressed',lock.pick===id);b.classList.toggle('worn',on);b.classList.toggle('far',!own);b.querySelector('span').textContent=on?'WEARING':own?(it.kind==='dance'?'IN THE MIX':it.cost?'OWNED':'EARNED'):it.cost?tok(it.cost):it.at?it.at+' HOLES':it.streak?it.streak+' DAYS':it.feat?SHORT[it.feat]:secret(id)?'LOCKED':'UP NEXT'});
@@ -1760,7 +1858,7 @@ function shop(){
   $('body').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{sfx.good();E.take(roundR,b.dataset.k);roundR.shop=roundR.i;save();nextHole()});
 }
 /* ---------- records: five best on each course, kept on this device ---------- */
-const COURSES=[[9,'UTAH OPEN'],[E.COURSE,'BEACH OPEN'],[E.WILD,'RANDOM 9'],[E.MAJOR,'THE MAJOR'],[3,'QUICK 3']];
+const COURSES=[[9,'UTAH OPEN'],[E.COURSE,'BEACH OPEN'],[E.WONDERS,'THE WONDERS'],[E.WILD,'RANDOM 9'],[E.MAJOR,'THE MAJOR'],[3,'QUICK 3']];
 function recs(kind){const all=store('records')||{};if(all[kind])return E.records(all[kind]);const old=store('best'+kind);return Number.isInteger(old)?E.records([{n:store('name')||'YOU',r:old}]):[]}
 function keep5(kind,l){const all=store('records')||{};all[kind]=l;store('records',all)}
 const recTable=(l,at,tap)=>'<table class="lb recs"><tr><th>POS</th><th>NAME</th><th>SCORE</th></tr>'+l.map((q,i)=>'<tr class="'+(i===at?'me':'')+'"><td>'+(i+1)+'</td><td>'+(tap&&q.s?'<button data-r="'+i+'">'+q.n+'</button>':q.n)+'</td><td class="'+(q.r<0&&i!==at?'b':'')+'">'+rel(q.r)+'</td></tr>').join('')+'</table>';
@@ -1855,13 +1953,13 @@ function drillIn(){
 }
 function drillInfo(){if(coach){$('info').innerHTML='<b>THE LESSON</b><small>Step '+(coach.s+1)+' of '+TEACH.length+'</small>';return}$('info').innerHTML=roundR.drill==='putt'?'<b>PUTTING GREEN</b><small>'+feet(E.toPin(M))+' to the cup<br>Made '+tally.made+' of '+tally.n+(tally.run>1?', '+tally.run+' in a row':'')+'</small>':'<b>THE RANGE</b><small>Green at '+E.RANGE[H.n-90]+' yd<br>'+(tally.n?tally.n+' hit, longest '+tally.far+' yd':'Hit away')+'</small>'}
 /* ---------- the shared board ---------- */
-let shared=null;const SHARED=[9,E.COURSE,E.WILD,E.MAJOR];
+let shared=null;const SHARED=[9,E.COURSE,E.WONDERS,E.WILD,E.MAJOR];
 const takeBoard=d=>{if(d&&d.ok&&d.courses){shared={};for(const k of SHARED)shared[k]=E.records(d.courses[k])}};
 function fetchBoard(){try{fetch('/api/golf-records').then(r=>r.ok?r.json():null).then(takeBoard).catch(()=>{})}catch{}}
 const top5=k=>shared&&shared[k]||recs(k);
 async function post(k,q){const r=await fetch('/api/golf-records',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({course:k,name:q.n,holes:q.h,scores:q.s})});const d=await r.json().catch(()=>null);if(!d||!d.ok)throw new Error(d&&d.error||'offline');shared[k]=E.records(d.scores);return d.at}
 function tours(){
-  phase='sheet';const L=[[E.MAJOR,'Nine nasty holes. Small fast greens, big wind, no pro shop. Same course for everyone. Win for 15 tokens and the green jacket.'],[9,'Nine Utah holes, mountains to red rock. A new route every round.'],[E.COURSE,'Six holes on the edge of the ocean. Same course every time, new wind and pins.']];
+  phase='sheet';const L=[[E.MAJOR,'Nine nasty holes. Small fast greens, big wind, no pro shop. Same course for everyone. Win for 15 tokens and the green jacket.'],[9,'Nine Utah holes, mountains to red rock. A new route every round.'],[E.COURSE,'Six holes on the edge of the ocean. Same course every time, new wind and pins.'],[E.WONDERS,'Seven holes, one at each of the seven wonders of the world. Win for the explorer hat.']];
   sheet('<h2>TOURNAMENTS</h2><div class="event"><h3>MATCH PLAY</h3><p>One on one, up the wall of heads. '+downed()+' of '+E.LADDER.length+' beaten.</p><div class="btns"><button data-ladder>PICK A HEAD</button></div></div>'+L.map(([k,t])=>'<div class="event"><h3>'+COURSE_NAME(k)+'</h3><p>'+t+' '+best1(k)+'</p><div class="btns"><button data-go="'+k+'">PLAY</button><button class="alt" data-cards="'+k+'">SCORECARDS</button></div></div>').join(''),[]);
   $('body').querySelector('[data-ladder]').onclick=()=>{audio();sfx.click();ladder()};
   const last=[...$('body').querySelectorAll('.btns')].pop();
@@ -1881,10 +1979,10 @@ function settings(){
   const b=$('body').querySelectorAll('.btns button');b[2].classList.add('lookb');b[2].textContent='LOOK: '+LOOKS[look].name;b[3].textContent='SOUND: '+SND();$('body').querySelector('.btns').classList.add('stack');
 }
 function finalScreen(){
-  phase='sheet';const b=E.board(roundR),me=b.find(r=>r.me),win=roundR.result==='win',key='best'+roundR.kind,old=store(key),rec=old==null||me.rel<old;const list=recs(roundR.kind),hit=E.enter(list,me.rel,store('name'),{h:roundR.holes,s:roundR.mine}),cname=COURSES.find(q=>q[0]===roundR.kind)[1];if(hit.at>=0)keep5(roundR.kind,hit.l);if(rec)store(key,me.rel);store('round',null);{const c=E.career(store('stats'));c.rounds++;if(win)c.wins++;store('stats',c)}if(win)roundR.kind===E.MAJOR?bonus('Won The Major',15):bonus('Won the tournament',E.FIELDS[roundR.lv||0].pay);if(win)award(E.feat(wal,{9:'utah',[E.COURSE]:'beach',[E.MAJOR]:'major'}[roundR.kind]));const sb=shared&&shared[roundR.kind],mine={h:roundR.holes,s:roundR.mine},sh=sb?E.enter(sb,me.rel,store('name'),mine):null,on=sh?sh.at>=0:hit.at>=0,pos=sh||hit;
+  phase='sheet';const b=E.board(roundR),me=b.find(r=>r.me),win=roundR.result==='win',key='best'+roundR.kind,old=store(key),rec=old==null||me.rel<old;const list=recs(roundR.kind),hit=E.enter(list,me.rel,store('name'),{h:roundR.holes,s:roundR.mine}),cname=COURSES.find(q=>q[0]===roundR.kind)[1];if(hit.at>=0)keep5(roundR.kind,hit.l);if(rec)store(key,me.rel);store('round',null);{const c=E.career(store('stats'));c.rounds++;if(win)c.wins++;store('stats',c)}if(win)roundR.kind===E.MAJOR?bonus('Won The Major',15):bonus('Won the tournament',E.FIELDS[roundR.lv||0].pay);if(win)award(E.feat(wal,{9:'utah',[E.COURSE]:'beach',[E.WONDERS]:'wonders',[E.MAJOR]:'major'}[roundR.kind]));const sb=shared&&shared[roundR.kind],mine={h:roundR.holes,s:roundR.mine},sh=sb?E.enter(sb,me.rel,store('name'),mine):null,on=sh?sh.at>=0:hit.at>=0,pos=sh||hit;
   const lead1=b.find(r=>!r.me).name,h=win?'YOU WON THE '+cname.replace(/^THE /,''):roundR.lostTo?'LOST IN THE PLAYOFF':'YOU FINISHED '+(b.filter(r=>r.pos===me.pos).length>1?'T':'')+me.pos+' OF 16';
   sheet((win?'<canvas id="cupc" width="44" height="42" style="width:132px;height:126px"></canvas>':'')+'<h2>'+h+'</h2><p>'+(win?lead1+' would like a word with the equipment officials.':(roundR.lostTo||lead1)+' lifts the trophy.')+'</p>'+purse()+(on?'<div class="newrec"><h3>'+(pos.at===0?'NEW '+cname.replace(/^THE /,'')+' RECORD':'YOU MADE THE '+cname.replace(/^THE /,'')+' BOARD')+'</h3><p class="nm"><label for="nm">PUT YOUR NAME UP</label><input id="nm" maxlength="10" autocomplete="nickname" autocapitalize="characters" spellcheck="false" placeholder="YOUR NAME"></p>'+(sh?'<div class="btns" style="position:static;padding:0;margin:0 0 10px;background:none"><button id="postit">POST IT TO THE BOARD</button></div><p class="dim" id="posted" role="status">Everyone who plays will see this name and score.</p>':'')+recTable(pos.l,pos.at)+'</div>':'')+'<div class="cols"><div>'+card()+'</div><div>'+lead(10)+'</div></div>',
-    [['PLAY AGAIN',()=>begin(roundR.kind)],['SHARE',async x=>{const t='Retro Open: '+rel(me.rel)+' over '+roundR.holes.length+' holes'+({[E.COURSE]:' at the Beach Open',9:' at the Utah Open',[E.MAJOR]:' at The Major'}[roundR.kind]||'')+', '+(win?'and I won the whole thing'+(roundR.kind===E.MAJOR?'.':' against the '+E.FIELDS[roundR.lv||0].name+' field.'):'finished '+me.pos+' of 16.')+'\nhttps://jettiverson.com/play/retro-open';try{await navigator.clipboard.writeText(t);x.textContent='COPIED'}catch{x.textContent='COPY BLOCKED'}},1],['TITLE',title,1]]);
+    [['PLAY AGAIN',()=>begin(roundR.kind)],['SHARE',async x=>{const t='Retro Open: '+rel(me.rel)+' over '+roundR.holes.length+' holes'+({[E.COURSE]:' at the Beach Open',[E.WONDERS]:' on the Tour of the Wonders',9:' at the Utah Open',[E.MAJOR]:' at The Major'}[roundR.kind]||'')+', '+(win?'and I won the whole thing'+(roundR.kind===E.MAJOR?'.':' against the '+E.FIELDS[roundR.lv||0].name+' field.'):'finished '+me.pos+' of 16.')+'\nhttps://jettiverson.com/play/retro-open';try{await navigator.clipboard.writeText(t);x.textContent='COPIED'}catch{x.textContent='COPY BLOCKED'}},1],['TITLE',title,1]]);
   if(on){const i=$('nm');i.value=store('name')||'';i.oninput=()=>{const v=E.cleanName(i.value);store('name',v);if(hit.at>=0){hit.l[hit.at].n=v||'YOU';keep5(roundR.kind,hit.l)}$('body').querySelector('.recs .me td:nth-child(2)').textContent=v||'YOU'};i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')i.blur()};
     if(sh){const b=$('postit'),k=roundR.kind;b.onclick=async()=>{const n=E.cleanName(i.value);if(!n){$('posted').textContent='Type a name first.';i.focus();return}sfx.click();b.disabled=i.disabled=true;b.textContent='POSTING';try{const at=await post(k,{n,...mine});if($('posted')===null)return;b.hidden=true;$('posted').textContent=at>=0?'You are on the board, number '+(at+1)+'.':'Someone beat you to it while you were playing.';const t=$('body').querySelector('.recs');if(t)t.outerHTML=recTable(shared[k],at)}catch(e){if(!$('posted'))return;b.disabled=i.disabled=false;b.textContent='TRY AGAIN';$('posted').textContent=e.message==='name'?'Pick a different name.':'Could not reach the board. Your score is still saved on this device.'}}}}
   if($('cupc')){const q=$('cupc').getContext('2d'),P=(c,x,y,w,z)=>{q.fillStyle=c;q.fillRect(x,y,w,z)},g='#ffc83d',d='#c98a1e',l='#fff0b0';P(d,6,6,32,3);P(d,6,6,3,10);P(d,35,6,3,10);P(d,8,15,28,3);P(g,12,3,20,14);P(g,14,17,16,3);P(g,17,20,10,3);P(g,20,23,4,6);P(l,14,5,3,10);P(d,28,4,3,13);P(d,16,29,12,3);P('#5a3a22',13,32,18,6);P(l,18,34,8,2)}
@@ -1964,7 +2062,7 @@ $('cont').onclick=()=>{audio();sfx.click();resume()};
 
 /* ---------- drawing ---------- */
 /* the last hole of any round gets grandstands */
-const crowd=()=>roundR&&phase!=='title'&&!H.isle&&H.theme!==10&&!roundR.drill&&(playoff||roundR.i>=roundR.holes.length-1);
+const crowd=()=>roundR&&phase!=='title'&&!H.isle&&!H.wonder&&H.theme!==10&&!roundR.drill&&(playoff||roundR.i>=roundR.holes.length-1);
 /* follow each line of sight over the edge until it meets a wall or the bottom */
 let rockPal=null;
 function pit(){
@@ -2045,7 +2143,7 @@ function drawScene(){
   for(const t of H.trees2){const p=proj(t.x,t.y,0);if(!p||p.f<6||p.x<-90||p.x>VW+90||up&&p.f<lf+6)continue;if(p.f<bd*1.0&&phase!=='intro'&&Math.abs(p.x-VW/2)<VW*.3)continue;list.push([p.f,1,p,t])}
   {const p=proj(PIN[0],PIN[1],0);if(p)list.push([p.f,2,p])}
   if(crowd()){const P=H.path,e=P[P.length-1],q=P[P.length-2],a=Math.atan2(e[0]-q[0],e[1]-q[1]);for(const [u,v] of [[0,30],[30,20],[-30,20]]){const p=proj(H.green[0]+Math.sin(a)*v+Math.cos(a)*u,H.green[1]+Math.cos(a)*v-Math.sin(a)*u,0);if(p)list.push([p.f,3,p])}}
-  for(const q of H.rocks||[]){const p=proj(q.x,q.y,-(q.b||0));if(p&&p.f>3)list.push([p.f,7,p,q])}
+  for(const q of H.rocks||[]){if(q.k==='mon'){const f=monDepth(q);if(f>1.5)list.push([f,11,null,q]);continue}const p=proj(q.x,q.y,-(q.b||0));if(p&&p.f>3)list.push([p.f,7,p,q])}
   for(const [x] of [[-3.4],[3.4]]){const p=proj(x,1.5,H.drop||0);if(p&&p.f<60)list.push([p.f,5,p])}
   if(bp)list.push([bp.f-.01,4,bp]);
   if(duel&&phase!=='intro')for(const f of [...duel.foes,{m:duel.me,c:'#ffffff'}])if(f.m!==M&&f.m.strokes&&f.m.state!=='done'){const p=proj(f.m.x,f.m.y,0);if(p&&p.f>1)list.push([p.f,9,p,f.c])}
@@ -2058,6 +2156,7 @@ function drawScene(){
     if(k===1){const s=tree(t.k,t.h*p.k);X.fillStyle='rgba(8,24,24,.25)';if(p.k>.8)X.fillRect(Math.round(p.x-s.width*.4),Math.round(p.y)-1,Math.round(s.width*.9),Math.max(1,Math.round(p.k*1.2)));X.drawImage(s,Math.round(p.x-s.width/2),Math.round(p.y-s.height))}
     if(k===7){const s=rockSprite(t,(t.h+(t.b||0))*p.k);X.fillStyle='rgba(8,16,24,.28)';X.fillRect(Math.round(p.x-s.width*.5),Math.round(p.y)-1,Math.round(s.width*1.15),Math.max(1,Math.round(p.k*1.4)));if(M&&phase==='fly'&&f<bd)X.globalAlpha=.45;X.drawImage(s,Math.round(p.x-s.width/2),Math.round(p.y-s.height));X.globalAlpha=1}
     if(k===10){X.fillStyle=T.dusk?'rgba(120,104,136,.36)':look===2?'rgba(196,212,140,.3)':'rgba(206,216,220,.36)';X.fillRect(0,0,VW,Math.max(HZ+2,Math.round(HZ+cam.h*F/f)))}
+    if(k===11){if(f<bd&&phase!=='fly'&&phase!=='after')continue;if(f<bd)X.globalAlpha=.35;monument(t,f);X.globalAlpha=1}
     if(k===8)ledge();
     if(k===9){const z=clamp(Math.round(p.k*.22+1),2,5);R('#17122a',p.x-z/2-1,p.y-z-1,z+2,z+2);R(t,p.x-z/2,p.y-z,z,z)}
     if(k===2)drawPin(p);if(k===3)stand(p.x,p.y,p.k);

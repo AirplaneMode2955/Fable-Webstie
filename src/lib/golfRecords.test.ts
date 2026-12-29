@@ -21,7 +21,7 @@ describe('golf records route', () => {
   it('lists every course', async () => {
     rows = [row('AMY', -2)];
     const d = await (await GET()).json();
-    expect(Object.keys(d.courses).sort()).toEqual(['10', '20', '6', '9']);
+    expect(Object.keys(d.courses).sort()).toEqual(['10', '20', '6', '7', '9']);
     expect(d.courses[9][0]).toMatchObject({ n: 'AMY', r: -2 });
   });
   it('works out the score itself and saves a new record', async () => {

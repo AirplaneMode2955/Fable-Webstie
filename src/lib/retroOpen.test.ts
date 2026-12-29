@@ -378,7 +378,7 @@ describe('Retro Open', () => {
 
   it('every daily hole has a tee, a dry pin on a green that holds, and always finishes', () => {
     const ids = [...E.FANTASY.keys()].map((i: number) => 100 + i * 10).concat([...E.HOLES.keys()].map((i: number) => E.NASTY + i * 10));
-    expect(E.FANTASY).toHaveLength(13);
+    expect(E.FANTASY).toHaveLength(21);
     for (const base of ids) for (let v = 0; v < 4; v++) {
       const H = E.hole(base + v), pin = E.pinOf(H);
       expect(E.surfAt(H, 0, 0), H.name).toBe(E.TEE);
@@ -652,9 +652,56 @@ describe('Retro Open', () => {
   });
 
   it('the shared board agrees with the game about every par', () => {
-    for (const kind of [9, E.COURSE, E.WILD, E.MAJOR]) for (let s = 0; s < 40; s++) {
+    for (const kind of [9, E.COURSE, E.WONDERS, E.WILD, E.MAJOR]) for (let s = 0; s < 40; s++) {
       const R = E.round(kind, s * 31 + 1, []), sc = R.holes.map((n: number) => Math.max(1, E.hole(n).par + (s % 3) - 1));
       expect(toPar(kind, R.holes, sc)).toBe(E.sum(sc) - E.parOf(R, R.holes.length));
+    }
+  });
+
+  it('the tour of the wonders is the same seven stops, with the pyramid saved for a playoff', () => {
+    const base = (n: number) => n - (n % 10), want = E.WONDER.map((i: number) => 100 + i * 10);
+    expect(want).toHaveLength(7);
+    for (let s = 0; s < 20; s++) {
+      const R = E.round(E.WONDERS, s, [], 1);
+      expect(R.holes.map(base)).toEqual(want);
+      expect(E.parOf(R, 7)).toBe(28);
+      expect(base(E.encore(R, 1))).toBe(100 + E.GIZA * 10);
+      R.mine = [4, 4, 3];
+      expect(E.shopAt(R)).toBe(true);
+    }
+    const R = E.round(E.WONDERS, 1, []), par = R.holes.map((n: number) => E.hole(n).par);
+    expect(toPar(7, [...R.holes].reverse(), par)).toBeNull();
+    expect(E.feat(E.wallet(null), 'wonders')).toEqual(['explorer']);
+  });
+
+  it('landmarks are solid where they are drawn and open where they are not', () => {
+    const throwAt = (x: number, z: number) => {
+      const m = E.start(100 + 18 * 10, E.seeded(1)), q = m.H.rocks[0];
+      E.shoot(m, { club: 1, dist: 100, aim: 0, acc: 0, over: 1 });
+      m.ev = [];
+      Object.assign(m, { x: q.x + x, y: q.y - 1, z, vx: 0, vy: 40, vz: 0, state: 'fly', lie: E.ROUGH });
+      for (let i = 0; i < 8; i++) E.step(m, 1 / 120);
+      return m.ev.some((e: { k: string }) => e.k === 'rock');
+    };
+    expect(throwAt(0, 2)).toBe(false); // the gate
+    expect(throwAt(30, 2)).toBe(true); // the wall
+    expect(throwAt(30, 16)).toBe(false); // over the top
+  });
+
+  it('the caddie never aims you into a landmark, and still says how far a shot goes', () => {
+    for (const i of [...E.WONDER, E.GIZA]) {
+      const n = 100 + i * 10, H = E.hole(n), q = H.rocks.find((r: { k: string; y: number }) => r.k === 'mon' && r.y < H.green[1]);
+      for (const y of [0, ...(q ? [q.y - 60, q.y - 40, q.y - 20] : [])]) {
+        const m = E.start(n, () => 0.5);
+        m.wind.mph = 0;
+        if (y) Object.assign(m, { x: H.fw.length ? H.path[1][0] * 0.5 : 0, y, z: 0, lie: E.ROUGH });
+        const o = E.suggest(m);
+        expect(Number.isFinite(E.plan(m, { ...o, shape: 0 }).carry)).toBe(true);
+        const c = { ...m, ev: [], rng: () => 0.5 };
+        E.shoot(c, { ...o, acc: 0, over: 1 });
+        while (c.state === 'fly' && !c.bounces) E.step(c, 1 / 120);
+        expect(c.ev.some((e: { k: string }) => e.k === 'rock'), `${H.name} from ${y}`).toBe(false);
+      }
     }
   });
 

@@ -1,11 +1,12 @@
 /* What the shared Retro Open board will accept. The game sends hole ids and scores;
    the score against par is worked out here, never trusted from the browser. */
-export const COURSES: Record<number, string> = { 9: 'Utah Open', 6: 'Beach Open', 10: 'Random 9', 20: 'The Major' };
+export const COURSES: Record<number, string> = { 9: 'Utah Open', 6: 'Beach Open', 7: 'The Wonders', 10: 'Random 9', 20: 'The Major' };
 export const BOARD_SIZE = 5;
 
 const UTAH = [4, 3, 5, 4, 3, 4, 5, 3, 4, 3, 5, 4, 4, 3, 4, 4, 3, 5, 4, 3];
-const FANTASY = [5, 4, 4, 4, 4, 3, 3, 3, 4, 4, 5, 3, 4];
+const FANTASY = [5, 4, 4, 4, 4, 3, 3, 3, 4, 4, 5, 3, 4, 4, 4, 3, 4, 3, 5, 5, 4];
 const BEACH = [7, 8, 9, 10, 11, 12];
+const WONDERS = [13, 14, 15, 16, 17, 18, 19];
 export const MAJOR = [1112, 1040, 1021, 1153, 1190, 1062, 1161, 1183, 1082];
 const MAJOR_PAR = [4, 3, 4, 4, 3, 4, 3, 4, 4];
 
@@ -17,17 +18,18 @@ const base = (id: number) => (id < 100 ? id : id - (id % 10));
 export function parFor(course: number, id: number, i: number): number | null {
   if (!Number.isInteger(id) || id < 0) return null;
   if (course === 20) return MAJOR[i] === id ? MAJOR_PAR[i] : null;
-  if (id < 100) return course === 6 ? null : UTAH[id] ?? null;
+  if (id < 100) return course === 6 || course === 7 ? null : UTAH[id] ?? null;
   const f = Math.floor((id - 100) / 10);
   if (id % 10 > 3 || f >= FANTASY.length || course === 9) return null;
   if (course === 6 && BEACH[i] !== f) return null;
+  if (course === 7 && WONDERS[i] !== f) return null;
   return FANTASY[f];
 }
 
 /** Score against par, or null if the card could not have come from a real round. */
 export function toPar(course: number, holes: unknown, scores: unknown): number | null {
   if (!COURSES[course] || !Array.isArray(holes) || !Array.isArray(scores)) return null;
-  const want = course === 6 ? 6 : 9;
+  const want = course === 6 ? 6 : course === 7 ? 7 : 9;
   if (holes.length !== want || scores.length !== want || new Set(holes.map(Number).map(base)).size !== want) return null;
   let sum = 0;
   for (let i = 0; i < want; i++) {
