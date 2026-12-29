@@ -13,7 +13,7 @@ export const faqBank: FaqEntry[] = [
     question: 'Who is Jett?',
     keywords: ['who is jett', 'who are you', 'about you', 'about jett', 'introduce yourself', 'tell me about yourself'],
     answer:
-      "Jett Iverson is a marketer, husband, and AI strategist based in Utah. He's Director of Marketing at The Insurance Center and studying Marketing at Utah State University's Huntsman School of Business, graduating December 2026.",
+      "Jett Iverson is a marketer, husband, and AI strategist based in Utah. He's Director of Marketing at The Insurance Center and graduated from Utah State University's Huntsman School of Business with a Marketing degree in December 2026.",
   },
   {
     id: 'job',
@@ -41,7 +41,7 @@ export const faqBank: FaqEntry[] = [
     question: 'Where does Jett go to school?',
     keywords: ['school', 'college', 'university', 'usu', 'utah state', 'huntsman', 'degree', 'gpa', 'graduate', 'student'],
     answer:
-      "Jett is studying Marketing at Utah State University's Jon M. Huntsman School of Business, on track to graduate in December 2026 with a 3.74 GPA — while working full time at The Insurance Center. He's also a ProSales member and Google Ads / Meta Business Suite certified.",
+      "Jett graduated from Utah State University's Jon M. Huntsman School of Business in December 2026 with a Marketing degree and a 3.74 GPA, while working full time at The Insurance Center. He's also a ProSales member and Google Ads / Meta Business Suite certified.",
   },
   {
     id: 'location',

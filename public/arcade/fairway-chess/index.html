@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#0f150f" />
 <title>Fairway Chess — 5×5 chess with water and bunkers</title>
+<meta name="description" content="My own 5×5 chess variant. Before the first move you and the bot draft water hazards and bunkers onto the board, even right under each other’s pieces.">
+<link rel="canonical" href="https://jettiverson.com/play/fairway-chess">
+<meta property="og:title" content="Fairway Chess">
+<meta property="og:description" content="My own 5×5 chess variant. Before the first move you and the bot draft water hazards and bunkers onto the board, even right under each other’s pieces.">
+<meta property="og:url" content="https://jettiverson.com/play/fairway-chess">
+<meta property="og:image" content="https://jettiverson.com/og/fairway-chess.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script defer src="../shell.js"></script>
 <!--
   Fairway Chess: Gardner 5x5 chess with golf hazards. Before the first move each side drafts 1 water
   (on the empty middle rank) and 2 bunkers (any square without a king, so you can bury an enemy piece).
@@ -212,6 +222,7 @@
 
   <!-- ============ SETUP ============ -->
   <section id="setup" class="card">
+    <a data-arcade-back href="/play" hidden style="color:var(--muted,#a9b5a4);text-decoration:none;font-size:13px;font-weight:600">&larr; Arcade</a>
     <div class="row spread">
       <div>
         <div class="kicker">Arcade · Fairway Chess</div>
@@ -1111,6 +1122,7 @@
     x[r]++; rec[S.level] = x;
     store.set('record', rec);
     save();
+    window.arcadeTrack?.('finish', { result: { w: 'win', l: 'loss', d: 'draw' }[r] });
   }
 
   function maybeBot() {

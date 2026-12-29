@@ -11,9 +11,9 @@ export const metadata: Metadata = {
     title: 'Solitaire',
     description:
       'Free Klondike solitaire with no ads. Draw one or three, unlimited undo, hints, and deals that can always be won.',
-    images: [{ url: '/og/play.png', width: 1200, height: 630 }],
+    images: [{ url: '/og/solitaire.png', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', images: ['/og/play.png'] },
+  twitter: { card: 'summary_large_image', images: ['/og/solitaire.png'] },
 };
 
 export default function KlondikePage() {

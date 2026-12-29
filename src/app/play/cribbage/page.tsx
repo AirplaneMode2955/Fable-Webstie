@@ -11,9 +11,9 @@ export const metadata: Metadata = {
     title: 'Cribbage',
     description:
       'Free cribbage against the computer with no ads. Three levels, automatic scoring, and a grade on every throw and every card you peg.',
-    images: [{ url: '/og/play.png', width: 1200, height: 630 }],
+    images: [{ url: '/og/cribbage.png', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', images: ['/og/play.png'] },
+  twitter: { card: 'summary_large_image', images: ['/og/cribbage.png'] },
 };
 
 export default function CribbagePage() {

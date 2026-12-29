@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#121213">
 <title>Birthdle — guess the birthday</title>
+<meta name="description" content="A Wordle riff where the hidden answer is a famous person&#x27;s birthday. Built to test whether date-guessing carries the same daily-habit loop.">
+<link rel="canonical" href="https://jettiverson.com/play/birthdle">
+<meta property="og:title" content="Birthdle">
+<meta property="og:description" content="A Wordle riff where the hidden answer is a famous person&#x27;s birthday. Built to test whether date-guessing carries the same daily-habit loop.">
+<meta property="og:url" content="https://jettiverson.com/play/birthdle">
+<meta property="og:image" content="https://jettiverson.com/og/birthdle.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script defer src="../shell.js"></script>
 <style>
   :root {
     --bg: #121213;
@@ -294,6 +304,7 @@
 </head>
 <body>
 <div class="wrap">
+  <a data-arcade-back href="/play" hidden style="color:inherit;opacity:.75;text-decoration:none;font-size:13px">&larr; Arcade</a>
   <header>
     <button class="icon-btn" id="helpBtn" aria-label="How to play">?</button>
     <div class="title-block">
@@ -457,7 +468,54 @@ const DATA = [
   {n:"Babe Ruth", m:2,d:6,y:1895, c:"Sports", co:"United States", h:"Legendary baseball slugger for the Yankees."},
   {n:"Jackie Robinson", m:1,d:31,y:1919, c:"Sports", co:"United States", h:"First Black player in MLB's modern era."},
   {n:"Mother Teresa", m:8,d:26,y:1910, c:"Advocacy", co:"North Macedonia", h:"Founded the Missionaries of Charity."},
-  {n:"Galileo Galilei", m:2,d:15,y:1564, c:"Science", co:"Italy", h:"Improved the telescope and championed heliocentrism."}
+  {n:"Galileo Galilei", m:2,d:15,y:1564, c:"Science", co:"Italy", h:"Improved the telescope and championed heliocentrism."},
+  // Added December 2026, dates checked. New people go at the end.
+  {n:"Jane Austen", m:12,d:16,y:1775, c:"Literature", co:"United Kingdom", h:"Wrote Pride and Prejudice."},
+  {n:"Ernest Hemingway", m:7,d:21,y:1899, c:"Literature", co:"United States", h:"Wrote The Old Man and the Sea."},
+  {n:"Edgar Allan Poe", m:1,d:19,y:1809, c:"Literature", co:"United States", h:"Wrote The Raven."},
+  {n:"Dr. Seuss", m:3,d:2,y:1904, c:"Literature", co:"United States", h:"Wrote The Cat in the Hat."},
+  {n:"Roald Dahl", m:9,d:13,y:1916, c:"Literature", co:"United Kingdom", h:"Wrote Charlie and the Chocolate Factory."},
+  {n:"Julia Child", m:8,d:15,y:1912, c:"Food & TV", co:"United States", h:"Brought French cooking to American television."},
+  {n:"Neil Armstrong", m:8,d:5,y:1930, c:"Space", co:"United States", h:"First person to walk on the Moon."},
+  {n:"Buzz Aldrin", m:1,d:20,y:1930, c:"Space", co:"United States", h:"Second person to walk on the Moon."},
+  {n:"Yuri Gagarin", m:3,d:9,y:1934, c:"Space", co:"Russia", h:"First human in space."},
+  {n:"Sally Ride", m:5,d:26,y:1951, c:"Space", co:"United States", h:"First American woman in space."},
+  {n:"Katherine Johnson", m:8,d:26,y:1918, c:"Science", co:"United States", h:"NASA mathematician whose story is told in Hidden Figures."},
+  {n:"Ada Lovelace", m:12,d:10,y:1815, c:"Science", co:"United Kingdom", h:"Often called the first computer programmer."},
+  {n:"Alan Turing", m:6,d:23,y:1912, c:"Science", co:"United Kingdom", h:"Codebreaker at Bletchley Park and a father of computer science."},
+  {n:"Claude Monet", m:11,d:14,y:1840, c:"Art", co:"France", h:"Painted the Water Lilies series."},
+  {n:"Andy Warhol", m:8,d:6,y:1928, c:"Art", co:"United States", h:"Made art out of Campbell's soup cans."},
+  {n:"Georgia O'Keeffe", m:11,d:15,y:1887, c:"Art", co:"United States", h:"Known for giant flowers and New Mexico landscapes."},
+  {n:"Coco Chanel", m:8,d:19,y:1883, c:"Fashion", co:"France", h:"Fashion designer behind the No. 5 perfume."},
+  {n:"Aretha Franklin", m:3,d:25,y:1942, c:"Music", co:"United States", h:"The Queen of Soul."},
+  {n:"Jimi Hendrix", m:11,d:27,y:1942, c:"Music", co:"United States", h:"Guitarist who closed out Woodstock."},
+  {n:"Johnny Cash", m:2,d:26,y:1932, c:"Music", co:"United States", h:"The Man in Black."},
+  {n:"Louis Armstrong", m:8,d:4,y:1901, c:"Music", co:"United States", h:"Jazz trumpeter who sang What a Wonderful World."},
+  {n:"Ella Fitzgerald", m:4,d:25,y:1917, c:"Music", co:"United States", h:"The First Lady of Song."},
+  {n:"Frank Sinatra", m:12,d:12,y:1915, c:"Music", co:"United States", h:"Sang My Way and Fly Me to the Moon."},
+  {n:"Whitney Houston", m:8,d:9,y:1963, c:"Music", co:"United States", h:"Sang I Will Always Love You in The Bodyguard."},
+  {n:"Diego Maradona", m:10,d:30,y:1960, c:"Sports", co:"Argentina", h:"Scored the Hand of God goal."},
+  {n:"Kobe Bryant", m:8,d:23,y:1978, c:"Sports", co:"United States", h:"Won five NBA titles with the Lakers."},
+  {n:"Jesse Owens", m:9,d:12,y:1913, c:"Sports", co:"United States", h:"Won four gold medals at the Berlin Olympics."},
+  {n:"Arnold Palmer", m:9,d:10,y:1929, c:"Sports", co:"United States", h:"Golfer with his own army of fans and a drink named after him."},
+  {n:"Jack Nicklaus", m:1,d:21,y:1940, c:"Sports", co:"United States", h:"The Golden Bear, winner of 18 golf majors."},
+  {n:"Lou Gehrig", m:6,d:19,y:1903, c:"Sports", co:"United States", h:"The Yankees' Iron Horse."},
+  {n:"Wilma Rudolph", m:6,d:23,y:1940, c:"Sports", co:"United States", h:"Sprinter who won three golds at the Rome Olympics."},
+  {n:"Bobby Fischer", m:3,d:9,y:1943, c:"Chess", co:"United States", h:"Beat Boris Spassky for the world chess title."},
+  {n:"Lucille Ball", m:8,d:6,y:1911, c:"Film & TV", co:"United States", h:"Star of I Love Lucy."},
+  {n:"Alfred Hitchcock", m:8,d:13,y:1899, c:"Film & TV", co:"United Kingdom", h:"Directed Psycho and The Birds."},
+  {n:"Judy Garland", m:6,d:10,y:1922, c:"Film & TV", co:"United States", h:"Played Dorothy in The Wizard of Oz."},
+  {n:"Robin Williams", m:7,d:21,y:1951, c:"Film & TV", co:"United States", h:"Voice of the Genie in Aladdin."},
+  {n:"Fred Rogers", m:3,d:20,y:1928, c:"Film & TV", co:"United States", h:"Asked, 'Won't you be my neighbor?'"},
+  {n:"Jim Henson", m:9,d:24,y:1936, c:"Film & TV", co:"United States", h:"Created the Muppets."},
+  {n:"Orville Wright", m:8,d:19,y:1871, c:"Aviation", co:"United States", h:"Piloted the first powered airplane flight."},
+  {n:"Charles Lindbergh", m:2,d:4,y:1902, c:"Aviation", co:"United States", h:"Flew solo from New York to Paris."},
+  {n:"Ronald Reagan", m:2,d:6,y:1911, c:"Politics", co:"United States", h:"40th President of the United States, and a former actor."},
+  {n:"Dwight D. Eisenhower", m:10,d:14,y:1890, c:"Military & Politics", co:"United States", h:"Commanded the D-Day landings, then became President."},
+  {n:"Ulysses S. Grant", m:4,d:27,y:1822, c:"Military & Politics", co:"United States", h:"Led the Union Army, then became President."},
+  {n:"Margaret Thatcher", m:10,d:13,y:1925, c:"Politics", co:"United Kingdom", h:"Britain's first woman Prime Minister."},
+  {n:"Philo Farnsworth", m:8,d:19,y:1906, c:"Invention", co:"United States", h:"Utah native who invented electronic television."},
+  {n:"Butch Cassidy", m:4,d:13,y:1866, c:"Outlaw", co:"United States", h:"Utah-born leader of the Wild Bunch."}
 ];
 
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -523,7 +581,16 @@ function todayKey(){
   return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 }
 function getDailyIndex(){
-  return hashStr(todayKey()) % DATA.length;
+  const d = new Date();
+  return dailyIndex(d.getFullYear(), d.getMonth()+1, d.getDate());
+}
+/* From 2027 everyone gets a turn before anyone comes back: one shuffled list, walked a day at a time.
+   Days before that keep the old pick from the first 58, so a game already started does not change. */
+function dailyIndex(y, m, d){
+  const day = Math.round((Date.UTC(y, m-1, d) - Date.UTC(2027, 0, 1)) / 86400000);
+  if (day < 0) return hashStr(y+'-'+m+'-'+d) % 58;
+  const order = DATA.map((p, i) => i).sort((a, b) => hashStr(DATA[a].n + '|day') - hashStr(DATA[b].n + '|day') || a - b);
+  return order[day % order.length];
 }
 function puzzleNumber(){
   const epoch = new Date(2026,0,1);
@@ -698,6 +765,7 @@ function checkFinish(lastGuess){
   const exact = lastGuess.m === person.m && lastGuess.d === person.d && lastGuess.y === person.y && resolveCountry(lastGuess.co) === person.co;
   if (exact || state.guesses.length >= MAX_GUESSES){
     state.finished = true;
+    window.arcadeTrack?.('finish', { result: exact ? 'win' : 'loss' });
     state.won = exact;
     saveState();
     finishGame();

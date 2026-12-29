@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#0f150f" />
 <title>Mini Chess — 5×5 vs the bot</title>
+<meta name="description" content="Chess cut down to a 5×5 board: one of every piece, one row of pawns, no room to hide. Play a bot at 400, 1000 or 2000 Elo, or the full-strength engine.">
+<link rel="canonical" href="https://jettiverson.com/play/mini-chess">
+<meta property="og:title" content="Mini Chess">
+<meta property="og:description" content="Chess cut down to a 5×5 board: one of every piece, one row of pawns, no room to hide. Play a bot at 400, 1000 or 2000 Elo, or the full-strength engine.">
+<meta property="og:url" content="https://jettiverson.com/play/mini-chess">
+<meta property="og:image" content="https://jettiverson.com/og/mini-chess.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script defer src="../shell.js"></script>
 <!--
   Mini Chess: Gardner Minichess (5x5) against a bot at ~400, ~1000, ~2000 Elo or Max.
   Self-contained: rules + alpha-beta engine are inlined below; the engine runs in a Blob Worker.
@@ -181,6 +191,7 @@
 
   <!-- ============ SETUP ============ -->
   <section id="setup" class="card">
+    <a data-arcade-back href="/play" hidden style="color:var(--muted,#a9b5a4);text-decoration:none;font-size:13px;font-weight:600">&larr; Arcade</a>
     <div class="row spread">
       <div>
         <div class="kicker">Arcade · Mini Chess</div>
@@ -997,6 +1008,7 @@
     x[r]++; rec[S.level] = x;
     store.set('record', rec);
     save();
+    window.arcadeTrack?.('finish', { result: { w: 'win', l: 'loss', d: 'draw' }[r] });
   }
 
   function maybeBot() {

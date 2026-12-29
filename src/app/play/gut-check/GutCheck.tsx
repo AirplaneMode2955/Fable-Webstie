@@ -1,5 +1,6 @@
 'use client';
 
+import { arcadeTrack } from '@/lib/arcadeTrack';
 import { useEffect, useMemo, useState } from 'react';
 import {
   dayKey,
@@ -131,6 +132,7 @@ export default function GutCheck() {
     setDone(true);
     if (mode === 'practice') return; // nothing to persist
     const finalScore = score(results);
+    arcadeTrack('finish', 'gut-check', { score: finalScore });
     setState((prev) => {
       const updated =
         runDate === today
@@ -142,6 +144,7 @@ export default function GutCheck() {
   }
 
   async function shareResult() {
+    arcadeTrack('share', 'gut-check');
     const text = shareText(runDate, results);
     const nav = typeof navigator !== 'undefined' ? navigator : undefined;
     if (nav && typeof nav.share === 'function') {

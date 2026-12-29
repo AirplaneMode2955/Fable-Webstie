@@ -189,12 +189,25 @@ const projects: Project[] = [
     description:
       'A chess bot trained on 311 of my real games. It plays my openings, at my strength, with my habits.',
     longDescription:
-      'The bot comes in three strengths: Casual Jett, Jett, and Jett on a good day. The leaderboard runs on an API route I wrote, backed by Airtable, and keeps the five best results by fewest moves.',
+      'The bot comes in three strengths: Casual Jett, Jett, and Jett on a good day. The leaderboard runs on an API route I wrote, backed by Airtable. The server replays every win to check it, then keeps the five best at each strength by fewest moves.',
     tags: ['AI', 'Chess', 'API', 'Airtable'],
     image: '/projects/chess.jpg',
     imageAlt: 'Play Me in Chess start screen with the scouting report on The Eldrick',
     proof: 'Trained on 311 of my own games',
     play: '/play/play-me-chess',
+    status: 'live',
+  },
+  {
+    group: 'game',
+    title: 'Retro Open',
+    description:
+      'Pixel golf from behind a stick golfer, with a new three-hole Daily every midnight and shared leaderboards.',
+    longDescription:
+      'Read the wind, pull back, time the swing, then bend the ball in the air. There are nine-hole rounds, five tournament courses, a new course every week, and a wall of rivals who each play like the golfer they spoof. Everything is drawn in code on a canvas. It installs to a phone and plays with no signal, the server works out every posted score from the card, and simulated golfers play each course in testing to keep the difficulty honest.',
+    tags: ['Game', 'Golf', 'Canvas', 'API', 'Offline'],
+    image: '/projects/retro-open.jpg',
+    imageAlt: 'Retro Open: a pixel stick golfer lining up a shot toward the green',
+    play: '/play/retro-open',
     status: 'live',
   },
   {

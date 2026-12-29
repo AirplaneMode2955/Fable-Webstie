@@ -13,9 +13,9 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Card Games',
     description,
-    images: [{ url: '/og/play.png', width: 1200, height: 630 }],
+    images: [{ url: '/og/card-games.png', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', images: ['/og/play.png'] },
+  twitter: { card: 'summary_large_image', images: ['/og/card-games.png'] },
 };
 
 /** The one Card Games box on /play opens here: pick a table. */

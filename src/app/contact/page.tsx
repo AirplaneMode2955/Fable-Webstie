@@ -157,8 +157,7 @@ export default function ContactPage() {
               </span>
             </div>
             <p className="text-on-surface-variant text-sm max-w-md mx-auto">
-              Currently Director of Marketing at The Insurance Center and studying at Utah State
-              University. Open to interesting side projects and consulting conversations.
+              Currently Director of Marketing at The Insurance Center. Open to interesting side projects and consulting conversations.
             </p>
           </FadeIn>
         </div>

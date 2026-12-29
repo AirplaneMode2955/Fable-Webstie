@@ -16,10 +16,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const game = getHostedGame(slug);
   if (!game) return {};
+  const image = `/og/${slug}.png`;
   return {
     title: game.title,
     alternates: { canonical: `/play/${slug}` },
     description: game.blurb,
+    openGraph: { title: game.title, description: game.blurb, images: [{ url: image, width: 1200, height: 630 }] },
+    twitter: { card: 'summary_large_image', images: [image] },
   };
 }
 

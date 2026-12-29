@@ -13,7 +13,7 @@ export type WhichWonRound = {
   winner: 'a' | 'b';
   /** The real result shown on reveal, e.g. "38% vs 22% open rate". */
   metric: string;
-  /** Where the figure comes from. Use "illustrative" if not independently sourced. */
+  /** Who ran the test or published it. Always a real one. */
   source: string;
 };
 
@@ -102,10 +102,13 @@ function shuffled<T>(items: T[], rand: () => number): T[] {
   return out;
 }
 
+/** How many of the five are "spot the AI". The rest are "which won". */
+const SPOT_PER_PUZZLE = 2;
+
 /**
- * The 5 round ids for a given date. An explicit schedule entry wins; otherwise
- * the pool is shuffled deterministically by date and the first 5 taken, nudged
- * to include at least one of each round type when the pool allows.
+ * The 5 round ids for a given date. An explicit schedule entry wins. Otherwise each
+ * type is dealt like a deck: shuffled once, then worked through in order, so nothing
+ * comes back until the whole pile has been played.
  */
 export function dailyRoundIds(
   dateKey: string,
@@ -114,22 +117,15 @@ export function dailyRoundIds(
 ): number[] {
   if (schedule[dateKey]?.length) return schedule[dateKey].slice(0, ROUNDS_PER_PUZZLE);
 
-  const rand = seedFrom(dateKey);
-  const order = shuffled(pool, rand);
-  const pick = order.slice(0, ROUNDS_PER_PUZZLE);
-
-  const hasType = (t: Round['type']) => pick.some((r) => r.type === t);
-  const poolHas = (t: Round['type']) => pool.some((r) => r.type === t);
-  for (const t of ['which-won', 'spot-ai'] as const) {
-    if (!hasType(t) && poolHas(t)) {
-      const replacement = order.find((r) => r.type === t && !pick.includes(r));
-      const victimIdx = pick.findIndex(
-        (r) => pick.filter((x) => x.type === r.type).length > 1,
-      );
-      if (replacement && victimIdx !== -1) pick[victimIdx] = replacement;
-    }
-  }
-  return pick.map((r) => r.id);
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const day = Math.floor(Date.UTC(y, m - 1, d) / 864e5);
+  const deal = (type: Round['type'], count: number) => {
+    const deck = shuffled(pool.filter((r) => r.type === type), seedFrom(type));
+    const n = Math.min(count, deck.length);
+    return Array.from({ length: n }, (_, i) => deck[(day * n + i) % deck.length].id);
+  };
+  const picks = [...deal('which-won', ROUNDS_PER_PUZZLE - SPOT_PER_PUZZLE), ...deal('spot-ai', SPOT_PER_PUZZLE)];
+  return shuffled(picks, seedFrom(dateKey));
 }
 
 export function roundsByIds(ids: number[], pool: Round[]): Round[] {

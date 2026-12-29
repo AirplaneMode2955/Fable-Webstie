@@ -4,6 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>RETRO CUP</title>
+<meta name="description" content="A pixel-art World Cup bracket simulator — made in the run-up to 2026 to play with tournament probability somewhere more fun than a spreadsheet.">
+<link rel="canonical" href="https://jettiverson.com/play/retro-world-cup">
+<meta property="og:title" content="Retro Cup">
+<meta property="og:description" content="A pixel-art World Cup bracket simulator — made in the run-up to 2026 to play with tournament probability somewhere more fun than a spreadsheet.">
+<meta property="og:url" content="https://jettiverson.com/play/retro-world-cup">
+<meta property="og:image" content="https://jettiverson.com/og/retro-world-cup.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script defer src="../shell.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
 :root{
@@ -96,6 +106,7 @@ tr.me td{color:var(--green);}
     <input type="text" id="clubNameInput" maxlength="18" placeholder="e.g. FARR WEST FC" value="FARR WEST FC">
     <div class="swatches" id="colorSwatches"></div>
     <button class="btn" id="btnStartCareer" style="margin-top:10px;">START CAREER</button>
+    <a data-arcade-back href="/play" hidden style="color:inherit;font-size:10px;margin-top:8px">&larr; Arcade</a>
   </div>
   <div class="panel small">
     You're the manager, not a player. Pick the lineup, set training focus, work the transfer market.<br>
@@ -1024,6 +1035,7 @@ function init(){
   requestAnimationFrame(rafLoop);
 }
 function showChampion(){
+  window.arcadeTrack?.('finish', { result: 'season' });
   const rows = sortedTable(GS.clubs);
   const myPos = rows.findIndex(c=>c.isUser)+1;
   $('champHeadline').textContent = myPos===1? 'CHAMPIONS!' : 'SEASON COMPLETE';

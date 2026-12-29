@@ -1,8 +1,9 @@
 # Gut Check — keeping the puzzle pool fed
 
 All content lives in `puzzles.ts`. The game picks 5 rounds per day: an explicit
-`schedule` entry for that date wins, otherwise 5 rounds are chosen
-deterministically from `pool` by date. Practice mode and the archive draw from
+`schedule` entry for that date wins, otherwise three "which won" and two "spot
+the AI" rounds are dealt from `pool` in a fixed shuffled order, so nothing comes
+back until the pile runs out (about a week with today's pool). Practice mode and the archive draw from
 the same pool.
 
 Aim to add a handful of rounds a month. `npm test` fails the build if anything
@@ -17,26 +18,26 @@ renumber or reuse).
 
 ```ts
 {
-  id: 17,
+  id: 45,
   type: 'which-won',
   context: 'Email subject line — B2B SaaS renewal',   // the framing shown to the player
   a: 'Your plan renews in 7 days',
   b: 'A quick question about your account',
   winner: 'b',                                         // 'a' | 'b'
-  metric: '+19% open rate for the curiosity line',     // shown on reveal
-  source: 'illustrative',                              // where the number is from
+  metric: '+19% open rate for the curiosity line',     // shown on reveal, must be real
+  source: 'Your own campaign, or who published it',    // where the number is from
 }
 ```
 
-Use `source: 'illustrative'` for a realistic-but-unverified figure. Replace
-those with sourced examples (your own campaigns, published case studies) as you
-collect them — the credibility of the game rests on the reveals being true.
+Only real results: your own campaigns or published tests, with the source named.
+Never invent a number. A test fails the build if a source says "illustrative".
+Ids 2 to 7, 9 and 10 were invented rounds, removed in December 2026. Do not reuse them.
 
 ### "Spot the AI"
 
 ```ts
 {
-  id: 18,
+  id: 46,
   type: 'spot-ai',
   context: 'Instagram caption — local bakery',
   options: [

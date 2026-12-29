@@ -1,5 +1,6 @@
 'use client';
 
+import { arcadeTrack } from '@/lib/arcadeTrack';
 import { useEffect, useRef, useState } from 'react';
 import puzzleData from '@/lib/blunder/puzzles.json';
 import {
@@ -134,6 +135,7 @@ export default function Blunder() {
     setAttempt(next);
     if (practice) return;
     write(ATTEMPT_KEY, next);
+    if ((next.done || isOut(next)) && !attempt.done && !isOut(attempt)) arcadeTrack('finish', 'blunder-of-the-day', { result: next.done === 'solved' ? 'win' : 'loss' });
     // Running out counts as today played, even if they never come back for more tries.
     if (next.done || isOut(next)) {
       const s = recordDaily(streak, today!, next.done === 'solved' ? Math.max(0, MAX_TRIES - misses(next)) : 0);
@@ -218,6 +220,7 @@ export default function Blunder() {
   }
 
   async function share() {
+    arcadeTrack('share', 'blunder-of-the-day');
     const text = shareText(today!, attempt);
     if (navigator.share) {
       try {
