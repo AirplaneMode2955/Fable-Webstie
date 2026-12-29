@@ -1,0 +1,18 @@
+{
+  "id": "/arcade/retro-open/index.html",
+  "name": "Retro Open",
+  "short_name": "Retro Open",
+  "description": "Pixel golf against twenty-one suspiciously familiar golfers.",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#12142b",
+  "theme_color": "#12142b",
+  "categories": ["games", "sports"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

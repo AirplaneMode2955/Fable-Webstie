@@ -1,4 +1,4 @@
-import { boardName, packCard, toPar, unpackCard } from './golfRecords';
+import { boardName, bossWin, packCard, toPar, unpackCard, weekHoles } from './golfRecords';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -593,6 +593,50 @@ describe('Retro Open', () => {
     expect(E.enter([], 1, 'A', c).l[0]).toMatchObject(c);
     for (const bad of [{ h: [0], s: [4, 4] }, { h: [999], s: [4] }, { h: [0], s: ['<img>'] }, { h: ['x'], s: [4] }, { h: 5, s: 5 }])
       expect(E.records([{ n: 'A', r: 1, ...bad }])).toEqual([{ n: 'A', r: 1 }]);
+  });
+
+  it('the Weekly is the same nine for everyone, here and on the server, and changes on Mondays', () => {
+    expect([1, 7, 8, 14, 15].map(E.weekOf)).toEqual([1, 1, 2, 2, 3]);
+    const seen = new Set<string>();
+    for (let w = 1; w <= 300; w++) {
+      const h = E.weekHoles(w);
+      expect(h).toEqual(weekHoles(w));
+      expect(h).toHaveLength(9);
+      expect(new Set(h.map(E.stampId)).size).toBe(9);
+      seen.add(h.join());
+      const R = E.weekRound(w), par = h.map((n: number) => E.hole(n).par);
+      expect(R).toEqual(E.weekRound(w));
+      expect(toPar(E.WEEK, h, par, w)).toBe(0);
+      expect(toPar(E.WEEK, h, par, w + 1)).toBeNull();
+      expect(E.shopAt({ ...R, mine: [4, 4, 4] })).toBe(false);
+      expect(E.hole(E.encore(R, 1)).par).toBeLessThan(5);
+    }
+    expect(seen.size).toBe(300);
+  });
+
+  it('the server can tell a real win over the duck from a made up one', () => {
+    for (let s = 0; s < 200; s++) {
+      const R = E.matchRound(E.DUCK, s * 7919 + 3), par = (n: number) => E.hole(n).par, h = R.holes;
+      // halve eight with birdies, then an eagle on the last
+      const even = h.map((n: number) => par(n) - 1), won = [...even.slice(0, 8), par(h[8]) - 2];
+      expect(bossWin(h, won), String(h)).toMatchObject({ say: '1 UP' });
+      expect(bossWin(h, even)).toBeNull();
+      const x = E.encore(R, 1), y = E.encore(R, 2);
+      expect(bossWin([...h, x, y], [...even, par(x) - 1, par(y) - 2])).toMatchObject({ say: '1 UP' });
+      expect(bossWin(h.slice(1), won.slice(1))).toBeNull();
+    }
+  });
+
+  it('the 19th hole can be finished, and secrets stay secret until found', () => {
+    for (let s = 1; s < 8; s++) expect(playHole(E.BAR, s, 0.3)).toBeLessThanOrEqual(8);
+    const hush = Object.keys(E.WARDROBE).filter(k => E.WARDROBE[k].secret), w = E.wallet(null);
+    expect(hush).toHaveLength(5);
+    for (const k of hush) {
+      expect(E.shelf(k)).toBe('secret');
+      expect(E.owns(w, k)).toBe(false);
+      expect(E.feat(w, E.WARDROBE[k].feat)).toEqual([k]);
+      expect(E.owns(w, k)).toBe(true);
+    }
   });
 
   it('the Major is the same hard nine for everyone', () => {

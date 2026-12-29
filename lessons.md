@@ -40,3 +40,8 @@
 - Retro Open hole design: a landmark on a normal hole is not enough. Each special hole needs at least two real routes, an odd-shaped green with humps or bowls, scenery to steer around, and one named trick shot. Show Jett overhead maps of new designs. The building blocks are `stone`, `lanes`, `lobes`, `hills`, `push`, `vents`, `pads` and `thru` on the hole.
 - Retro Open rivals: when holes change, re-check match play win rates. The top of the wall (Lion Forest, then the duck) has to stay as hard as it was. Jett wants Lion hard.
 - Retro Open: phone first. Heavy thinking (like the duck's plan) runs in small slices while the player aims, never in one go. With a mouse, timing buttons fire on the press, not the release.
+- Retro Open: The Weekly's nine holes are dealt twice, by `weekHoles` in the game and in `src/lib/golfRecords.ts`. Change both or neither; a test compares 300 weeks.
+- Retro Open: anything new a match needs mid-hole has to be saved in `spotMatch` and put back in `nextHole`, or closing the tab loses it.
+- Retro Open: secrets show only a riddle until found. Never name how to get one in the rulebook, a tip or a release note inside the game.
+- Retro Open: slow motion, replays and other camera moments always need a tap to skip and stay off with reduced motion.
+- Retro Open: files the game loads (fonts, icons) live in its own folder and get listed in `sw.js`, or it breaks with no signal.

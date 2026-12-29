@@ -49,7 +49,8 @@ export default function ArcadeFrame({ slug, title }: Props) {
         src={standaloneUrl}
         title={title}
         className="w-full h-[calc(100vh-11rem)] min-h-[520px] border-0"
-        sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
+        allow="web-share; clipboard-write"
       />
     );
   }
