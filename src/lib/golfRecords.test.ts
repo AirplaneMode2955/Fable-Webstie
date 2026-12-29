@@ -28,7 +28,7 @@ describe('golf records route', () => {
   it('lists every course', async () => {
     rows = [row('AMY', -2)];
     const d = await (await GET()).json();
-    expect(Object.keys(d.courses).sort()).toEqual(['10', '20', '6', '7', '9']);
+    expect(Object.keys(d.courses).sort()).toEqual(['10', '20', '6', '7', '8', '9']);
     expect(d.courses[9][0]).toMatchObject({ n: 'AMY', r: -2 });
     expect(d.courses[6]).toEqual([]);
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -47,6 +47,19 @@ describe('golf records route', () => {
     expect(writes[0]).toMatchObject({ Course: 'Weekly', ToPar: -6 });
     expect((await play(-6, 'CY', week + 9)).error).toBe('over');
     expect((await send({ course: WEEKLY, week, name: 'CY', holes, scores: par })).error).toBe('card');
+  });
+  it('hands out one ghost: the best Weekly round that has its shots', async () => {
+    const shot = '0,0,0,0,0,a,b,c,d', g = wpar.map(() => shot).join('!');
+    rows = [wrow('AMY', -4), wrow('BO', -2), wrow('CY', 1)];
+    (rows[1] as any).fields.Card = packCard(hs, wpar, g); (rows[2] as any).fields.Card = packCard(hs, wpar, g);
+    const d = await (await GET()).json();
+    expect(d.weeks[week].map((q: any) => q.g ?? null)).toEqual([null, g, null]);
+    const sent = await send({ course: WEEKLY, week, name: 'DEE', holes: hs, scores: wpar.map((p, i) => (i < 6 ? p - 1 : p)), ghost: g });
+    expect(sent.scores[0]).toMatchObject({ n: 'DEE', g });
+    expect(String(writes[0].Card).endsWith('|' + g)).toBe(true);
+    writes.length = 0;
+    await send({ course: WEEKLY, week, name: 'EVE', holes: hs, scores: wpar.map((p, i) => (i < 7 ? p - 1 : p)), ghost: '<b>|x' });
+    expect(String(writes[0].Card)).toBe(packCard(hs, wpar.map((p, i) => (i < 7 ? p - 1 : p))));
   });
   it('lists people who beat the last head once each, first one first', async () => {
     const good = { course: 'boss', name: 'JETT', holes: bh, scores: bpar.map((p, i) => p - (i < 2 ? 2 : 1)) };

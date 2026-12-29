@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   BOARD_SIZE, BOSS, BOSS_HOURLY, BOSS_SIZE, COURSES, WEEKLY, WEEKLY_SIZE,
-  boardName, bossWin, openWeeks, packCard, toPar, unpackCard, weekHoles, type Row, type Winner,
+  boardName, bossWin, cardGhost, ghostOf, openWeeks, packCard, toPar, unpackCard, weekHoles, type Row, type Winner,
 } from '../../../lib/golfRecords';
 
 export const dynamic = 'force-dynamic';
@@ -39,8 +39,11 @@ async function rows(formula: string, headers: Record<string, string>, fresh: boo
 }
 
 const toRow = (r: Rec): Row => ({ n: boardName(r.fields.Name) ?? 'PLAYER', r: Number(r.fields.ToPar ?? 0), ...unpackCard(r.fields.Card) });
+const toWeekly = (r: Rec): Row => { const g = cardGhost(r.fields.Card); return { ...toRow(r), ...(g ? { g } : {}) }; };
 /** The Weekly keeps one line per name, their best. Rows arrive best first. */
 const oneEach = (l: Row[]) => l.filter((q, i) => l.findIndex(p => p.n === q.n) === i).slice(0, WEEKLY_SIZE);
+/** Only the best round that has its shots sends them along: that is the ghost everybody races, and the rest would just be weight. */
+const oneGhost = (l: Row[]) => { const k = l.findIndex(q => q.g); return l.map(({ g, ...q }, i) => (i === k ? { ...q, g } : q)); };
 
 function winners(l: Rec[]): Winner[] {
   const seen = new Set<string>();
@@ -59,11 +62,11 @@ export async function GET() {
     // One request for the lot: Airtable allows five a second for the whole base.
     const all = await rows(`OR({Course}!='${COURSES[WEEKLY]}',${weeks.map(weekCard).join(',')})`, headers, false, 2000);
     const on = (name: string) => all.filter(r => r.fields.Course === name);
-    const ids = Object.keys(COURSES).map(Number).filter(k => k !== WEEKLY), weekly = on(COURSES[WEEKLY]).map(toRow);
+    const ids = Object.keys(COURSES).map(Number).filter(k => k !== WEEKLY), weekly = on(COURSES[WEEKLY]).map(toWeekly);
     return NextResponse.json({
       ok: true,
       courses: Object.fromEntries(ids.map(k => [k, on(COURSES[k]).slice(0, BOARD_SIZE).map(toRow)])),
-      weeks: Object.fromEntries(weeks.map(w => [w, oneEach(weekly.filter(q => q.h.join() === weekHoles(w).join()))])),
+      weeks: Object.fromEntries(weeks.map(w => [w, oneGhost(oneEach(weekly.filter(q => q.h.join() === weekHoles(w).join())))])),
       boss: winners(on(BOSS)),
     });
   } catch (e) {
@@ -107,19 +110,19 @@ export async function POST(request: NextRequest) {
 
   try {
     if (boss) return await bossPost(body, name, headers);
-    const size = weekly ? WEEKLY_SIZE : BOARD_SIZE, card = packCard(body.holes, body.scores);
-    const found = (await rows(weekly ? `{Course}='${COURSES[course]}',${weekCard(week)}` : `{Course}='${COURSES[course]}'`, headers, true, weekly ? 300 : size)).map(toRow);
+    const size = weekly ? WEEKLY_SIZE : BOARD_SIZE, ghost = weekly ? ghostOf(body.ghost, body.scores) : '', card = packCard(body.holes, body.scores);
+    const found = (await rows(weekly ? `{Course}='${COURSES[course]}',${weekCard(week)}` : `{Course}='${COURSES[course]}'`, headers, true, weekly ? 300 : size)).map(weekly ? toWeekly : toRow);
     const now = weekly ? oneEach(found) : found;
     const same = now.findIndex(q => q.n === name && (weekly ? q.r <= rel : packCard(q.h, q.s) === card));
-    if (same >= 0) return NextResponse.json({ ok: true, at: same, scores: now });
+    if (same >= 0) return NextResponse.json({ ok: true, at: same, scores: oneGhost(now) });
     const rest = weekly ? now.filter(q => q.n !== name) : now;
     const below = rest.findIndex(q => rel < q.r), at = below < 0 ? rest.length : below;
     // only scores that make the board are written, so the table cannot be flooded with junk
-    if (at >= size) return NextResponse.json({ ok: true, at: -1, scores: now });
-    await write(headers, { Name: name, Course: COURSES[course], ToPar: rel, Card: card });
-    const scores = [...rest];
-    scores.splice(at, 0, { n: name, r: rel, h: body.holes, s: body.scores });
-    return NextResponse.json({ ok: true, at, scores: scores.slice(0, size) });
+    if (at >= size) return NextResponse.json({ ok: true, at: -1, scores: oneGhost(now) });
+    await write(headers, { Name: name, Course: COURSES[course], ToPar: rel, Card: packCard(body.holes, body.scores, ghost) });
+    const scores: Row[] = [...rest];
+    scores.splice(at, 0, { n: name, r: rel, h: body.holes, s: body.scores, ...(ghost ? { g: ghost } : {}) });
+    return NextResponse.json({ ok: true, at, scores: oneGhost(scores.slice(0, size)) });
   } catch (e) {
     console.error('golf-records POST', e);
     return NextResponse.json({ ok: false, error: 'unavailable' }, { status: 502 });

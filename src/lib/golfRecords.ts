@@ -1,6 +1,6 @@
 /* What the shared Retro Open board will accept. The game sends hole ids and scores;
    the score against par is worked out here, never trusted from the browser. */
-export const COURSES: Record<number, string> = { 9: 'Utah Open', 6: 'Beach Open', 7: 'The Wonders', 10: 'Random 9', 20: 'The Major', 40: 'Weekly' };
+export const COURSES: Record<number, string> = { 9: 'Utah Open', 6: 'Beach Open', 7: 'The Wonders', 8: 'Neon Open', 10: 'Random 9', 20: 'The Major', 40: 'Weekly' };
 export const WEEKLY = 40;
 /** The table's Course name for people who beat the last head in match play. */
 export const BOSS = 'Beat the Boss';
@@ -8,9 +8,10 @@ export const BOARD_SIZE = 5;
 export const WEEKLY_SIZE = 10;
 
 const UTAH = [4, 3, 5, 4, 3, 4, 5, 3, 4, 3, 5, 4, 4, 3, 4, 4, 3, 5, 4, 3];
-const FANTASY = [5, 4, 4, 4, 4, 3, 3, 3, 4, 4, 5, 3, 4, 4, 4, 3, 4, 3, 5, 5, 4];
+const FANTASY = [5, 4, 4, 4, 4, 3, 3, 3, 4, 4, 5, 3, 4, 4, 4, 3, 4, 3, 5, 5, 4, 4, 3, 4, 5, 3, 4, 4, 3, 5];
 const BEACH = [7, 8, 9, 10, 11, 12];
 const WONDERS = [13, 14, 15, 16, 17, 18, 19];
+const NEON = [21, 22, 23, 24, 25, 26, 27, 28, 29];
 export const MAJOR = [1112, 1040, 1021, 1153, 1190, 1062, 1161, 1183, 1082];
 const MAJOR_PAR = [4, 3, 4, 4, 3, 4, 3, 4, 4];
 
@@ -46,7 +47,7 @@ export function openWeeks(now = Date.now()): number[] {
   return [...new Set([at(now - SLACK), at(now + SLACK)])];
 }
 
-export type Row = { n: string; r: number; h: number[]; s: number[] };
+export type Row = { n: string; r: number; h: number[]; s: number[]; g?: string };
 
 const base = (id: number) => (id < 100 ? id : id - (id % 10));
 
@@ -58,11 +59,12 @@ export function parFor(course: number, id: number, i: number): number | null {
     const n = Math.floor((id - 1000) / 10);
     return (course === WEEKLY || course === 30) && id % 10 < 4 && UTAH[n] ? (TIGHT.includes(n) ? 4 : UTAH[n]) : null;
   }
-  if (id < 100) return course === 6 || course === 7 ? null : UTAH[id] ?? null;
+  if (id < 100) return course === 6 || course === 7 || course === 8 ? null : UTAH[id] ?? null;
   const f = Math.floor((id - 100) / 10);
   if (id % 10 > 3 || f >= FANTASY.length || course === 9) return null;
   if (course === 6 && BEACH[i] !== f) return null;
   if (course === 7 && WONDERS[i] !== f) return null;
+  if (course === 8 && NEON[i] !== f) return null;
   return FANTASY[f];
 }
 
@@ -112,8 +114,21 @@ export function boardName(v: unknown): string | null {
   return !n || RUDE.some(w => flat.includes(w)) ? null : n;
 }
 
-export const packCard = (h: number[], s: number[]) => h.join('.') + '|' + s.join('.');
+/** A round's shots, as the game packs them, or '' if they do not fit the card. The game reads them again just as carefully before it draws anything. */
+export function ghostOf(g: unknown, scores: number[]): string {
+  if (typeof g !== 'string' || g.length > 6000 || !/^[0-9a-z,;!-]+$/.test(g)) return '';
+  const holes = g.split('!');
+  return holes.length === scores.length && holes.every((h, i) => {
+    const l = h.split(';');
+    return l.length <= scores[i] && l.every(q => { const n = q.split(',').length; return n >= 9 && n % 4 === 1; });
+  }) ? g : '';
+}
+
+/** Holes, scores, and for The Weekly the shots themselves. */
+export const packCard = (h: number[], s: number[], g = '') => h.join('.') + '|' + s.join('.') + (g ? '|' + g : '');
 export function unpackCard(v: unknown): { h: number[]; s: number[] } {
-  const [h, s] = String(v ?? '').split('|').map(p => p.split('.').map(Number));
+  const [h, s] = String(v ?? '').split('|').slice(0, 2).map(p => p.split('.').map(Number));
   return h && s && h.length === s.length && [...h, ...s].every(Number.isInteger) ? { h, s } : { h: [], s: [] };
 }
+/** The shots on a stored card, if it has any. */
+export const cardGhost = (v: unknown) => ghostOf(String(v ?? '').split('|')[2], unpackCard(v).s);

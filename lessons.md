@@ -45,3 +45,8 @@
 - Retro Open: secrets show only a riddle until found. Never name how to get one in the rulebook, a tip or a release note inside the game.
 - Retro Open: slow motion, replays and other camera moments always need a tap to skip and stay off with reduced motion.
 - Retro Open: files the game loads (fonts, icons) live in its own folder and get listed in `sw.js`, or it breaks with no signal.
+- Retro Open: anything that moves on a hole is a pure function of time (`E.where`). The swing sets `M.mt`, so the booked result and the ball in the air always agree.
+- Retro Open: a moving obstacle needs a GO or WAIT light, or timing it is a guess.
+- Retro Open: story scenes before the last head may drop clues but never say what is in the pond. A test checks this.
+- Retro Open: save codes and ghosts can come from strangers. Only read them through `E.cleanSave` and `E.ghostRead`.
+- Retro Open: locker keys must be unique. A repeated key silently deletes the first item (that is how the T. REX suit went missing).

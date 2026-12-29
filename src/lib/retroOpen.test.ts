@@ -1,4 +1,4 @@
-import { boardName, bossWin, packCard, toPar, unpackCard, weekHoles } from './golfRecords';
+import { boardName, bossWin, cardGhost, ghostOf, packCard, toPar, unpackCard, weekHoles } from './golfRecords';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -378,7 +378,7 @@ describe('Retro Open', () => {
 
   it('every daily hole has a tee, a dry pin on a green that holds, and always finishes', () => {
     const ids = [...E.FANTASY.keys()].map((i: number) => 100 + i * 10).concat([...E.HOLES.keys()].map((i: number) => E.NASTY + i * 10));
-    expect(E.FANTASY).toHaveLength(21);
+    expect(E.FANTASY).toHaveLength(30);
     for (const base of ids) for (let v = 0; v < 4; v++) {
       const H = E.hole(base + v), pin = E.pinOf(H);
       expect(E.surfAt(H, 0, 0), H.name).toBe(E.TEE);
@@ -697,7 +697,7 @@ describe('Retro Open', () => {
   });
 
   it('the shared board agrees with the game about every par', () => {
-    for (const kind of [9, E.COURSE, E.WONDERS, E.WILD, E.MAJOR]) for (let s = 0; s < 40; s++) {
+    for (const kind of [9, E.COURSE, E.WONDERS, E.NEON, E.WILD, E.MAJOR]) for (let s = 0; s < 40; s++) {
       const R = E.round(kind, s * 31 + 1, []), sc = R.holes.map((n: number) => Math.max(1, E.hole(n).par + (s % 3) - 1));
       expect(toPar(kind, R.holes, sc)).toBe(E.sum(sc) - E.parOf(R, R.holes.length));
     }
@@ -752,7 +752,7 @@ describe('Retro Open', () => {
     }
   });
 
-  const ALL = [...E.SETS.utahtricks, ...E.SETS.beachtricks, ...E.SETS.stamps, 100 + E.GIZA * 10];
+  const ALL = [...E.SETS.utahtricks, ...E.SETS.beachtricks, ...E.SETS.stamps, 100 + E.GIZA * 10, ...E.SETS.neontricks];
   it.each(ALL.map((n: number) => [E.hole(n).name, n]))('%s has a trick shot that can really be hit, once a swing', (_name, n) => {
     // any club, from the tee or a normal second shot, aimed near the target
     const H = E.hole(n), pad = (H.pads || []).find((p: { trick?: number }) => p.trick), gate = (H.rocks || []).find((r: { thru?: unknown[]; bank?: number }) => (r.thru && r.thru[5]) || r.bank);
@@ -939,5 +939,158 @@ describe('Retro Open', () => {
     drives.sort((a, b) => a - b);
     expect(drives[drives.length >> 1]).toBeGreaterThan(325);
     expect(drives[drives.length >> 1]).toBeLessThan(375);
+  });
+
+  /* ---------- the Neon Open ---------- */
+  const NEON9 = E.NEONS.map((i: number) => 100 + i * 10);
+  it('the Neon Open is nine night holes, and every one has something moving on it', () => {
+    expect(NEON9).toHaveLength(9);
+    for (const n of NEON9) {
+      const H = E.hole(n), mv = H.rocks.filter((q: { mv?: unknown }) => q.mv);
+      expect(H.neon).toBe(1);
+      if (H.name !== 'THE STRIP') expect(mv.length, H.name).toBeGreaterThan(0);
+      for (const wx of ['rain', 'fog', 'night']) expect(E.canWx(n, wx)).toBe(false);
+      for (const q of H.rocks) for (let t = 0; t < 12; t += 0.7) {
+        const p = E.where(q, t);
+        expect(E.SHAPES[p.m], p.m).toBeTruthy();
+        expect(Number.isFinite(p.x + p.h)).toBe(true);
+        expect(p.h).toBeGreaterThan(-(p.b || 0));
+        expect(p.y).toBe(q.y);
+      }
+    }
+    const R = E.round(E.NEON, 4, [], 1);
+    expect(R.holes.map((n: number) => n - (n % 10))).toEqual(NEON9);
+    expect(R.wx.every((w: unknown) => w === null)).toBe(true);
+  });
+
+  it('a shot tried in advance meets the moving landmarks exactly where the real one does', () => {
+    for (const n of NEON9) for (let k = 0; k < 6; k++) {
+      const m = E.start(n, E.seeded(k + 1)), o = E.suggest(m);
+      m.rng = E.dice(k * 31 + n); m.mt = k * 1.37;
+      const z = E.outcome(m, { ...o, acc: 0.05, over: 1 });
+      E.shoot(m, { ...o, acc: 0.05, over: 1 }); E.run(m);
+      expect([m.x, m.y, m.strokes]).toEqual([z.x, z.y, z.strokes]);
+    }
+  });
+
+  it('clear and whenClear agree with a real flush shot', () => {
+    let waits = 0, bonks = 0;
+    for (const n of NEON9) for (let k = 0; k < 8; k++) {
+      const m = E.start(n, E.seeded(k + 1), []), o = { ...E.suggest(m), acc: 0, over: 1 };
+      m.wind.mph = 0;
+      const l = E.crossings(m, o), hit = (t: number) => { const c = { ...m, safe: { ...m.safe }, spin: { x: 0, y: 0 }, ctl: { x: 0, y: 0 }, hit: {}, ev: [] as { k: string }[], mt: t, rng: () => 0.5 }; E.shoot(c, o); E.run(c); return c.ev.some((e: { k: string }) => e.k === 'rock'); };
+      const t = E.whenClear(m, o, k * 0.9);
+      expect(t - k * 0.9, E.hole(n).name).toBeLessThan(12);
+      if (t > k * 0.9 + 0.2) waits++;
+      expect(E.clear(l, t)).toBe(true);
+      bonks += +hit(t);
+    }
+    expect(waits).toBeGreaterThan(3);
+    expect(bonks).toBeLessThan(4);
+  });
+
+  it('the server knows the same neon pars, in the same order', () => {
+    const R = E.round(E.NEON, 9, []), par = R.holes.map((n: number) => E.hole(n).par);
+    expect(toPar(8, R.holes, par)).toBe(0);
+    expect(toPar(8, [...R.holes].reverse(), [...par].reverse())).toBeNull();
+    expect(toPar(9, R.holes, par)).toBeNull();
+  });
+
+  /* ---------- the duck, three other ways ---------- */
+  it('the rematch modes change the weather, the clubs and nothing else', () => {
+    for (const k of ['rain', 'night']) {
+      const R = E.matchRound(E.DUCK, 11, k);
+      expect(R.mode).toBe(k);
+      expect(R.holes.length).toBe(9);
+      R.holes.forEach((n: number, i: number) => expect(R.wx[i]).toBe(E.canWx(n, k) ? k : null));
+    }
+    expect(E.matchRound(3, 11, 'rain').mode).toBeUndefined();
+    expect(E.matchRound(E.DUCK, 11).holes).toEqual(E.matchRound(E.DUCK, 11, 'nonsense').holes);
+    for (const k in E.MODES) { expect(E.FEATS[E.MODES[k].feat]).toBeTruthy(); expect(Object.values(E.WARDROBE).some(q => (q as { feat?: string }).feat === E.MODES[k].feat)).toBe(true); }
+  });
+
+  it('with one club you can finish any hole using the five iron and the putter', () => {
+    const R = E.matchRound(E.DUCK, 5, 'club');
+    expect(R.holes.every((n: number) => n < 100)).toBe(true);
+    for (const n of [...E.HOLES.keys()]) {
+      const m = E.TWIST(E.start(n, E.seeded(n + 3)), 'club');
+      m.rng = E.dice(n);
+      for (let k = 0; m.state !== 'done' && k < 40; k++) {
+        const o = E.suggest(m);
+        expect([2, E.PUTTER]).toContain(o.club);
+        expect(E.canUse(m, o.club)).toBe(true);
+        E.shoot(m, { ...o, acc: 0, over: 1 }); E.run(m);
+      }
+      expect(m.state, E.hole(n).name).toBe('done');
+    }
+  });
+
+  /* ---------- the ghost ---------- */
+  it('a ghost survives the trip through a scorecard and stays close to the real ball', () => {
+    const R = E.weekRound(1), holes = [], scores: number[] = [], real: { s: number; p: number[][] }[][] = [];
+    for (let i = 0; i < 9; i++) {
+      const m = E.start(R.holes[i], E.seeded(i + 2)), h = [], full = [];
+      m.rng = E.dice(i);
+      for (let k = 0; m.state !== 'done' && k < 12; k++) {
+        const was = m.strokes, p: number[][] = []; let t = 0;
+        E.shoot(m, { ...E.suggest(m), acc: 0.1, over: 1 });
+        while (m.state === 'fly' || m.state === 'roll') { E.step(m, 1 / 120); t += 1 / 120; p.push([t, m.x, m.y, Math.max(0, m.z)]); }
+        h.push(E.ghostShot(was, p)); full.push({ s: was, p });
+      }
+      holes.push(h); real.push(full); scores.push(m.strokes);
+    }
+    const g = E.ghostPack(holes);
+    expect(g.length).toBeLessThan(E.GHOST);
+    const back = E.ghostRead(g, scores);
+    expect(back).toHaveLength(9);
+    real.forEach((h, i) => h.forEach((q, j) => { expect(back[i][j].s).toBe(q.s); for (const p of q.p.filter((_, k) => k % 40 === 0)) { const a = E.ghostAt(back[i][j], p[0]); expect(Math.hypot(a.x - p[1], a.y - p[2], a.z - p[3])).toBeLessThan(1.6); } }));
+    expect(ghostOf(g, scores)).toBe(g);
+    expect(cardGhost(packCard(R.holes, scores, g))).toBe(g);
+    expect(unpackCard(packCard(R.holes, scores, g))).toEqual({ h: R.holes, s: scores });
+    for (const bad of ['', null, 5, '<b>', g + '!0', g.replace('!', ';'), 'zzzzzz,'.repeat(9), '0,0,0,0,0!'.repeat(9), g.replace(/^0/, '9')]) expect(E.ghostRead(bad, scores), String(bad).slice(0, 20)).toBeNull();
+    expect(ghostOf('<script>', scores)).toBe('');
+    expect(ghostOf('a'.repeat(7000), scores)).toBe('');
+  });
+
+  /* ---------- save codes ---------- */
+  it('a save code keeps what the game wrote and drops what it could not have', () => {
+    const w = E.wallet({ v: 2, tokens: 50, holes: 80, beat: 4, own: ['party'], wear: { hat: 'party' } });
+    const good = { wallet: w, name: 'ACE', id: 'AB23', look: 2, days: { 3: -1 }, stamps: [0, 110 + 60, NEON9[0]], story: [0, 1], best9: -4, records: { 9: [{ n: 'ACE', r: -4 }] }, stats: { holes: 80 }, boss: { h: [1], s: [3], say: '1 UP', rel: -1, at: '2026-12-29' } };
+    const c = E.cleanSave(JSON.parse(JSON.stringify(good)));
+    expect(c).toMatchObject({ name: 'ACE', id: 'AB23', look: 2, best9: -4, days: { 3: -1 }, stamps: [0, 170, NEON9[0]], story: [0, 1] });
+    expect(c.wallet).toEqual(w);
+    expect(E.cleanSave(c)).toEqual(c);
+    const evil = E.cleanSave({ wallet: { tokens: 'x', own: ['nope'] }, name: '<img src=x>', id: '<b>', look: 99, best9: '<i>', boss: { h: [1], s: [3], say: '<img>' }, records: { 9: [{ n: '<b>hi', r: 0 }] }, round: { v: 1 }, match: {}, story: ['<b>'], evil: 1 });
+    expect(JSON.stringify(evil)).not.toMatch(/[<>]/);
+    for (const k of ['evil', 'round', 'match', 'boss', 'look', 'best9', 'id']) expect(evil).not.toHaveProperty(k);
+    for (const no of [null, 5, 'x', [], {}, { wallet: 3 }]) expect(E.cleanSave(no)).toBeNull();
+    expect(E.tally('abc')).not.toBe(E.tally('abd'));
+  });
+
+  it("every head has a story scene, and nobody says what is in the pond before the last one falls", () => {
+    const page = readFileSync(join(process.cwd(), "public/arcade/retro-open/index.html"), "utf8");
+    const src = /const STORY=(\[[\s\S]*?\n\]);/.exec(page);
+    expect(src).toBeTruthy();
+    const story = new Function(`return ${src![1]}`)() as [string, string, ...[string, string][]][];
+    expect(story.length).toBe(E.LADDER.length);
+    story.forEach((scene, i) => {
+      const lines = scene.slice(2) as [string, string][];
+      expect(lines.length).toBeGreaterThanOrEqual(2);
+      expect(lines.length).toBeLessThanOrEqual(4);
+      for (const [who, text] of lines) {
+        expect("SYN").toContain(who);
+        expect(text.length).toBeLessThan(110);
+      }
+      if (i < E.DUCK) expect(JSON.stringify(scene)).not.toMatch(/duck|quack|waddle/i);
+    });
+  });
+
+  it("two things in the locker never share a key, or one of them silently disappears", () => {
+    const page = readFileSync(join(process.cwd(), "public/arcade/retro-open/index.html"), "utf8");
+    const from = page.indexOf("WARDROBE={");
+    const body = page.slice(from, page.indexOf("\n}", from));
+    const keys = [...body.matchAll(/([A-Za-z0-9_]+):\{kind:/g)].map((m) => m[1]);
+    expect(keys.length).toBeGreaterThan(60);
+    expect(keys.filter((k, i) => keys.indexOf(k) !== i)).toEqual([]);
   });
 });
