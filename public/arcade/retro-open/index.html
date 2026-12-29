@@ -2473,7 +2473,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&fm)filmEnd
 /* the wall ends at the last person until you beat them all */
 const wall=()=>wal.beat>=E.DUCK?E.LADDER:E.LADDER.slice(0,-1);
 const beaten=()=>wal.beat,downed=()=>wal.beat-wal.owe.length,worth=i=>E.rungPay(i,E.fresh(wal,i)?i:wal.beat);
-const plays=n=>E.STYLE[n]?' <span style="color:var(--gold)">'+E.STYLE[n].txt+'</span>':'';
+/* the duck does not explain himself */
+const plays=n=>E.STYLE[n]&&!isDuck(n)?' <span style="color:var(--gold)">'+E.STYLE[n].txt+'</span>':'';
 function headOn(c,name,dark){paintOn(c,()=>{X.clearRect(0,0,32,32);if(isDuck(name))duckHead(pen(13,19,1),.4);else noggin(16,22,1,{hat:name?FACE[name][0]:wal.wear.hat,suit:name?undefined:wal.wear.suit},.4,(q,e)=>{q(e,-3,-1,2,2);q(e,2,-1,2,2);q(e,-2,4,5,1)});if(dark){X.globalCompositeOperation='source-in';X.fillStyle='#3a4270';X.fillRect(0,0,32,32);X.globalCompositeOperation='source-over'}})}
 const paintHeads=()=>$('body').querySelectorAll('canvas[data-head]').forEach(c=>headOn(c,c.dataset.head,c.hasAttribute('data-dark')));
 const headTag=(n,d)=>'<canvas width="32" height="32" data-head="'+(n||'')+'"'+(d?' data-dark':'')+'></canvas>';
@@ -2490,7 +2491,7 @@ function ladder(pick){
 const freshMatch=(i,mode)=>{playoff=0;roundR=E.matchRound(i,Math.floor(Math.random()*1e9),mode);matchIntro()};
 function matchIntro(told){
   const i=roundR.foe,q=E.MODES[roundR.mode],n=E.LADDER[i],l=store('story')||[];if(!told&&!q&&STORY[i]&&!l.includes(i))return story(i,()=>matchIntro(1));
-  phase='sheet';sheet('<h2>'+(q?'THE DUCK: '+q.name:i===E.DUCK?'FINAL BOSS':'MATCH '+(i+1))+'</h2>'+versus()+(q?'<p>'+q.txt+'</p>':'<p>'+FACE[n][2]+plays(n)+'</p>')+'<p>'+(q&&q.only!=null?'Nine holes, no par 5 heroics. He plays it straight this time, so pars and birdies win holes.':i===E.DUCK?'Nine holes. He birdies all of them, so a birdie only ties. Eagle a par 4 or a par 5 to win a hole. '+(q?(roundR.mode==='night'?'All nine are the nasty ones, but the wind is asleep.':'Most of these are the friendly ones. The weather is not.'):'Holes 3 to 8 are the nasty ones, and the last is a par 5.'):'Three holes. Lowest score wins the hole, most holes wins the match. Level after three goes to extra holes.')+'</p>',[['TEE OFF',()=>gate(nextHole)],...(!q&&STORY[i]?[['STORY',()=>story(i,()=>matchIntro(1)),1]]:[]),['BACK',()=>ladder(i),1]]);paintHeads();
+  phase='sheet';sheet('<h2>'+(q?'THE DUCK: '+q.name:i===E.DUCK?'THE FINAL BOSS IS A DUCK':'MATCH '+(i+1))+'</h2>'+versus()+(q?'<p>'+q.txt+'</p>':i===E.DUCK?'':'<p>'+FACE[n][2]+plays(n)+'</p><p>Three holes. Lowest score wins the hole, most holes wins the match. Level after three goes to extra holes.</p>'),[['TEE OFF',()=>gate(nextHole)],...(!q&&STORY[i]?[['STORY',()=>story(i,()=>matchIntro(1)),1]]:[]),['BACK',()=>ladder(i),1]]);paintHeads();
 }
 const modeRow=()=>'<h3>THREE MORE WAYS TO LOSE TO A DUCK</h3><div class="secs modes">'+Object.keys(E.MODES).map(k=>'<button class="alt" data-mode="'+k+'">'+E.MODES[k].name+(wal.feats.includes(E.MODES[k].feat)?'<small>BEATEN</small>':'<small>WIN A HAT</small>')+'</button>').join('')+'</div>',
   modeGo=()=>$('body').querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{audio();sfx.click();freshMatch(E.DUCK,b.dataset.mode)});

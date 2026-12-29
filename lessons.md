@@ -50,3 +50,4 @@
 - Retro Open: story scenes before the last head may drop clues but never say what is in the pond. A test checks this.
 - Retro Open: save codes and ghosts can come from strangers. Only read them through `E.cleanSave` and `E.ghostRead`.
 - Retro Open: locker keys must be unique. A repeated key silently deletes the first item (that is how the T. REX suit went missing).
+- Retro Open: the duck stays a mystery. Never say how good he is, how he plays or how to beat him, just THE FINAL BOSS is a DUCK and a tee off button.
