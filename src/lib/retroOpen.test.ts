@@ -265,7 +265,7 @@ describe('Retro Open', () => {
     const drive = (n: number, mph: number, over: number) => {
       const m = E.start(n, E.seeded(1), []);
       m.wind = { mph, a: 0 };
-      m.H = { ...m.H, trees2: [], rocks: [], water: [], sand: [], green: [900, 900, 5, 5] };
+      m.H = { ...m.H, trees2: [], rocks: [], water: [], sand: [], stone: [], push: [], lobes: [], green: [900, 900, 5, 5] };
       E.shoot(m, { club: 0, dist: E.reach(m, 0), aim: 0, acc: 0, over });
       E.run(m);
       return m.y;
@@ -707,27 +707,34 @@ describe('Retro Open', () => {
     }
   });
 
-  it('every wonder has a trick shot that can really be hit, and it only counts once a swing', () => {
-    // from the tee or a normal second shot: club, yards, aim offset from the pin
-    for (const i of [...E.WONDER, E.GIZA]) {
-      const n = 100 + i * 10, H = E.hole(n), pad = (H.pads || []).find((p: { trick?: number }) => p.trick), gate = H.rocks.find((r: { thru?: unknown[]; bank?: number }) => (r.thru && r.thru[5]) || r.bank);
-      const to = pad || gate, spots = H.par === 3 ? [[0, 0]] : [[0, 0], ...[205, 225, 245, 262, 310].map(y => [H.path[1][0], y])];
-      let won = 0;
-      for (const [x, y] of spots) for (let c = 0; c <= E.WEDGE && !won; c++) for (let k = -6; k <= 6 && !won; k++) for (let f = 0; f < 30 && !won; f++) {
-        const m = E.start(n, () => 0.5);
-        m.wind.mph = 0;
-        if (y) Object.assign(m, { x, y, z: 0, lie: E.FAIRWAY });
-        if (!E.canUse(m, c)) continue;
-        const D = Math.hypot(to.x - m.x, to.y - m.y), d = D * (0.62 + f * 0.025);
-        if (d > E.reach(m, c) || d < 45) continue;
-        E.shoot(m, { club: c, dist: d, aim: Math.atan2(to.x - m.x, to.y - m.y) + k * 0.012, acc: 0, over: 1 });
-        for (let t = 0; t < 2400 && (m.state === 'fly' || m.state === 'roll'); t++) E.step(m, 1 / 60);
-        const got = m.ev.filter((e: { k: string }) => e.k === 'trick').length;
-        expect(got).toBeLessThanOrEqual(1);
-        won += got;
-      }
-      expect(won, H.name).toBeGreaterThan(0);
+  const ALL = [...E.SETS.utahtricks, ...E.SETS.beachtricks, ...E.SETS.stamps, 100 + E.GIZA * 10];
+  it.each(ALL.map((n: number) => [E.hole(n).name, n]))('%s has a trick shot that can really be hit, once a swing', (_name, n) => {
+    // any club, from the tee or a normal second shot, aimed near the target
+    const H = E.hole(n), pad = (H.pads || []).find((p: { trick?: number }) => p.trick), gate = (H.rocks || []).find((r: { thru?: unknown[]; bank?: number }) => (r.thru && r.thru[5]) || r.bank);
+    const to = pad || gate, tx = to.x + (to.thru ? to.thru[0] * to.w : 0), P = H.path;
+    const mid = (y: number) => { const k = Math.max(1, P.findIndex((p: number[]) => p[1] >= y)), a = P[k - 1], b = P[k]; return a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]); };
+    const spots = H.par === 3 ? [[0, 0]] : [[0, 0], ...[205, 225, 245, 262, 310].filter(y => y < P[P.length - 1][1] - 30 && y < to.y).map(y => [mid(y), y])];
+    let won = 0;
+    for (const [x, y] of spots) for (let c = 0; c <= E.WEDGE && !won; c++) for (let k = -7; k <= 7 && !won; k++) for (let f = 0; f < 30 && !won; f++) {
+      const m = E.start(n, () => 0.5);
+      m.wind.mph = 0;
+      if (y) Object.assign(m, { x, y, z: 0, lie: E.FAIRWAY });
+      if (!E.canUse(m, c)) continue;
+      const D = Math.hypot(tx - m.x, to.y - m.y), d = D * (0.62 + f * 0.025);
+      if (d > E.reach(m, c) || d < 45) continue;
+      E.shoot(m, { club: c, dist: d, aim: Math.atan2(tx - m.x, to.y - m.y) + k * 0.012, acc: 0, over: 1 });
+      for (let t = 0; t < 2400 && (m.state === 'fly' || m.state === 'roll'); t++) E.step(m, 1 / 60);
+      const got = m.ev.filter((e: { k: string }) => e.k === 'trick').length;
+      expect(got).toBeLessThanOrEqual(1);
+      won += got;
     }
+    expect(won).toBeGreaterThan(0);
+  });
+
+  it('a stamp belongs to the hole, whichever version of it you played', () => {
+    expect([E.stampId(7), E.stampId(E.NASTY + 73), E.stampId(182)]).toEqual([7, 7, 180]);
+    expect([E.SETS.utahtricks.length, E.SETS.beachtricks.length, E.SETS.stamps.length]).toEqual([20, 6, 7]);
+    for (const k in E.SETS) expect(E.FEATS[k]).toBeTruthy();
   });
 
   it('the shared board refuses cards that could not be real', () => {
