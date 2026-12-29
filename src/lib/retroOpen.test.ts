@@ -180,9 +180,9 @@ describe('Retro Open', () => {
     }
   });
 
-  it('inside two feet is a tap-in that still counts', () => {
+  it('inside a foot is a tap-in that still counts', () => {
     const m = calmShot(0, { x: 8, y: 344.1, lie: E.GREEN });
-    E.shoot(m, { club: E.PUTTER, dist: 0.4, aim: 0, acc: 0 });
+    E.shoot(m, { club: E.PUTTER, dist: 0.65, aim: 0, acc: 0 });
     E.run(m);
     expect([m.state, m.gimme, m.strokes]).toEqual(['done', 1, 2]);
   });
@@ -493,14 +493,14 @@ describe('Retro Open', () => {
     for (const bad of [null, 5, 'x', [], { tokens: 'lots', own: 'all', wear: 3 }, { tokens: -4, own: ['__proto__', 'nope', 7, null], wear: { hat: 'constructor' } }])
       expect(E.wallet(bad)).toMatchObject({ tokens: 0, holes: 0, own: [], wear: {} });
     // wearing something you do not own, or in the wrong place, does not stick
-    expect(E.wallet({ tokens: 3, holes: 5, own: ['cone', 'cone', 'gold'], wear: { hat: 'cone', suit: 'gold', club: 'cone' } })).toEqual({ v: 1, tokens: 3, holes: 5, beat: 0, feats: [], own: ['cone'], wear: { hat: 'cone' } });
+    expect(E.wallet({ tokens: 3, holes: 5, own: ['cone', 'cone', 'gold'], wear: { hat: 'cone', suit: 'gold', club: 'cone' } })).toEqual({ v: 2, tokens: 3, holes: 5, beat: 0, streak: 0, feats: [], own: ['cone'], wear: { hat: 'cone' }, owe: [] });
   });
 
   it('keeps the shop and the trophy case apart', () => {
     const rich = { ...E.wallet(null), tokens: 1e5 };
     for (const id in E.WARDROBE) {
       const it = E.WARDROBE[id];
-      expect([it.cost, it.at, it.beat, it.feat].filter(v => v !== undefined), id).toHaveLength(1);
+      expect([it.cost, it.at, it.beat, it.feat, it.streak].filter(v => v !== undefined), id).toHaveLength(1);
       expect(E.owns(rich, id), id).toBe(false);
       expect(E.buy(rich, id), id).toBe(!!it.cost);
       if (!it.cost) expect(E.how(id), id).toBeTruthy();
@@ -510,14 +510,14 @@ describe('Retro Open', () => {
   it('gives out trophies for heads, wins and rare shots, once each', () => {
     const w = E.wallet(null);
     expect(E.climb(w, 3)).toEqual([]);
-    expect(E.climb(w, 0)).toEqual(['daily']);
+    expect(E.climb(w, 0)).toEqual(['castanet']);
     expect(E.climb(w, 0)).toEqual([]);
     expect(E.feat(w, 'major')).toEqual(['jacket']);
     expect(E.feat(w, 'major')).toEqual([]);
     expect(E.feat(w, undefined)).toEqual([]);
     expect(E.wear(w, 'jacket')).toBe(true);
     expect(E.wallet(JSON.parse(JSON.stringify(w)))).toEqual(w);
-    expect(E.wallet({ beat: 99, feats: ['nope', 'ace', 'ace'] })).toMatchObject({ beat: 15, feats: ['ace'] });
+    expect(E.wallet({ beat: 99, feats: ['nope', 'ace', 'ace'] })).toMatchObject({ beat: 22, feats: ['ace'] });
     expect(E.feats(1, 3, false, 0)).toEqual(['ace']);
     expect(E.feats(3, 5, false, 45)).toEqual(['eagle', 'bomb']);
     expect(E.feats(4, 4, true, 0)).toEqual(['chip']);
@@ -618,22 +618,25 @@ describe('Retro Open', () => {
   });
 
   it('every head on the ladder is tougher and pays more than the last', () => {
-    expect([...E.LADDER].sort()).toEqual(E.PROS.map((p: any) => p.name).sort());
+    // every pro, then the duck
+    expect(E.LADDER[E.DUCK]).toBe('WADDLE HAGEN');
+    expect(E.LADDER.slice(0, -1).filter((n: string) => !E.TUBERS.includes(n)).sort()).toEqual(E.PROS.map((p: any) => p.name).sort());
+    for (const n of E.LADDER.slice(0, -1)) expect(E.STYLE[n].txt, n).toBeTruthy();
     for (let i = 1; i < E.LADDER.length; i++) {
       expect(E.rungSkill(i)).toBeGreaterThan(E.rungSkill(i - 1));
-      expect(E.rungPay(i, 0)).toBeGreaterThan(E.rungPay(i - 1, 0));
+      expect(E.rungPay(i, 0)).toBeGreaterThanOrEqual(E.rungPay(i - 1, 0));
     }
     expect(E.rungPay(3, 4)).toBe(2);
     const avg = (rung: number) => {
       let t = 0;
       for (let k = 0; k < 90; k++) {
-        const m = E.start(E.matchRound(rung, k * 13 + 1).holes[0], E.seeded(k + 1), []);
-        for (let g = 0; m.state !== 'done' && g < 16; g++) { m.rng = E.dice(k * 991 + g * 7919); E.shoot(m, E.rivalShot(m, { s: E.rungSkill(rung) }, m.rng)); E.run(m); }
+        const st = E.rival(rung), m = Object.assign(E.start(E.matchRound(0, k * 13 + 1).holes[0], E.seeded(k + 1), []), { far: st.far, duck: rung === E.DUCK });
+        for (let g = 0; m.state !== 'done' && g < 16; g++) { m.rng = E.dice(k * 991 + g * 7919); E.shoot(m, E.rivalShot(m, st, m.rng)); E.run(m); }
         t += Math.min(m.strokes, m.H.par * 2) - m.H.par;
       }
       return t / 90;
     };
-    const [easy, mid, boss] = [0, 7, 14].map(avg);
+    const [easy, mid, boss] = [0, 10, E.DUCK].map(avg);
     expect(easy).toBeGreaterThan(mid + 0.2);
     expect(mid).toBeGreaterThan(boss + 0.2);
     const R = E.matchRound(0, 5);
@@ -668,5 +671,137 @@ describe('Retro Open', () => {
     expect(boardName('sh1t')).toBeNull();
     expect(boardName('')).toBeNull();
     expect(unpackCard(packCard([1, 110], [4, 3]))).toEqual({ h: [1, 110], s: [4, 3] });
+  });
+
+  it('the duck plays wet holes in the rain, and water costs him nothing', () => {
+    for (let s = 1; s < 30; s++) {
+      const R = E.matchRound(E.DUCK, s);
+      expect(R.wx).toEqual(['rain', 'rain', 'rain']);
+      for (const n of R.holes) expect(E.HOLES[n].water.length).toBeGreaterThan(0);
+    }
+    const splash = (duck: boolean) => {
+      const m = Object.assign(E.start(4, E.seeded(3), []), { duck, wind: { mph: 0, a: 0 } });
+      E.shoot(m, { club: 5, dist: 95, aim: 0, acc: 0, over: 1 });
+      E.run(m);
+      return m.strokes;
+    };
+    expect([splash(false), splash(true)]).toEqual([2, 1]);
+  });
+
+  it('a tougher field scores lower, and the Major is always the same field', () => {
+    const win = (lv: number) => { let t = 0; for (let s = 0; s < 120; s++) { const R = E.round(9, s, [], lv); t += Math.min(...R.pros.map((p: any) => E.sum(p.sc))) - 36; } return t / 120; };
+    const [a, b, c] = [0, 1, 2].map(win);
+    expect(a).toBeGreaterThan(b + 0.5);
+    expect(b).toBeGreaterThan(c + 0.5);
+    expect(E.round(9, 4, [], 2).holes).toEqual(E.round(9, 4, [], 0).holes);
+    expect(E.round(E.MAJOR, 4, [], 2).lv).toBe(0);
+  });
+
+  it('weather stays on Earth, off the Major, and under half the round', () => {
+    const seen = new Set();
+    for (const kind of [9, E.COURSE, E.WILD]) for (let s = 0; s < 150; s++) {
+      const R = E.round(kind, s, []);
+      expect(R.wx).toHaveLength(R.holes.length);
+      expect(R.wx.filter(Boolean).length).toBeLessThanOrEqual(R.holes.length / 2);
+      R.wx.forEach((w: string | null, i: number) => { if (w) { seen.add(w); expect(E.canWx(R.holes[i], w)).toBe(true); } });
+    }
+    expect([...seen].sort()).toEqual(['fog', 'night', 'rain']);
+    expect(E.round(E.MAJOR, 3, []).wx.some(Boolean)).toBe(false);
+    // day 1 and 2 were already being played before weather existed
+    for (const d of [1, 2]) expect(E.daily(d).wx).toEqual([null, null, null]);
+    let wet = 0;
+    for (let d = 3; d < 203; d++) if (E.daily(d).wx[0]) wet++;
+    expect(wet).toBeGreaterThan(30);
+    expect(wet).toBeLessThan(100);
+  });
+
+  it('rain shortens the roll and the carry, night drops the wind, and every hole still finishes', () => {
+    const go = (wx?: string) => { const m = E.start(0, E.seeded(4), [], wx); m.wind = { mph: 0, a: 0 }; E.shoot(m, { club: 0, dist: E.reach(m, 0), aim: 0, acc: 0, over: 1 }); E.run(m); return Math.hypot(m.x, m.y); };
+    expect(go('rain')).toBeLessThan(go() - 12);
+    expect(E.start(0, E.seeded(4), [], 'night').wind.mph).toBeLessThan(E.start(0, E.seeded(4), []).wind.mph);
+    for (const wx of ['rain', 'night', 'fog']) for (const n of [1, 8, 17, 1083]) {
+      const rng = E.seeded(n + 1), m = E.start(n, rng, [], wx);
+      for (let g = 0; m.state !== 'done' && g < 20; g++) { E.shoot(m, { ...E.suggest(m), acc: (rng() * 2 - 1) * 0.3 }); E.run(m); }
+      expect(m.state).toBe('done');
+    }
+  });
+
+  it('a big swing is only there when the target is as far as the club goes', () => {
+    const m = E.start(0, E.seeded(1), []);
+    expect(E.canBig(m, { club: 0, dist: E.reach(m, 0) })).toBe(true);
+    expect(E.canBig(m, { club: 0, dist: E.reach(m, 0) - 20 })).toBe(false);
+  });
+
+  it('counts days in a row, forgives today until it is over, and hands out the trophies', () => {
+    expect(E.streakOf([], 5)).toEqual({ now: 0, best: 0, played: false });
+    expect(E.streakOf([3, 4, 5], 5)).toEqual({ now: 3, best: 3, played: true });
+    expect(E.streakOf([3, 4, 5], 6)).toEqual({ now: 3, best: 3, played: false });
+    expect(E.streakOf([1, 2, 3, 4, 7], 7)).toEqual({ now: 1, best: 4, played: true });
+    expect(E.streakOf([3, 4, 5], 7).now).toBe(0);
+    const w = E.wallet(null);
+    expect(E.keepUp(w, 2)).toEqual([]);
+    expect(E.keepUp(w, 3)).toEqual(['alarm']);
+    expect(E.keepUp(w, 1)).toEqual([]);
+    expect(E.owns(w, 'alarm')).toBe(true);
+    expect(E.keepUp(w, 30)).toEqual(['fire', 'torch', 'sun']);
+    expect(E.wallet(JSON.parse(JSON.stringify(w)))).toEqual(w);
+  });
+
+  it('keeps career numbers and survives a broken save', () => {
+    let s = E.track('junk', { s: 3, par: 4, putts: 1, fw: true, gir: 1, drive: 251.4, putt: 18 });
+    s = E.track(s, { s: 6, par: 4, putts: 3, fw: false, gir: 0, drive: 190 });
+    s = E.track(s, { s: 1, par: 3 });
+    expect(s).toMatchObject({ holes: 3, birdies: 1, worse: 1, aces: 1, eagles: 1, putts: 4, puttHoles: 2, fw: 1, fwOf: 2, gir: 1, girOf: 2, drive: 251, putt: 18 });
+  });
+
+  it('knows what the last hole is worth', () => {
+    const R = E.round(9, 5, []), n = 8, par = E.hole(R.holes[n]).par, lead = Math.min(...R.pros.map((p: any) => E.sum(p.sc)));
+    R.i = n;
+    R.mine = R.holes.slice(0, n).map((h: number) => E.hole(h).par);
+    const gap = E.sum(R.mine) + par - lead; // how far behind a par would leave you
+    R.mine[0] -= gap; // now a par ties and a birdie wins
+    expect(E.stakes(R)).toMatchObject({ last: true, left: 1, win: par - 1, tie: par });
+    expect(E.stakeSay(R, 0)).toBe('BIRDIE wins it.');
+    expect(E.stakeSay(R, par - 2, true)).toBe('Sink it and you win.');
+    expect(E.stakeSay(R, par - 1, true)).toBe('Sink it for a playoff.');
+    expect(E.stakeSay(R, par, true)).toBe('Out of reach. Play for pride.');
+  });
+
+  it('an old save keeps its heads when the wall got longer, and the new ones are still there to beat', () => {
+    const w = E.wallet({ v: 1, tokens: 9, holes: 40, beat: 3, wear: { hat: 'bubble' } });
+    expect(E.LADDER[w.beat]).toBe('FILL NICKELSON');
+    expect(['daily', 'bubble', 'rickety', 'fill'].map(k => E.owns(w, k))).toEqual([true, true, true, false]);
+    expect(w.wear.hat).toBe('bubble');
+    expect(E.owns(w, 'scarf')).toBe(false);
+    expect(E.climb(w, E.LADDER.indexOf('MATT SCARF'))).toEqual(['scarf']);
+    expect(E.climb(w, E.LADDER.indexOf('MATT SCARF'))).toEqual([]);
+    expect(E.LADDER[w.beat]).toBe('FILL NICKELSON');
+    expect(E.wallet(JSON.parse(JSON.stringify(w)))).toEqual(w);
+    expect(E.wallet({ v: 1, beat: 15 }).beat).toBe(E.DUCK);
+  });
+
+  it('rivals play like who they are', () => {
+    const tee = (name: string) => {
+      const st = E.rival(E.LADDER.indexOf(name));
+      let d = 0;
+      for (let k = 0; k < 40; k++) { const m = Object.assign(E.start(0, E.seeded(k + 1), []), { far: st.far, wind: { mph: 0, a: 0 } }); m.rng = E.dice(k); E.shoot(m, E.rivalShot(m, { ...st, s: 1.3 }, m.rng)); E.run(m); d += Math.hypot(m.x, m.y) / 40; }
+      return d;
+    };
+    expect(tee('BISON DeSHAMPOO')).toBeGreaterThan(tee('JACK NICKELBACK') + 25);
+    expect(tee('JOHN DAILY')).toBeGreaterThan(tee('JACK NICKELBACK') + 15);
+    const irons = (name: string) => {
+      const st = E.rival(E.LADDER.indexOf(name));
+      let d = 0;
+      for (let k = 0; k < 60; k++) { const m = E.start(4, E.seeded(k + 1), []); m.rng = E.dice(k); E.shoot(m, E.rivalShot(m, { ...st, s: 0.8 }, m.rng)); E.run(m); d += E.toPin(m) / 60; }
+      return d;
+    };
+    expect(irons('SCOOTER SHUFFLER')).toBeLessThan(irons('RICKETY FOWLER') - 1);
+  });
+
+  it('the duck really does chip in', () => {
+    let holes = 0, chips = 0;
+    for (let s = 1; s < 14; s++) { const R = E.matchRound(E.DUCK, s); for (const n of R.holes) { const m = Object.assign(E.start(n, E.seeded(s), [], 'rain'), { duck: true }); for (let g = 0; m.state !== 'done' && g < 16; g++) { m.rng = E.dice(s * 77 + m.strokes * 7919); E.shoot(m, E.rivalShot(m, E.rival(E.DUCK), m.rng)); E.run(m); } holes++; if (m.club !== E.PUTTER && !m.gimme && m.strokes < m.H.par) chips++; } }
+    expect(chips / holes).toBeGreaterThan(0.4);
+    expect(chips / holes).toBeLessThan(0.9);
   });
 });

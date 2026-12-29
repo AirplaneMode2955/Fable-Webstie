@@ -31,3 +31,7 @@
 - Retro Open locker room: an item is either bought with tokens (Shop) or earned (Trophy Case), never both. Keep match play payouts under a third of what the shop costs. Lion Forest stays brutal on purpose.
 - Retro Open look: pixel art all the way, golfer and world. A smooth WebGL backdrop was tried, it crashed Jett's Chrome, and Jett liked the pixel world better. Cliffs need visible walls and a bottom, never a flat dark patch.
 - Play page order: Play Me in Chess, Retro Open, Blunder of the Day, Card Games, then the rest. Card games share one box that opens to a choice; new card games go inside it, not on the main shelf.
+- Retro Open: never give a full swing its own power bar. The aim sets the distance; the only choice is a BIG swing when the target is already at the club's limit.
+- Retro Open difficulty: it was "way too easy" on Dec 28, 2026. Judge changes with simulated players. The gold zone barely matters; green slope, the gimme, wind and the price of missing gold do. A good player should win the Utah Open on TOUR about two times in three.
+- Retro Open match play: every head plays like who it spoofs (STYLE), pros and YouTubers both. After any physics or style change, re-tune SKILL so the wall still gets harder in order.
+- Retro Open: the last head is a duck, Waddle Hagen. He chips in, then trash talks. A simulated expert should beat him about one match in four.
