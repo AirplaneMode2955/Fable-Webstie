@@ -51,3 +51,5 @@
 - Retro Open: save codes and ghosts can come from strangers. Only read them through `E.cleanSave` and `E.ghostRead`.
 - Retro Open: locker keys must be unique. A repeated key silently deletes the first item (that is how the T. REX suit went missing).
 - Retro Open: the duck stays a mystery. Never say how good he is, how he plays or how to beat him, just THE FINAL BOSS is a DUCK and a tee off button.
+- Retro Open's duck: about 11 under in the first match, 12 or 13 under once he has been beaten (`duckGoal`). Winning should take near perfect golf. Never say in the game how good he is.
+- Retro Open replays always show the player (and Roxie) when they are in frame, and drives show their yardage mid-screen as the ball stops.

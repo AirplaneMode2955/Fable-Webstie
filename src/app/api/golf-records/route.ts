@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  BOARD_SIZE, BOSS, BOSS_HOURLY, BOSS_SIZE, COURSES, WEEKLY, WEEKLY_SIZE,
-  boardName, bossWin, cardGhost, ghostOf, openWeeks, packCard, toPar, unpackCard, weekHoles, type Row, type Winner,
+  BOARD_SIZE, BOSS, BOSS_HOURLY, BOSS_SIZE, COURSES, TRICK, TRICK_SIZE, WEEKLY, WEEKLY_SIZE,
+  boardName, bossWin, cardGhost, ghostOf, openDays, openWeeks, packCard, readTrick, toPar, trickCard, trickRank, unpackCard, weekHoles, type Row, type Trick, type Winner,
 } from '../../../lib/golfRecords';
 
 export const dynamic = 'force-dynamic';
@@ -45,6 +45,12 @@ const oneEach = (l: Row[]) => l.filter((q, i) => l.findIndex(p => p.n === q.n) =
 /** Only the best round that has its shots sends them along: that is the ghost everybody races, and the rest would just be weight. */
 const oneGhost = (l: Row[]) => { const k = l.findIndex(q => q.g); return l.map(({ g, ...q }, i) => (i === k ? { ...q, g } : q)); };
 
+const trickDay = (day: number) => `FIND('day${day}|',{Card}&'')=1`;
+/** One day's closest shots, one line per name. Rows arrive best first. */
+const tricks = (l: Rec[], day: number): Trick[] => l
+  .flatMap(r => { const q = readTrick(r.fields.Card); return q && q.day === day ? [{ n: boardName(r.fields.Name) ?? 'PLAYER', d: q.d, b: q.b }] : []; })
+  .filter((q, i, a) => a.findIndex(p => p.n === q.n) === i).slice(0, TRICK_SIZE);
+
 function winners(l: Rec[]): Winner[] {
   const seen = new Set<string>();
   return l
@@ -58,9 +64,9 @@ export async function GET() {
   const headers = auth();
   if (!headers) return NextResponse.json({ ok: false, error: 'not configured' });
   try {
-    const now = openWeeks(), weeks = [...new Set([...now, ...now.map(w => w - 1)])].filter(w => w > 0);
+    const now = openWeeks(), weeks = [...new Set([...now, ...now.map(w => w - 1)])].filter(w => w > 0), days = openDays();
     // One request for the lot: Airtable allows five a second for the whole base.
-    const all = await rows(`OR({Course}!='${COURSES[WEEKLY]}',${weeks.map(weekCard).join(',')})`, headers, false, 2000);
+    const all = await rows(`OR(AND({Course}!='${COURSES[WEEKLY]}',{Course}!='${TRICK}'),${[...weeks.map(weekCard), ...days.map(trickDay)].join(',')})`, headers, false, 2000);
     const on = (name: string) => all.filter(r => r.fields.Course === name);
     const ids = Object.keys(COURSES).map(Number).filter(k => k !== WEEKLY), weekly = on(COURSES[WEEKLY]).map(toWeekly);
     return NextResponse.json({
@@ -68,6 +74,7 @@ export async function GET() {
       courses: Object.fromEntries(ids.map(k => [k, on(COURSES[k]).slice(0, BOARD_SIZE).map(toRow)])),
       weeks: Object.fromEntries(weeks.map(w => [w, oneGhost(oneEach(weekly.filter(q => q.h.join() === weekHoles(w).join())))])),
       boss: winners(on(BOSS)),
+      trick: Object.fromEntries(days.map(d => [d, tricks(on(TRICK), d)])),
     });
   } catch (e) {
     console.error('golf-records GET', e);
@@ -97,19 +104,33 @@ async function bossPost(body: { holes: number[]; scores: number[] }, name: strin
   return NextResponse.json({ ok: true, at: now.length, boss: [...now, { n: name, say: win.say, r: win.rel, at: new Date().toISOString().slice(0, 10) }] });
 }
 
+/** Closest to the pin today. */
+async function trickPost(body: { day: number; d: number; b: number }, score: number, name: string, headers: Record<string, string>) {
+  const now = tricks(await rows(`{Course}='${TRICK}',${trickDay(body.day)}`, headers, true, 300), body.day), key = (q: Trick) => q.d * 10 + q.b;
+  const same = now.findIndex(q => q.n === name && key(q) <= score);
+  if (same >= 0) return NextResponse.json({ ok: true, at: same, trick: now });
+  const rest = now.filter(q => q.n !== name), below = rest.findIndex(q => score < key(q)), at = below < 0 ? rest.length : below;
+  if (at >= TRICK_SIZE) return NextResponse.json({ ok: true, at: -1, trick: now });
+  await write(headers, { Name: name, Course: TRICK, ToPar: score, Card: trickCard(body.day, body.d, body.b) });
+  rest.splice(at, 0, { n: name, d: body.d, b: body.b });
+  return NextResponse.json({ ok: true, at, trick: rest.slice(0, TRICK_SIZE) });
+}
+
 export async function POST(request: NextRequest) {
   const headers = auth();
   if (!headers) return NextResponse.json({ ok: false, error: 'not configured' }, { status: 503 });
   const body = await request.json().catch(() => null);
-  const boss = body?.course === 'boss', course = Number(body?.course), week = Number(body?.week), weekly = course === WEEKLY;
+  const boss = body?.course === 'boss', trick = body?.course === 'trick', course = Number(body?.course), week = Number(body?.week), weekly = course === WEEKLY;
   if (weekly && !openWeeks().includes(week)) return NextResponse.json({ ok: false, error: 'over' }, { status: 400 });
-  const rel = boss ? 0 : toPar(course, body?.holes, body?.scores, week);
+  if (trick && !openDays().includes(body.day)) return NextResponse.json({ ok: false, error: 'over' }, { status: 400 });
+  const rel = boss ? 0 : trick ? trickRank(body.d, body.b) : toPar(course, body?.holes, body?.scores, week);
   if (rel === null) return NextResponse.json({ ok: false, error: 'card' }, { status: 400 });
   const name = boardName(body.name);
   if (!name) return NextResponse.json({ ok: false, error: 'name' }, { status: 400 });
 
   try {
     if (boss) return await bossPost(body, name, headers);
+    if (trick) return await trickPost(body, rel, name, headers);
     const size = weekly ? WEEKLY_SIZE : BOARD_SIZE, ghost = weekly ? ghostOf(body.ghost, body.scores) : '', card = packCard(body.holes, body.scores);
     const found = (await rows(weekly ? `{Course}='${COURSES[course]}',${weekCard(week)}` : `{Course}='${COURSES[course]}'`, headers, true, weekly ? 300 : size)).map(weekly ? toWeekly : toRow);
     const now = weekly ? oneEach(found) : found;

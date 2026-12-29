@@ -47,6 +47,24 @@ export function openWeeks(now = Date.now()): number[] {
   return [...new Set([at(now - SLACK), at(now + SLACK)])];
 }
 
+/* The trick shot of the day: how many inches from the cup, and which of the five balls did it. */
+export const TRICK = 'Trick Shot', TRICK_SIZE = 10;
+export type Trick = { n: string; d: number; b: number };
+/** Day numbers that are today somewhere on Earth. Day 1 is the day The Daily and The Weekly both began. */
+export function openDays(now = Date.now()): number[] {
+  const at = (t: number) => Math.floor((t - LAUNCH) / 864e5) + 1;
+  return [...new Set([at(now - SLACK), at(now + SLACK)])].filter(d => d > 0);
+}
+/** The number the table sorts by, closest first and then the earlier ball. Null if it could not be real. */
+export function trickRank(d: unknown, b: unknown): number | null {
+  return Number.isInteger(d) && Number.isInteger(b) && Number(d) >= 0 && Number(d) < 9999 && Number(b) >= 1 && Number(b) <= 5 ? Number(d) * 10 + Number(b) : null;
+}
+export const trickCard = (day: number, d: number, b: number) => `day${day}|${d}.${b}`;
+export function readTrick(v: unknown): { day: number; d: number; b: number } | null {
+  const m = /^day(\d+)\|(\d+)\.([1-5])$/.exec(String(v ?? ''));
+  return m ? { day: +m[1], d: +m[2], b: +m[3] } : null;
+}
+
 export type Row = { n: string; r: number; h: number[]; s: number[]; g?: string };
 
 const base = (id: number) => (id < 100 ? id : id - (id % 10));

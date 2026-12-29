@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET, POST } from '../app/api/golf-records/route';
-import { WEEKLY, bossWin, openWeeks, packCard, parFor, weekHoles } from './golfRecords';
+import { WEEKLY, bossWin, openDays, openWeeks, readTrick, trickCard, trickRank, packCard, parFor, weekHoles } from './golfRecords';
 
 const holes = [0, 1, 2, 3, 4, 5, 6, 7, 8], par = [4, 3, 5, 4, 3, 4, 5, 3, 4];
 const row = (n: string, r: number, more: object = {}) => ({ fields: { Name: n, ToPar: r, Card: '', Course: 'Utah Open', ...more } });
@@ -73,6 +73,28 @@ describe('golf records route', () => {
     rows = Array.from({ length: 12 }, (_, i) => row('P' + i, -9, { Course: 'Beat the Boss', PlayedAt: new Date().toISOString() }));
     expect((await send(good)).error).toBe('busy');
     expect(writes).toHaveLength(1);
+  });
+  it('keeps a trick shot board for each day, one line per name', async () => {
+    const day = openDays()[0], shot = (n: string, d: number, b: number, at = day) => row(n, d * 10 + b, { Course: 'Trick Shot', Card: trickCard(at, d, b) });
+    rows = [shot('AMY', 40, 2), shot('AMY', 60, 1), shot('BO', 300, 5), shot('OLD', 0, 1, day + 7)];
+    const g = await (await GET()).json();
+    expect(g.trick[day]).toEqual([{ n: 'AMY', d: 40, b: 2 }, { n: 'BO', d: 300, b: 5 }]);
+    expect(Object.values(g.courses).flat()).toEqual([]);
+    const post = (name: string, d: number, b = 1, at = day) => send({ course: 'trick', day: at, d, b, name });
+    expect(await post('AMY', 55)).toMatchObject({ ok: true, at: 0 });
+    expect(writes).toHaveLength(0);
+    const up = await post('BO', 40, 1);
+    expect(up.trick.map((q: any) => q.n)).toEqual(['BO', 'AMY']);
+    expect(up.at).toBe(0);
+    expect(writes[0]).toMatchObject({ Name: 'BO', Course: 'Trick Shot', ToPar: 401 });
+    expect((await post('CY', 10, 1, day + 7)).error).toBe('over');
+    for (const [d, b] of [[-1, 1], [9999, 1], [3.5, 1], [10, 0], [10, 6], ['0', 1]]) expect((await post('CY', d as number, b as number)).ok).toBe(false);
+    rows = Array.from({ length: 10 }, (_, i) => shot('P' + i, 20 + i, 1));
+    expect(await post('CY', 500)).toMatchObject({ ok: true, at: -1 });
+    expect(writes).toHaveLength(1);
+    expect(trickRank(0, 1)).toBe(1);
+    expect(readTrick('day12|40.3')).toEqual({ day: 12, d: 40, b: 3 });
+    expect(readTrick('week12|40.3')).toBeNull();
   });
   it('works out the score itself and saves a new record', async () => {
     rows = [row('AMY', -1), row('BO', 3)];

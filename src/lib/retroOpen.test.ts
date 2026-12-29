@@ -1093,4 +1093,71 @@ describe('Retro Open', () => {
     expect(keys.length).toBeGreaterThan(60);
     expect(keys.filter((k, i) => keys.indexOf(k) !== i)).toEqual([]);
   });
+
+  /* ---------- the duck, twice as serious, and the rest of this batch ---------- */
+  const duckRound = (seed: number, hard: number) => {
+    const R = { ...E.matchRound(E.DUCK, seed), hard };
+    return R.holes.reduce((sum: number, n: number, i: number) => {
+      const wx = R.wx?.[i] ?? null, m = Object.assign(E.start(n, E.seeded(R.seed + i * 101), [], wx), { duck: true, far: E.rival(E.DUCK).far, goal: E.duckGoal(R, i) });
+      const at = (k: number) => R.seed + i * 131 + k * 7919;
+      for (const q of E.drain(E.duckHole(m, E.rival(E.DUCK), at))) { m.rng = E.dice(at(q.s), q.n); E.shoot(m, { ...q.o, ball: null }); E.run(m); }
+      return sum + m.strokes - m.H.par;
+    }, 0);
+  };
+  it('the duck shoots about 11 under the first time and 12 or 13 under once you have beaten him', () => {
+    for (let k = 0; k < 4; k++) {
+      expect(Math.abs(duckRound(k * 97 + 5, 0) + 11)).toBeLessThanOrEqual(1);
+      const n = duckRound(k * 97 + 5, 1);
+      expect(n).toBeLessThanOrEqual(-11);
+      expect(n).toBeGreaterThanOrEqual(-13);
+    }
+    const R = { ...E.matchRound(E.DUCK, 8), hard: 1 }, eagles = R.holes.map((n: number, i: number) => E.hole(n).par - E.duckGoal(R, i));
+    expect(eagles.filter((v: number) => v === 2).length).toBe(3);
+  });
+  it('the trick shot of the day is the same for everyone, playable, and different every day', () => {
+    const kinds: string[] = [];
+    for (let day = 1; day <= 33; day++) {
+      const q = E.trickDay(day), m = E.trickStart(q);
+      expect(E.trickDay(day)).toEqual(q);
+      kinds.push(q.k);
+      expect([E.SURF[m.lie].name]).not.toContain('WATER');
+      expect(m.strokes).toBe(0);
+      expect(E.canUse(m, E.suggest(m).club)).toBe(true);
+      expect(E.toPin(m)).toBeGreaterThan(12);
+      if (q.only != null) expect(E.suggest(m).club).toBe(q.only);
+    }
+    expect(new Set(kinds.slice(0, 11)).size).toBe(11);
+    const m = E.trickStart(E.trickDay(3)), pin = E.pinOf(m.H);
+    expect(E.trickInches(m, { strokes: 1, done: 1, near: 0, x: pin[0], y: pin[1] })).toBe(0);
+    expect(E.trickInches(m, { strokes: 2, done: 0, near: null, x: 0, y: 0 })).toBe(E.FAR5);
+    expect(E.trickInches(m, { strokes: 1, done: 0, near: null, x: pin[0] + 1, y: pin[1] })).toBe(36);
+    expect(E.trickBest([90, 40, 40])).toEqual({ d: 40, b: 2 });
+    expect([0, 7, 40, 720, 6700, 9999].map(E.inchSay)).toEqual(['IN THE CUP', '7 IN', '3 FT 4 IN', '60 FT', '186 YD', 'NO MEASURE']);
+  });
+  it('the duck only bets with people who have beaten him, away from shared boards and the last hole', () => {
+    const w = E.wallet({ tokens: 9, beat: E.LADDER.length }), R = (seed: number, more = {}) => ({ ...E.round(9, seed, [], 1), seed, ...more });
+    const on = Array.from({ length: 200 }, (_, k) => E.betHole(R(k), w));
+    expect(on.some((i) => i >= 0)).toBe(true);
+    expect(on.some((i) => i < 0)).toBe(true);
+    expect(on.every((i) => i === -1 || (i >= 1 && i < 8))).toBe(true);
+    const k = on.findIndex((i) => i >= 0);
+    expect(E.betHole(R(k), { ...w, beat: E.DUCK })).toBe(-1);
+    expect(E.betHole(R(k), { ...w, tokens: 1 })).toBe(-1);
+    expect(E.betHole(R(k, { week: 3 }), w)).toBe(-1);
+    expect([E.betWon(3, 3), E.betWon(4, 3), E.betWon(5, 3)]).toEqual([1, 0, -1]);
+    const b = E.drain(E.betShots(E.start(0, E.seeded(4), []), (s: number) => 40 + s));
+    expect(b.s).toBeLessThan(E.hole(0).par);
+    expect(b.q.length).toBeGreaterThan(0);
+  });
+  it('works out a handicap and a favorite club, and carries the new things to another phone', () => {
+    expect(E.handicap({ holes: 17, pars: 17 })).toBeNull();
+    expect(E.handicap({ holes: 18, pars: 18 })).toBe(0);
+    expect(E.handicap({ holes: 18, bogeys: 18 })).toBe(18);
+    expect([E.capSay(null), E.capSay(-2.5), E.capSay(7)]).toEqual(['--', '+2.5', '7.0']);
+    expect(E.favorite([1, 0, 4, 0, 0, 0, 0, 99])).toBe(2);
+    expect(E.favorite(null)).toBeNull();
+    const base = { wallet: { v: 2, tokens: 1 } };
+    expect(E.cleanSave({ ...base, hush: 1, pats: 12, clubs: [1, 2, 3, 4, 5, 6, 7, 8], trick: { day: 4, d: [10, 20], up: 'AMY' } })).toMatchObject({ hush: 1, pats: 12, clubs: [1, 2, 3, 4, 5, 6, 7, 8], trick: { day: 4, d: [10, 20], up: 'AMY' } });
+    expect(E.cleanSave({ ...base, trick: { day: 4, d: [1, 2, 3, 4, 5, 6] } }).trick).toBeUndefined();
+  });
 });
