@@ -630,13 +630,14 @@ describe('Retro Open', () => {
     const avg = (rung: number) => {
       let t = 0;
       for (let k = 0; k < 90; k++) {
-        const st = E.rival(rung), m = Object.assign(E.start(E.matchRound(0, k * 13 + 1).holes[0], E.seeded(k + 1), []), { far: st.far, duck: rung === E.DUCK });
+        const st = E.rival(rung), m = Object.assign(E.start(E.matchRound(0, k * 13 + 1).holes[0], E.seeded(k + 1), []), { far: st.far });
         for (let g = 0; m.state !== 'done' && g < 16; g++) { m.rng = E.dice(k * 991 + g * 7919); E.shoot(m, E.rivalShot(m, st, m.rng)); E.run(m); }
         t += Math.min(m.strokes, m.H.par * 2) - m.H.par;
       }
       return t / 90;
     };
-    const [easy, mid, boss] = [0, 10, E.DUCK].map(avg);
+    // the duck has a test of his own: he birdies everything
+    const [easy, mid, boss] = [0, 10, E.DUCK - 1].map(avg);
     expect(easy).toBeGreaterThan(mid + 0.2);
     expect(mid).toBeGreaterThan(boss + 0.2);
     const R = E.matchRound(0, 5);
@@ -752,19 +753,18 @@ describe('Retro Open', () => {
     expect(unpackCard(packCard([1, 110], [4, 3]))).toEqual({ h: [1, 110], s: [4, 3] });
   });
 
-  it('the duck plays wet holes in the rain, and water costs him nothing', () => {
-    for (let s = 1; s < 30; s++) {
+  it('the duck match is nine holes, two par 3s and two par 5s, with a nasty finish', () => {
+    for (let s = 1; s < 60; s++) {
       const R = E.matchRound(E.DUCK, s);
-      expect(R.wx).toEqual(['rain', 'rain', 'rain']);
-      for (const n of R.holes) expect(E.HOLES[n].water.length).toBeGreaterThan(0);
+      expect(R.holes.map((n: number) => E.hole(n).par)).toEqual(E.DUCK9);
+      expect(new Set(R.holes.map(E.stampId)).size).toBe(9);
+      expect(R.holes.map((n: number) => n >= E.NASTY)).toEqual([false, false, true, true, true, true, true, true, false]);
+      for (let k = 1; k < 8; k++) expect(E.hole(E.encore(R, k)).par).toBe(4);
+      expect(R.holes.map(E.stampId)).not.toContain(E.stampId(E.encore(R, 1)));
     }
-    const splash = (duck: boolean) => {
-      const m = Object.assign(E.start(4, E.seeded(3), []), { duck, wind: { mph: 0, a: 0 } });
-      E.shoot(m, { club: 5, dist: 95, aim: 0, acc: 0, over: 1 });
-      E.run(m);
-      return m.strokes;
-    };
-    expect([splash(false), splash(true)]).toEqual([2, 1]);
+    expect(E.matchState([1, 0, 0], 9)).toMatchObject({ say: '1 UP', over: false, left: 6 });
+    expect(E.matchState([1, 1, 1, 0, 0, 1, 0], 9)).toMatchObject({ say: '4 AND 2', over: true, win: true });
+    expect(E.matchRound(3, 5).holes).toHaveLength(3);
   });
 
   it('a tougher field scores lower, and the Major is always the same field', () => {
@@ -877,10 +877,23 @@ describe('Retro Open', () => {
     expect(irons('SCOOTER SHUFFLER')).toBeLessThan(irons('RICKETY FOWLER') - 1);
   });
 
-  it('the duck really does chip in', () => {
-    let holes = 0, chips = 0;
-    for (let s = 1; s < 14; s++) { const R = E.matchRound(E.DUCK, s); for (const n of R.holes) { const m = Object.assign(E.start(n, E.seeded(s), [], 'rain'), { duck: true }); for (let g = 0; m.state !== 'done' && g < 16; g++) { m.rng = E.dice(s * 77 + m.strokes * 7919); E.shoot(m, E.rivalShot(m, E.rival(E.DUCK), m.rng)); E.run(m); } holes++; if (m.club !== E.PUTTER && !m.gimme && m.strokes < m.H.par) chips++; } }
-    expect(chips / holes).toBeGreaterThan(0.4);
-    expect(chips / holes).toBeLessThan(0.9);
+  it('the duck birdies every hole, off a 350 yard drive', () => {
+    const far = E.STYLE[E.LADDER[E.DUCK]].far, drives: number[] = [];
+    for (let id = 0; id < E.HOLES.length; id++) for (const n of [id, E.NASTY + id * 10 + (id % 4)]) {
+      const m = Object.assign(E.start(n, E.seeded(id + 5), []), { duck: true, far });
+      const seedAt = (k: number) => id * 77 + k * 7919;
+      // the plan he makes ahead of time has to come out the same when the shots are really hit
+      for (const q of E.drain(E.duckHole(m, E.rival(E.DUCK), seedAt))) {
+        expect(q.s).toBe(m.strokes);
+        m.rng = E.dice(seedAt(m.strokes), q.n);
+        E.shoot(m, { ...q.o, ball: null });
+        E.run(m);
+        if (q.s === 0 && m.H.par > 3) drives.push(Math.hypot(m.x, m.y));
+      }
+      expect([m.H.name, m.state, m.strokes - m.H.par]).toEqual([m.H.name, 'done', -1]);
+    }
+    drives.sort((a, b) => a - b);
+    expect(drives[drives.length >> 1]).toBeGreaterThan(325);
+    expect(drives[drives.length >> 1]).toBeLessThan(375);
   });
 });
