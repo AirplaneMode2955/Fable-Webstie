@@ -1,13 +1,14 @@
-import type { Metadata } from 'next';
 import FadeIn from '@/components/FadeIn';
 import InkUnderline from '@/components/motion/InkUnderline';
 import PageHero from '@/components/PageHero';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: 'Contact',
-  alternates: { canonical: '/contact' },
+  path: '/contact',
+  image: 'page-contact',
   description: 'Get in touch with Jett Iverson — open to interesting projects and conversations.',
-};
+});
 
 const contactLinks = [
   {

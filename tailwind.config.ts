@@ -26,7 +26,7 @@ const config: Config = {
         secondary: '#d5cbb5',
         'secondary-container': '#4d4839',
         accent: '#90a68a',
-        outline: '#8d9289',
+        outline: '#a1a69d',
         'outline-variant': '#434842',
         'on-background': '#e7e9e4',
         'on-surface': '#e7e9e4',

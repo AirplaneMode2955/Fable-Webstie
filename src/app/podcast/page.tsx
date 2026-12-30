@@ -1,16 +1,17 @@
-import type { Metadata } from 'next';
 import Image from 'next/image';
 import FadeIn from '@/components/FadeIn';
 import InkUnderline from '@/components/motion/InkUnderline';
 import { CHANNEL_URL, episodeGroups, topShorts } from '@/lib/podcast';
 import PageHero from '@/components/PageHero';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: 'Commute 2 Work',
-  alternates: { canonical: '/podcast' },
+  path: '/podcast',
+  image: 'page-podcast',
   description:
     'Commute 2 Work is a podcast recorded from the driver’s seat: AI, careers, the algorithm, and building in public.',
-};
+});
 
 export default function PodcastPage() {
   return (
@@ -100,7 +101,7 @@ export default function PodcastPage() {
               <FadeIn key={group.title} delay={i * 0.05}>
                 <div className="bg-surface-container-highest rounded-[1.25rem] border border-white/[0.08] p-8 h-full">
                   <span
-                    className="material-symbols-outlined text-primary/60 text-2xl mb-4 block"
+                    className="material-symbols-outlined text-primary/80 text-2xl mb-4 block"
                     aria-hidden="true"
                   >
                     {group.icon}

@@ -1,4 +1,3 @@
-import type { Metadata } from 'next';
 import FadeIn from '@/components/FadeIn';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -6,12 +5,14 @@ import TrailTimeline, { type TimelineEvent } from '@/components/TrailTimeline';
 import InkUnderline from '@/components/motion/InkUnderline';
 import { lifePhotos } from '@/data/lifePhotos';
 import PageHero from '@/components/PageHero';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: 'About',
-  alternates: { canonical: '/about' },
+  path: '/about',
+  image: 'page-about',
   description: 'The story of Jett Iverson. From Plain City, Utah to marketing and AI strategy.',
-};
+});
 
 const timelineEvents: TimelineEvent[] = [
   {
@@ -86,9 +87,9 @@ const timelineEvents: TimelineEvent[] = [
   },
   {
     date: 'April 2025',
-    title: 'Director of Marketing',
+    title: 'Acting Director of Marketing',
     description:
-      "Promoted from Licensed Agent to Director of Marketing at The Insurance Center. Leading SEO, GEO, and AI integration strategy, building systems that make the brand show up wherever it matters most.",
+      "Promoted from Licensed Agent to Acting Director of Marketing at The Insurance Center. Leading SEO, GEO, and AI integration strategy, building systems that make the brand show up wherever it matters most.",
     category: 'career',
     image: '/Head of Marketing.JPEG',
   },
@@ -103,7 +104,7 @@ const timelineEvents: TimelineEvent[] = [
     date: 'December 2026',
     title: "Bachelor's Degree",
     description:
-      "Graduated from Utah State University with a Bachelor's degree in Marketing.",
+      "Graduated from Utah State University with a Bachelor's degree in Marketing, and went from Acting Director to Director of Marketing.",
     category: 'education',
   },
 ];
@@ -185,7 +186,7 @@ export default function AboutPage() {
                   {[
                     { icon: 'location_on', text: 'Syracuse, Utah' },
                     { icon: 'school', text: 'Utah State University' },
-                    { icon: 'work', text: 'Director of Marketing, TICU' },
+                    { icon: 'work', text: 'Director of Marketing, The Insurance Center' },
                     { icon: 'favorite', text: 'Married, August 2025' },
                     { icon: 'pets', text: 'Dog dad to Roxie' },
                     { icon: 'golf_course', text: 'Golf & fishing' },
@@ -261,7 +262,7 @@ export default function AboutPage() {
               <FadeIn key={item.title}>
                 <div className="bg-surface-container-highest rounded-[1.25rem] border border-white/[0.08] p-8 h-full">
                   <span
-                    className="material-symbols-outlined text-primary/60 text-2xl mb-4 block"
+                    className="material-symbols-outlined text-primary/80 text-2xl mb-4 block"
                     aria-hidden="true"
                   >
                     {item.icon}

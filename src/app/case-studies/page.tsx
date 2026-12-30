@@ -1,16 +1,17 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import FadeIn from '@/components/FadeIn';
 import InkUnderline from '@/components/motion/InkUnderline';
 import { caseStudies } from '@/lib/caseStudies';
 import PageHero from '@/components/PageHero';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: 'Case Studies',
-  alternates: { canonical: '/case-studies' },
+  path: '/case-studies',
+  image: 'page-case-studies',
   description:
     'Detailed write-ups of marketing work by Jett Iverson — SEO, GEO, and organic search results, measured in GA4 and Search Console.',
-};
+});
 
 export default function CaseStudiesPage() {
   return (

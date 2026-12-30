@@ -5,12 +5,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   motion,
   useMotionValueEvent,
-  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
   type MotionValue,
 } from "framer-motion";
+import { useReducedMarkup } from "@/components/motion/primitives";
 import { ROXIE_PIVOT, RoxieBody, RoxieHead, RoxieLeg, RoxieTail } from "@/components/icons/RoxieParts";
 
 export type TimelineEvent = {
@@ -622,7 +622,7 @@ function StaticList({ events }: { events: TimelineEvent[] }) {
 /* ───────────────────────── main ───────────────────────── */
 
 export default function TrailTimeline({ events }: { events: TimelineEvent[] }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMarkup();
   const wrapRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   // every animated SVG node, by name
@@ -1155,7 +1155,7 @@ export default function TrailTimeline({ events }: { events: TimelineEvent[] }) {
             ))}
 
             <p
-              className="absolute font-headline italic text-primary/60 text-lg"
+              className="absolute font-headline italic text-primary/80 text-lg"
               style={
                 geo.mobile
                   ? { left: 28, top: geo.H - 90 }

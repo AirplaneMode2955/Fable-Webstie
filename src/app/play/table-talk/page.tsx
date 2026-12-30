@@ -22,7 +22,7 @@ export default function TableTalkPage() {
       <div className="max-w-2xl mx-auto">
         <Link
           href="/play"
-          className="inline-flex items-center gap-2 text-on-surface/60 hover:text-primary font-label text-xs uppercase tracking-luxe transition-colors mb-8"
+          className="inline-flex items-center gap-2 text-on-surface/70 hover:text-primary font-label text-xs uppercase tracking-luxe transition-colors mb-8"
         >
           <span className="material-symbols-outlined text-sm">arrow_back</span>
           Arcade

@@ -39,7 +39,7 @@ export default function Footer() {
             <p className="font-label text-xs uppercase tracking-luxe text-outline mb-4">Sitemap</p>
             <div className="grid grid-cols-2 gap-x-12 gap-y-2">
               {footerLinks.map((link) => (
-                <Link key={link.href} href={link.href} className="link-sweep font-headline italic text-lg text-on-surface/60 hover:text-primary transition-colors w-fit">
+                <Link key={link.href} href={link.href} className="link-sweep font-headline italic text-lg text-on-surface/70 hover:text-primary transition-colors w-fit">
                   {link.label}
                 </Link>
               ))}
@@ -49,7 +49,7 @@ export default function Footer() {
             <p className="font-label text-xs uppercase tracking-luxe text-outline mb-4">Elsewhere</p>
             <div className="flex flex-col gap-2">
               {socials.map((s) => (
-                <a key={s.href} href={s.href} target="_blank" rel="noopener noreferrer" className="link-sweep font-headline italic text-lg text-on-surface/60 hover:text-primary transition-colors w-fit">
+                <a key={s.href} href={s.href} target="_blank" rel="noopener noreferrer" className="link-sweep font-headline italic text-lg text-on-surface/70 hover:text-primary transition-colors w-fit">
                   {s.label}
                 </a>
               ))}
@@ -82,10 +82,10 @@ export default function Footer() {
       </motion.div>
 
       <div className="max-w-screen-2xl mx-auto px-6 md:px-8 pb-8 pt-2 flex flex-col sm:flex-row items-center justify-between gap-2">
-        <p className="font-label text-xs text-on-surface/30 tracking-luxe uppercase">
+        <p className="font-label text-xs text-on-surface/70 tracking-luxe uppercase">
           © {new Date().getFullYear()} Jett Iverson. All rights reserved.
         </p>
-        <p data-egg="tap" className="font-label text-xs text-on-surface/30 tracking-luxe uppercase select-none">Built in Utah · Figure it out</p>
+        <p data-egg="tap" className="font-label text-xs text-on-surface/70 tracking-luxe uppercase select-none">Built in Utah · Figure it out</p>
       </div>
     </footer>
   );

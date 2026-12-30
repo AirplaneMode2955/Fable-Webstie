@@ -1,17 +1,18 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import FadeIn from '@/components/FadeIn';
 import { articles } from '@/lib/articles';
 import { CHANNEL_URL, episodeGroups } from '@/lib/podcast';
 import ContentFeed, { type FeedItem } from './ContentFeed';
 import PageHero from '@/components/PageHero';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: 'Content',
-  alternates: { canonical: '/content' },
+  path: '/content',
+  image: 'page-content',
   description:
     'Articles and Commute 2 Work podcast episodes by Jett Iverson on AI, SEO, GEO, careers, and modern marketing strategy.',
-};
+});
 
 export default function ContentPage() {
   const onSite = articles.filter((a) => a.source === 'on-site' && a.status === 'published');
@@ -143,7 +144,7 @@ export default function ContentPage() {
                     </span>
                     {article.date && (
                       <>
-                        <span className="text-outline/40">·</span>
+                        <span className="text-outline">·</span>
                         <span className="font-label text-[10px] uppercase tracking-luxe text-outline">
                           {article.date}
                         </span>
@@ -151,7 +152,7 @@ export default function ContentPage() {
                     )}
                     {article.readTime && (
                       <>
-                        <span className="text-outline/40">·</span>
+                        <span className="text-outline">·</span>
                         <span className="font-label text-[10px] uppercase tracking-luxe text-outline">
                           {article.readTime}
                         </span>
@@ -208,7 +209,7 @@ export default function ContentPage() {
                       <span className="font-label text-[10px] uppercase tracking-luxe text-outline">
                         {article.source}
                       </span>
-                      <span className="text-outline/40">·</span>
+                      <span className="text-outline">·</span>
                       <span className="font-label text-[10px] uppercase tracking-luxe bg-secondary/10 text-secondary px-2 py-0.5 rounded-full">
                         Coming Soon
                       </span>
@@ -242,7 +243,7 @@ export default function ContentPage() {
         <div className="max-w-screen-2xl mx-auto text-center">
           <FadeIn>
             <p className="text-on-surface-variant text-lg mb-2">Most of my writing lives on LinkedIn.</p>
-            <p className="text-on-surface-variant/60 text-sm mb-8">
+            <p className="text-on-surface-variant/90 text-sm mb-8">
               Follow along for SEO, GEO, and AI strategy — posted regularly.
             </p>
             <a

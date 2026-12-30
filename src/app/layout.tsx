@@ -12,6 +12,7 @@ import SmoothScroll from '@/components/shell/SmoothScroll';
 import ScrollProgress from '@/components/shell/ScrollProgress';
 import Preloader from '@/components/shell/Preloader';
 import EasterEggs from '@/components/shell/EasterEggs';
+import LinkTracking from '@/components/shell/LinkTracking';
 
 const newsreader = Newsreader({
   subsets: ['latin'],
@@ -67,6 +68,7 @@ export const viewport: Viewport = {
 const personJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Person',
+  '@id': 'https://jettiverson.com/#jett',
   name: 'Jett Iverson',
   url: 'https://jettiverson.com',
   jobTitle: 'Director of Marketing',
@@ -102,7 +104,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         {/* Scroll-reveal content starts at opacity 0; without JS it must stay visible. */}
         <noscript>
-          <style>{`[style*="opacity:0"],[style*="opacity: 0"],[style*="clip-path"],[style*="translateY"]{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}.preloader{display:none!important}`}</style>
+          <style>{`[style*="opacity:0"],[style*="opacity: 0"],[style*="clip-path"],[style*="translateY"]{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}.preloader{display:none!important}.phone-more{display:block!important}`}</style>
         </noscript>
       </head>
       <body
@@ -119,6 +121,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </SmoothScroll>
         <ChatBot />
         <EasterEggs />
+        <LinkTracking />
         <Analytics />
         <GoogleAnalytics gaId="G-K3YWDXK69Y" />
       </body>

@@ -2,7 +2,11 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import FadeIn from '@/components/FadeIn';
+import Image from 'next/image';
+import { CaseStudyChart, CaseStudyFlow } from '@/components/CaseStudyVisuals';
 import { caseStudies, getCaseStudyBySlug } from '@/lib/caseStudies';
+import { relatedArticles } from '@/lib/related';
+import { caseStudyJsonLd, pageMeta } from '@/lib/seo';
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -16,11 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const study = getCaseStudyBySlug(slug);
   if (!study) return {};
-  return {
-    title: study.title,
-    alternates: { canonical: `/case-studies/${slug}` },
-    description: study.tagline,
-  };
+  return pageMeta({ title: study.title, description: study.tagline, path: `/case-studies/${slug}`, image: slug, type: 'article' });
 }
 
 export default async function CaseStudyPage({ params }: Props) {
@@ -33,6 +33,7 @@ export default async function CaseStudyPage({ params }: Props) {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(caseStudyJsonLd(study)) }} />
       {/* ── Banner ── */}
       <section className="relative py-24 px-8 bg-surface-container-low border-b border-white/5 overflow-hidden">
         <div
@@ -70,9 +71,9 @@ export default async function CaseStudyPage({ params }: Props) {
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-outline font-label text-xs uppercase tracking-luxe">
               <span>{study.client}</span>
-              <span className="text-outline/40">·</span>
+              <span className="text-outline">·</span>
               <span>{study.role}</span>
-              <span className="text-outline/40">·</span>
+              <span className="text-outline">·</span>
               <span>{study.period}</span>
             </div>
           </FadeIn>
@@ -116,12 +117,12 @@ export default async function CaseStudyPage({ params }: Props) {
                   </p>
                   <div className="flex items-center gap-2 text-on-surface-variant text-xs">
                     <span>{m.before}</span>
-                    <span className="material-symbols-outlined text-sm text-primary/40">
+                    <span className="material-symbols-outlined text-sm text-primary/80">
                       arrow_forward
                     </span>
                     <span className="text-primary">{m.after}</span>
                   </div>
-                  <p className="text-outline/80 text-xs leading-relaxed border-t border-white/[0.06] pt-3">
+                  <p className="text-outline text-xs leading-relaxed border-t border-white/[0.06] pt-3">
                     {m.source}
                   </p>
                 </div>
@@ -130,6 +131,39 @@ export default async function CaseStudyPage({ params }: Props) {
           </FadeIn>
         </div>
       </section>
+
+      {/* ── Proof: chart, steps, screenshot, quote. Each shows only when the study has one. ── */}
+      {(study.chart || study.flow || study.image || study.quote) && (
+        <section className="pt-12 px-8 bg-background">
+          <div className="max-w-3xl mx-auto space-y-12">
+            {study.chart && <FadeIn><CaseStudyChart chart={study.chart} /></FadeIn>}
+            {study.flow && <FadeIn><CaseStudyFlow flow={study.flow} /></FadeIn>}
+            {study.image && (
+              <FadeIn>
+                <figure>
+                  <Image
+                    src={study.image.src}
+                    alt={study.image.alt}
+                    width={study.image.width}
+                    height={study.image.height}
+                    sizes="(max-width: 768px) 100vw, 768px"
+                    className="h-auto w-full rounded-[1.25rem] border border-white/[0.08]"
+                  />
+                  <figcaption className="mt-3 text-sm text-outline">{study.image.caption}</figcaption>
+                </figure>
+              </FadeIn>
+            )}
+            {study.quote && (
+              <FadeIn>
+                <figure className="border-l-2 border-accent pl-6">
+                  <blockquote className="font-headline text-2xl italic leading-snug text-primary">&ldquo;{study.quote.text}&rdquo;</blockquote>
+                  <figcaption className="mt-4 text-sm text-on-surface-variant">{study.quote.name}, {study.quote.role}</figcaption>
+                </figure>
+              </FadeIn>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* ── Blog engine ── */}
       {study.blogEngine && (
@@ -154,7 +188,7 @@ export default async function CaseStudyPage({ params }: Props) {
                     <p className="font-headline italic text-4xl md:text-5xl text-primary leading-none">
                       {s.value}
                     </p>
-                    <p className="text-outline/80 text-xs leading-relaxed border-t border-white/[0.06] pt-3">
+                    <p className="text-outline text-xs leading-relaxed border-t border-white/[0.06] pt-3">
                       {s.note}
                     </p>
                   </div>
@@ -166,7 +200,7 @@ export default async function CaseStudyPage({ params }: Props) {
                     key={point}
                     className="flex items-start gap-3 text-on-surface-variant text-lg leading-relaxed"
                   >
-                    <span className="text-primary/60 mt-1.5 flex-shrink-0 text-sm">—</span>
+                    <span className="text-primary/80 mt-1.5 flex-shrink-0 text-sm">—</span>
                     {point}
                   </li>
                 ))}
@@ -196,7 +230,7 @@ export default async function CaseStudyPage({ params }: Props) {
                       key={point}
                       className="flex items-start gap-3 text-on-surface-variant text-lg leading-relaxed"
                     >
-                      <span className="text-primary/60 mt-1.5 flex-shrink-0 text-sm">—</span>
+                      <span className="text-primary/80 mt-1.5 flex-shrink-0 text-sm">—</span>
                       {point}
                     </li>
                   ))}
@@ -224,7 +258,7 @@ export default async function CaseStudyPage({ params }: Props) {
                   key={point}
                   className="flex items-start gap-3 text-on-surface-variant text-lg leading-relaxed"
                 >
-                  <span className="text-primary/60 mt-1.5 flex-shrink-0 text-sm">—</span>
+                  <span className="text-primary/80 mt-1.5 flex-shrink-0 text-sm">—</span>
                   {point}
                 </li>
               ))}
@@ -246,7 +280,7 @@ export default async function CaseStudyPage({ params }: Props) {
               <p className="text-on-surface-variant text-lg leading-relaxed">
                 {study.searchlight}{' '}
                 <a
-                  href="https://searchlight-digital-v2.vercel.app/"
+                  href="https://www.searchlightdigitalai.com/"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-primary hover:text-primary-fixed underline underline-offset-4 transition-colors"
@@ -275,6 +309,23 @@ export default async function CaseStudyPage({ params }: Props) {
               ))}
             </div>
           </FadeIn>
+        </div>
+      </section>
+
+      {/* ── Keep reading ── */}
+      <section className="py-16 px-8 bg-surface-container-low border-t border-white/5">
+        <div className="max-w-3xl mx-auto">
+          <h2 className="font-headline italic text-2xl md:text-3xl text-primary mb-6">Related writing</h2>
+          <ul className="space-y-4">
+            {relatedArticles(study.tags).map((a) => (
+              <li key={a.slug}>
+                <Link href={`/content/${a.slug}`} className="group block rounded-[1rem] border border-white/[0.08] bg-surface-container p-6 transition-colors hover:border-primary/25">
+                  <span className="font-label text-[10px] uppercase tracking-luxe text-outline">Article · {a.readTime}</span>
+                  <span className="mt-2 block font-headline italic text-xl text-primary group-hover:text-primary-fixed">{a.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

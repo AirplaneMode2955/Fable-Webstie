@@ -483,7 +483,7 @@ function ArchivePicker({
         <p className="font-label text-xs uppercase tracking-luxe text-outline">Past days</p>
         <button
           onClick={onBack}
-          className="font-label text-xs uppercase tracking-luxe text-on-surface/60 hover:text-primary transition-colors"
+          className="font-label text-xs uppercase tracking-luxe text-on-surface/70 hover:text-primary transition-colors"
         >
           Back
         </button>

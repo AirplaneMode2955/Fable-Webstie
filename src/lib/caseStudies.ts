@@ -12,6 +12,23 @@ export type CaseStudyStat = {
   note: string;
 };
 
+export type ColumnChartData = {
+  kind: 'columns';
+  title: string;
+  source: string;
+  unit: string;
+  points: { label: string; value: number }[];
+};
+
+export type SplitChartData = {
+  kind: 'split';
+  title: string;
+  source: string;
+  unit: string;
+  parts: [string, string];
+  rows: { label: string; values: [number, number] }[];
+};
+
 export type CaseStudy = {
   slug: string;
   title: string;
@@ -37,6 +54,14 @@ export type CaseStudy = {
     paragraphs?: string[];
     points?: string[];
   }[];
+  /** Drawn under the numbers. Real figures only, with the source named. */
+  chart?: ColumnChartData | SplitChartData;
+  /** Steps of a system, drawn as a numbered row. */
+  flow?: { heading: string; steps: { title: string; text: string }[] };
+  /** A screenshot in public/. Leave out client names and policy data. */
+  image?: { src: string; alt: string; width: number; height: number; caption: string };
+  /** Words the person actually said and agreed to have published. */
+  quote?: { text: string; name: string; role: string };
   searchlight?: string;
   disclosures: string[];
 };
@@ -52,7 +77,7 @@ export const caseStudies: CaseStudy[] = [
     period: 'June 2024 – present',
     tags: ['SEO', 'GEO', 'Website Migration', 'GA4', 'Search Console'],
     overview: [
-      "I'm Director of Marketing at The Insurance Center, an independent insurance agency in Northern Utah. I started handling marketing in June 2024 while still a licensed agent, and became Director of Marketing in April 2025. No one had held the role in a dedicated capacity before me.",
+      "I'm Director of Marketing at The Insurance Center, an independent insurance agency in Northern Utah. I started handling marketing in June 2024 while still a licensed agent, became Acting Director of Marketing in April 2025, and Director in December 2026. No one had held the role in a dedicated capacity before me.",
       'In April 2026 the agency migrated to a new website. I owned SEO and GEO strategy through that migration — information architecture, redirects, content, and the plan for rebuilding organic visibility on a new site.',
       "The numbers below were pulled live from GA4's Organic Search channel and Google Search Console.",
     ],
@@ -138,6 +163,22 @@ export const caseStudies: CaseStudy[] = [
     },
     searchlight:
       "This is the same SEO and GEO practice I’m building into SearchLight Digital, my own agency (pre-launch). It’s kept separate from my work at The Insurance Center.",
+    chart: {
+      kind: 'columns',
+      title: 'Google Search impressions per month since the new site launched',
+      source: 'Google Search Console, web search, April to November 2026',
+      unit: 'impressions',
+      points: [
+        { label: 'Apr', value: 1860 },
+        { label: 'May', value: 7782 },
+        { label: 'Jun', value: 12500 },
+        { label: 'Jul', value: 14415 },
+        { label: 'Aug', value: 23314 },
+        { label: 'Sep', value: 28106 },
+        { label: 'Oct', value: 31340 },
+        { label: 'Nov', value: 50648 },
+      ],
+    },
     disclosures: [
       'Data integrity: while pulling this data I caught a tracking anomaly — two GA4 properties spiking almost identically in a way Search Console didn’t support. I excluded it instead of reporting it as growth. It was still there when I re-checked in late October: GA4 organic sessions for August through October 2026 read roughly 1,500, 4,600, and 3,400 against 146, 178, and 154 Search Console clicks. It was still there in November 2026: about 2,100 GA4 organic sessions against 227 Search Console clicks. That is why the session figures above stop at July 2026. Every number above is what held up after that.',
       'The blog engine figures cover the 59 content URLs in the site’s sitemap group for blog and content pages (Search Console and GA4, Jul 9 – Oct 6, 2026). That group includes a few service and location pages and event recaps, so not every page in it came out of the automated workflow.',
@@ -190,6 +231,15 @@ export const caseStudies: CaseStudy[] = [
         ],
       },
     ],
+    flow: {
+      heading: 'How a week runs',
+      steps: [
+        { title: 'Pull', text: 'Claude reads ZoomInfo through an MCP server.' },
+        { title: 'Rank', text: 'Niche first, then geography, then Utah.' },
+        { title: 'Draft', text: 'Outreach is written for the top 10 to 15.' },
+        { title: 'Review', text: 'I check it and send it.' },
+      ],
+    },
     disclosures: [
       'The 400% figure compares outreach volume before and after the agent. Prospect names and account details are not published here.',
     ],
@@ -231,49 +281,78 @@ export const caseStudies: CaseStudy[] = [
         ],
       },
     ],
+    flow: {
+      heading: 'What goes in',
+      steps: [
+        { title: 'SEO', text: 'How the site performs in search.' },
+        { title: 'Leads', text: 'Lead flow.' },
+        { title: 'Rankings', text: 'Keyword positions.' },
+        { title: 'Revenue', text: 'Which channel the money came from.' },
+      ],
+    },
     disclosures: [
       'The time comparison is my own before-and-after for answering a "what\'s working?" question, not an external benchmark.',
     ],
   },
   {
     slug: 'youtube-growth',
-    title: 'Growing a Business YouTube Channel About 13× in a Year',
+    title: 'Growing a Business YouTube Channel 13×, and What Paid Ads Did',
     tagline:
-      "A video editing workflow took the agency's YouTube channel from 31.9K views in 2025 to 419.7K in 2026.",
+      "The agency's YouTube channel went from 31.9K views in 2025 to 419.7K in 2026. Paid video ads drove most of it, and views outside ads grew 26%.",
     client: 'The Insurance Center — an independent insurance agency in Northern Utah',
     role: 'Director of Marketing',
     period: '2025 – 2026',
-    tags: ['YouTube', 'Video', 'Social', 'Workflow'],
+    tags: ['YouTube', 'Video', 'Paid Video', 'Workflow'],
     overview: [
       "Video is one of the channels I own at The Insurance Center, alongside paid search, SEO and GEO, social, lifecycle email, and reputation.",
-      'I built a video editing workflow, and the channel grew from 31.9K views in 2025 to 419.7K in 2026 (through Dec 15), about 13×. Watch time went from 128 to 8,100 hours.',
+      'The channel went from 31.9K views in 2025 to 419.7K in 2026 (through Dec 15), about 13×. Paid video ads account for 384.6K of the 2026 views, or 92%.',
+      'I also built a video editing workflow. Take the ads out of both years and views still grew 26%, from 28.0K to 35.1K, most of it from Shorts.',
     ],
     metrics: [
       {
-        label: 'Channel views',
+        label: 'Channel views, ads included',
         before: '31.9K (2025)',
         after: '419.7K (2026)',
         change: '≈13×',
-        source: 'YouTube Analytics · 2025 vs. 2026 through Dec 15',
+        source: 'YouTube Analytics · 2025 vs. 2026 through Dec 15 · ads included',
+      },
+      {
+        label: 'Views outside ads',
+        before: '28.0K (2025)',
+        after: '35.1K (2026)',
+        change: '+26%',
+        source: 'YouTube Analytics · all traffic sources except advertising',
       },
       {
         label: 'Watch time',
         before: '128 hrs',
         after: '8,100 hrs',
         change: '≈63×',
-        source: 'YouTube Analytics · same periods',
+        source: 'YouTube Analytics · same periods · ads included',
       },
     ],
     sections: [
       {
         heading: 'What changed',
         paragraphs: [
-          'The video editing workflow is what changed. Views went from 31.9K to 419.7K and watch time from 128 to 8,100 hours, and I run organic social across platforms alongside it.',
+          'Two things: paid video ads put the agency in front of far more people, and the editing workflow kept regular videos and Shorts coming. The ads explain the jump. The workflow explains the growth underneath it.',
         ],
       },
     ],
+    chart: {
+      kind: 'split',
+      title: 'Where the views came from',
+      source: 'YouTube Analytics traffic sources, 2025 and 2026 through Dec 15',
+      unit: 'views',
+      parts: ['Everything else', 'Paid ads'],
+      rows: [
+        { label: '2025', values: [27965, 3979] },
+        { label: '2026', values: [35108, 384628] },
+      ],
+    },
     disclosures: [
       'The 2026 figures run through December 15, 2026, so the year is not complete. Both years are measured on the same channel.',
+      'Traffic sources come from YouTube Analytics, pulled December 30, 2026. Advertising drove 3,979 of 31,944 views in 2025 and 384,628 of 419,736 in 2026.',
     ],
   },
 ];

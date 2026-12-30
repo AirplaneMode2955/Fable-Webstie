@@ -1,15 +1,16 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import FadeIn from '@/components/FadeIn';
 import AnimatedSkills from '@/components/AnimatedSkills';
 import PageHero from '@/components/PageHero';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: 'Resume',
-  alternates: { canonical: '/resume' },
+  path: '/resume',
+  image: 'page-resume',
   description:
     'Resume of Jett Iverson. Director of Marketing, Licensed Insurance Agent, and AI strategist based in Utah.',
-};
+});
 
 const summary =
   'Solo marketing lead who runs demand generation end to end for a 25-person insurance agency with no marketing department: paid search, SEO/GEO, web, social, video, lifecycle email, and reputation. Owns the number. One rebuilt Google Ads account produced $490,713 in digital premium across 306 policies. Builds AI agents and workflows that run in production (ZoomInfo-to-Claude prospecting, Zapier lifecycle, reporting dashboards), measures every channel against revenue, and trains the team to run what he ships.';
@@ -27,7 +28,7 @@ const experience: {
     role: 'Director of Marketing / Licensed Insurance Agent',
     company: 'The Insurance Center',
     location: 'Farr West, UT',
-    period: 'Jun 2024 – Present · Director since Apr 2025',
+    period: 'Jun 2024 – Present · Acting Director Apr 2025 – Dec 2026, now Director',
     bullets: [
       {
         lead: 'Paid search to revenue.',
@@ -55,7 +56,7 @@ const experience: {
       },
       {
         lead: 'Video and social.',
-        text: "Built a video editing workflow that took the agency's YouTube channel from 31.9K views in 2025 to 419.7K in 2026 (through Dec 15), about 13x, and watch time from 128 to 8,100 hours. Run organic social across platforms.",
+        text: "Ran the agency's YouTube channel: 31.9K views in 2025 to 419.7K in 2026 (through Dec 15), about 13x, with paid video ads driving 92% of 2026 views. Views outside ads grew 26% (28.0K to 35.1K) on a video editing workflow I built. Run organic social across platforms.",
       },
       {
         lead: 'Sales-facing marketing.',
@@ -274,7 +275,7 @@ export default function ResumePage() {
                           key={b.text}
                           className="flex items-start gap-2 text-on-surface-variant text-sm leading-relaxed"
                         >
-                          <span className="text-primary/60 mt-0.5 flex-shrink-0">–</span>
+                          <span className="text-primary/80 mt-0.5 flex-shrink-0">–</span>
                           <span>
                             {b.lead && <strong className="text-primary font-medium">{b.lead} </strong>}
                             {b.text}
@@ -320,7 +321,7 @@ export default function ResumePage() {
                             key={b}
                             className="flex items-start gap-2 text-on-surface-variant text-sm leading-relaxed"
                           >
-                            <span className="text-primary/60 mt-0.5 flex-shrink-0">–</span>
+                            <span className="text-primary/80 mt-0.5 flex-shrink-0">–</span>
                             {b}
                           </li>
                         ))}
@@ -368,7 +369,7 @@ export default function ResumePage() {
                           key={b}
                           className="flex items-start gap-2 text-on-surface-variant text-sm leading-relaxed"
                         >
-                          <span className="text-primary/60 mt-0.5 flex-shrink-0">–</span>
+                          <span className="text-primary/80 mt-0.5 flex-shrink-0">–</span>
                           {b}
                         </li>
                       ))}
