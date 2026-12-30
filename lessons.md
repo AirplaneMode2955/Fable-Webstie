@@ -58,3 +58,4 @@
 - Every hosted game loads `public/arcade/shell.js` (Arcade link on phones, play counts) and needs its own `public/og/<slug>.png`. Run `scripts/generate-og.mjs` for a new game; a test checks both.
 - YouTube numbers for The Insurance Center: always say how much came from paid ads (92% of 2026 views). Check the traffic sources before crediting growth to a workflow.
 - Job title: Acting Director of Marketing from April 2025, Director from December 2026. School was alongside 25 hours a week of work, not full time.
+- Retro Open: anything standing in the sea below a cliff (`b` on a rock) must be drawn through `sunkCol`, so land in front hides it. Check new landmarks from the green, not only from the tee.

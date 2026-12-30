@@ -1395,10 +1395,10 @@ const SHIRTS=['#f0505a','#ffc83d','#58d06a','#5fb8ff','#b48cff','#ffffff'];
 let shirt=clamp(store('shirt')||0,0,5);
 
 /* ---------- canvas ---------- */
-const cv=$('view');let X=cv.getContext('2d',{willReadFrequently:true}),HZ0=70,S=3,VW=300,VH=200,F=260,HZ=70,img,px,sky=null,tall=false,ballY=.78;
+const cv=$('view');let X=cv.getContext('2d',{willReadFrequently:true}),HZ0=70,S=3,VW=300,VH=200,F=260,HZ=70,img,px,far,sky=null,tall=false,ballY=.78;
 const R=(c,x,y,w,h)=>{X.fillStyle=c;X.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
 function size(){const w=innerWidth,h=innerHeight;S=clamp(Math.min(Math.round(w/330)||2,Math.round(h/215)||2),2,6);VW=Math.ceil(w/S);VH=Math.ceil(h/S);cv.width=VW;cv.height=VH;X.imageSmoothingEnabled=false;
-  tall=VH>VW;HZ=Math.round(VH*(tall?.36:.35));F=Math.round(Math.max(VW*.7,VH*.62));ballY=tall?.72:.78;HZ0=HZ;img=X.createImageData(VW,VH-Math.round(VH*.1));px=new Uint32Array(img.data.buffer);sky=null}
+  tall=VH>VW;HZ=Math.round(VH*(tall?.36:.35));F=Math.round(Math.max(VW*.7,VH*.62));ballY=tall?.72:.78;HZ0=HZ;img=X.createImageData(VW,VH-Math.round(VH*.1));px=new Uint32Array(img.data.buffer);far=new Float32Array(px.length);sky=null}
 addEventListener('resize',size);
 
 /* the hole as a bitmap, with finer tiles around the green and the ball */
@@ -1519,11 +1519,16 @@ function monSprite(q,h){
   for(let y=0,o=0;y<h;y++)for(let i=0;i<w;i++,o++){const k=S((i+.5)/w*2-1,(h-y-.5)/h);if(k)a[o]=C[k-1]}
   x.putImageData(im,0,0);return keep(z,c);
 }
+/* one column of something standing in the sea below the cliffs. Land between you and it hides it: pit() left how far away the ground is at every pixel */
+function sunkCol(s,sx,x,y0,h,d){
+  if(x<0||x>=VW)return;const end=Math.min(y0+h,VH),k=s.height/h;let a=Math.max(y0,0);
+  for(let y=Math.max(a,HZ);y<=end;y++)if(y===end||far[(y-HZ)*VW+x]<d){if(y>a)X.drawImage(s,sx,(a-y0)*k,1,(y-a)*k,x,a,1,y-a);a=y+1}
+}
 const monDepth=q=>{const x=clamp(cam.x,q.x-q.w,q.x+q.w);return (x-cam.x)*Math.sin(cam.a)+(q.y-cam.y)*Math.cos(cam.a)};
 function monument(q,f){
   const s=monSprite(q,(q.h+(q.b||0))*F/Math.max(f,2)),sn=Math.sin(cam.a),cs=Math.cos(cam.a),D=q.y-cam.y;
   for(let x=0;x<VW;x++){const r=(x+.5-VW/2)/F,d=D/(cs-sn*r);if(!(d>1.5))continue;const u=(cam.x+d*(sn+cs*r)-q.x)/q.w;if(u<=-1||u>=1)continue;
-    const y=HZ+(cam.h+(q.b||0))*F/d,h=(q.h+(q.b||0))*F/d,y0=Math.round(y-h);X.drawImage(s,Math.min(s.width-1,Math.floor((u+1)/2*s.width)),0,1,s.height,x,y0,1,Math.max(1,Math.round(y)-y0))}
+    const y=HZ+(cam.h+(q.b||0))*F/d,h=(q.h+(q.b||0))*F/d,y0=Math.round(y-h),sx=Math.min(s.width-1,Math.floor((u+1)/2*s.width)),hh=Math.max(1,Math.round(y)-y0);if(H.cliff&&q.b>0)sunkCol(s,sx,x,y0,hh,d);else X.drawImage(s,sx,0,1,s.height,x,y0,1,hh)}
 }
 /* what moves on the ground: roads that carry the ball, warm air, fountains and holes that lead somewhere */
 function drawTricks(){
@@ -3082,8 +3087,9 @@ function pit(){
   const D=H.cliff,s=Math.sin(cam.a),c=Math.cos(cam.a),W=VW,key=look+'/'+H.theme;
   if(!rockPal||rockPal.key!==key){const [d,m,l]=ROCK();rockPal={key,c:[...Array(12)].map((_,i)=>u32(mix([m,d,mix(m,l,.55),m][i%4],mix(d,'#100818',.5),i/12*.75))),lit:[...Array(12)].map((_,i)=>u32(mix([l,m,l,mix(m,l,.5)][i%4],d,i/12*.7))),deep:u32(mix(T.g[0][0],H.goo&&H.goo[0]==='OCEAN'?T.g[0][1]:'#2c6878',.6)),foam:u32(T.g[0][2]),shade:u32(mix(d,'#100818',.45))}}
   for(let y=0,o=0;y<VH-HZ;y++){const f=cam.h*F/(y+.6);for(let x=0;x<W;x++,o++){
-    const r=(x-W/2)*f/F,gx=s*f+c*r,gy=c*f-s*r,X0=cam.x+gx,Y0=cam.y+gy;if(E.hash&&codeAt(X0,Y0)>3)continue;
+    const r=(x-W/2)*f/F,gx=s*f+c*r,gy=c*f-s*r,X0=cam.x+gx,Y0=cam.y+gy;if(codeAt(X0,Y0)>3){far[o]=f;continue}
     let hit=0;for(let i=1;i<=12&&!hit;i++){const k=1+i/12*D/cam.h;if(codeAt(cam.x+gx*k,cam.y+gy*k)>3)hit=i}
+    far[o]=hit?f*(1+hit/12*D/cam.h):1e9;
     if(hit)px[o]=((x*3+Math.floor(X0*.4))%11<3?rockPal.lit:rockPal.c)[Math.min(11,hit-1+((x+y)&1&&hit<12?1:0))];
     else{const k=1+D/cam.h,wx=cam.x+gx*k,wy=cam.y+gy*k;px[o]=E.hash(Math.floor(wx*.25),Math.floor(wy*.8+(calm?0:clock*2)))>.93?rockPal.foam:rockPal.deep}}}
 }
@@ -3185,7 +3191,7 @@ function drawScene(){
   list.sort((a,b)=>b[0]-a[0]);
   for(const [f,k,p,t] of list){
     if(k===1){const s=tree(t.k,t.h*p.k);X.fillStyle='rgba(8,24,24,.25)';if(p.k>.8)X.fillRect(Math.round(p.x-s.width*.4),Math.round(p.y)-1,Math.round(s.width*.9),Math.max(1,Math.round(p.k*1.2)));X.drawImage(s,Math.round(p.x-s.width/2),Math.round(p.y-s.height))}
-    if(k===7){const s=rockSprite(t,(t.h+(t.b||0))*p.k);X.fillStyle='rgba(8,16,24,.28)';X.fillRect(Math.round(p.x-s.width*.5),Math.round(p.y)-1,Math.round(s.width*1.15),Math.max(1,Math.round(p.k*1.4)));if(M&&phase==='fly'&&f<bd)X.globalAlpha=.45;X.drawImage(s,Math.round(p.x-s.width/2),Math.round(p.y-s.height));X.globalAlpha=1}
+    if(k===7){const s=rockSprite(t,(t.h+(t.b||0))*p.k),sunk=H.cliff&&t.b>0;if(!sunk){X.fillStyle='rgba(8,16,24,.28)';X.fillRect(Math.round(p.x-s.width*.5),Math.round(p.y)-1,Math.round(s.width*1.15),Math.max(1,Math.round(p.k*1.4)))}if(M&&phase==='fly'&&f<bd)X.globalAlpha=.45;const x0=Math.round(p.x-s.width/2),y0=Math.round(p.y-s.height);if(sunk)for(let i=0;i<s.width;i++)sunkCol(s,i,x0+i,y0,s.height,f);else X.drawImage(s,x0,y0);X.globalAlpha=1}
     if(k===10){X.fillStyle=T.dusk?'rgba(120,104,136,.36)':look===2?'rgba(196,212,140,.3)':'rgba(206,216,220,.36)';X.fillRect(0,0,VW,Math.max(HZ+2,Math.round(HZ+cam.h*F/f)))}
     if(k===11){if(f<bd&&phase!=='fly'&&phase!=='after')continue;if(f<bd)X.globalAlpha=.35;monument(t,f);X.globalAlpha=1}
     if(k===8)ledge();
