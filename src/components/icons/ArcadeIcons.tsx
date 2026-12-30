@@ -369,6 +369,20 @@ function PlayingCardsIcon(props: IconProps) {
   );
 }
 
+/** Two headlines, one winner. */
+function GutCheckIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" {...props}>
+      <rect x="6" y="12" width="24" height="34" rx="4" fill="#5B8DEF" />
+      <rect x="34" y="12" width="24" height="34" rx="4" fill="#F2C94C" />
+      <path d="M11 21h14M11 28h14M11 35h8" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+      <path d="M39 21h14M39 28h14M39 35h8" stroke="#5A4310" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="50" cy="47" r="10" fill="#3DAA57" stroke="#fff" strokeWidth="2" />
+      <path d="M45.5 47l3.2 3.4 6-6.6" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export const arcadeIcons: Record<string, (props: IconProps) => React.JSX.Element> = {
   'roxie-run': RoxieIcon,
   'retro-open': RetroOpenIcon,
@@ -381,6 +395,7 @@ export const arcadeIcons: Record<string, (props: IconProps) => React.JSX.Element
   'fairway-chess': FairwayBoardIcon,
   'utah-golf-tinder': GolfFlagIcon,
   'table-talk': SoccerBadgeIcon,
+  'gut-check': GutCheckIcon,
   'career-signature': SignatureIcon,
   'pixel-terrarium': TerrariumIcon,
   'card-games': PlayingCardsIcon,

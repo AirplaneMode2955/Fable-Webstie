@@ -136,6 +136,20 @@ describe('scoring', () => {
   });
 });
 
+describe('ties', () => {
+  const T = (name: string, titles: number) => ({ name, founded: 0, capacity: 0, titles });
+  const titles = STATS.find((x) => x.key === 'titles')!;
+  const [top, chelsea, sunderland, last] = [T('Top', 9), T('Chelsea', 6), T('Sunderland', 6), T('Last', 1)];
+
+  it('tied clubs are right in either order', () => {
+    expect(correctFlags(titles, [top, chelsea, sunderland, last])).toEqual([true, true, true, true]);
+    expect(correctFlags(titles, [top, sunderland, chelsea, last])).toEqual([true, true, true, true]);
+  });
+  it('a tied club in the wrong spot is still wrong', () => {
+    expect(correctFlags(titles, [chelsea, top, sunderland, last])).toEqual([false, false, true, true]);
+  });
+});
+
 describe('parseState', () => {
   it('returns empty state for null / garbage', () => {
     expect(parseState(null)).toEqual(emptyState());

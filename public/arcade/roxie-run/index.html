@@ -4,7 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Roxie Run</title>
-<meta name="description" content="Roxie stole the laundry. Jump, crawl, grab socks and stay ahead of Izzy.">
+<meta name="description" content="My dog stole the laundry. Jump the golf carts, crawl under the clotheslines, grab socks to unlock outfits, and stay ahead of Izzy from red rock to snow.">
+<link rel="canonical" href="https://jettiverson.com/play/roxie-run">
+<meta property="og:title" content="Roxie Run">
+<meta property="og:description" content="My dog stole the laundry. Jump the golf carts, crawl under the clotheslines, grab socks to unlock outfits, and stay ahead of Izzy from red rock to snow.">
+<meta property="og:url" content="https://jettiverson.com/play/roxie-run">
+<meta property="og:image" content="https://jettiverson.com/og/roxie-run.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script defer src="../shell.js"></script>
 <!-- Roxie Run: a little runner in cut paper. Self-contained; rules live in #engine and are tested in src/lib/roxieRun.test.ts. -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -32,7 +41,7 @@ dialog h1{font-size:22px;margin:0 0 4px}dialog p{margin:0 0 14px;color:#c9dbc3}
 </head>
 <body>
 <canvas id="c" tabindex="0" role="img" aria-label="Roxie Run. Press space or tap to jump, down arrow or swipe down to crawl."></canvas>
-<div class="bar"><a id="back" href="/play" hidden>Arcade</a><button id="mute" type="button" aria-pressed="false">Sound on</button><button id="fits" type="button">Outfits</button><button id="share" type="button" hidden>Share score</button></div>
+<div class="bar"><a id="back" data-arcade-back href="/play" hidden>Arcade</a><button id="mute" type="button" aria-pressed="false">Sound on</button><button id="fits" type="button">Outfits</button><button id="share" type="button" hidden>Share score</button></div>
 <dialog id="closet" aria-labelledby="ct"><h1 id="ct">Roxie's outfits</h1><p id="total"></p><div class="fits" id="rack"></div><form method="dialog"><button class="done">Done</button></form></dialog>
 <p class="sr" role="status" id="say"></p>
 
@@ -293,7 +302,7 @@ function press(){
  if(s.state==='run'){if(s.y===0)SND.jump();E.press(s);return}
  if(s.state==='over'&&s.caught<.9)return;
  layout();s=E.start(s);izzy=0;pops=[];bits=[];sign=0;$('fits').hidden=true;$('share').hidden=true;$('say').textContent=''}
-function over(){const m=E.metres(s),rec=m>best;if(rec){best=m;store('roxierun:best',m)}s.record=rec;const had=total;total+=s.got;store('roxierun:socks',total);s.won='';for(const[k,f]of Object.entries(FIT))if(had<f.need&&total>=f.need){s.won=f.name;wear=k;store('roxierun:wear',k)}$('fits').hidden=false;$('share').hidden=false;$('say').textContent=`Caught at ${m} metres with ${s.got} socks.${s.won?` New outfit: ${s.won}.`:''}`}
+function over(){window.arcadeTrack?.('finish',{score:E.metres(s)});const m=E.metres(s),rec=m>best;if(rec){best=m;store('roxierun:best',m)}s.record=rec;const had=total;total+=s.got;store('roxierun:socks',total);s.won='';for(const[k,f]of Object.entries(FIT))if(had<f.need&&total>=f.need){s.won=f.name;wear=k;store('roxierun:wear',k)}$('fits').hidden=false;$('share').hidden=false;$('say').textContent=`Caught at ${m} metres with ${s.got} socks.${s.won?` New outfit: ${s.won}.`:''}`}
 
 function burst(X,Y,cols){if(calm)return;for(let i=0;i<12;i++)bits.push({x:X,y:Y,vx:80+Math.random()*320,vy:-120-Math.random()*320,c:cols[i%cols.length],t:0,r:Math.random()*6})}
 function tick(dt){

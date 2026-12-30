@@ -12,9 +12,9 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Blunder of the Day: play it better than Jett',
     description,
-    images: [{ url: '/og/default.png', width: 1200, height: 630 }],
+    images: [{ url: '/og/blunder-of-the-day.png', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', images: ['/og/default.png'] },
+  twitter: { card: 'summary_large_image', images: ['/og/blunder-of-the-day.png'] },
 };
 
 export default function BlunderPage() {

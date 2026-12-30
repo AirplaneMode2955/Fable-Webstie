@@ -24,22 +24,23 @@ export type Stat = {
   format: (v: number) => string;
 };
 
-// Stable facts only — nothing that shifts week to week.
+// Slow-moving facts, last checked December 2026 (titles through 2025-26). Titles change each May;
+// grounds change when clubs build. Everton play at Hill Dickinson Stadium, not Goodison.
 export const CLUBS: Club[] = [
-  { name: 'Arsenal', founded: 1886, capacity: 60704, titles: 13 },
-  { name: 'Aston Villa', founded: 1874, capacity: 42657, titles: 7 },
+  { name: 'Arsenal', founded: 1886, capacity: 60704, titles: 14 },
+  { name: 'Aston Villa', founded: 1874, capacity: 42785, titles: 7 },
   { name: 'Chelsea', founded: 1905, capacity: 40173, titles: 6 },
-  { name: 'Everton', founded: 1878, capacity: 39414, titles: 9 },
-  { name: 'Liverpool', founded: 1892, capacity: 61276, titles: 19 },
-  { name: 'Manchester City', founded: 1880, capacity: 53400, titles: 10 },
+  { name: 'Everton', founded: 1878, capacity: 52769, titles: 9 },
+  { name: 'Liverpool', founded: 1892, capacity: 61276, titles: 20 },
+  { name: 'Manchester City', founded: 1880, capacity: 61038, titles: 10 },
   { name: 'Manchester United', founded: 1878, capacity: 74310, titles: 20 },
-  { name: 'Newcastle United', founded: 1892, capacity: 52305, titles: 4 },
+  { name: 'Newcastle United', founded: 1892, capacity: 52258, titles: 4 },
   { name: 'Tottenham Hotspur', founded: 1882, capacity: 62850, titles: 2 },
   { name: 'Nottingham Forest', founded: 1865, capacity: 30404, titles: 1 },
   { name: 'Wolverhampton', founded: 1877, capacity: 31750, titles: 3 },
   { name: 'West Ham United', founded: 1895, capacity: 62500, titles: 0 },
   { name: 'Leeds United', founded: 1919, capacity: 37645, titles: 3 },
-  { name: 'Sunderland', founded: 1879, capacity: 49000, titles: 6 },
+  { name: 'Sunderland', founded: 1879, capacity: 48707, titles: 6 },
 ];
 
 export const STATS: Stat[] = [
@@ -171,7 +172,8 @@ export function correctOrder(stat: Stat, clubs: Club[]): Club[] {
 /** Which positions in `order` already match the true sort — Wordle-style "in the right spot". */
 export function correctFlags(stat: Stat, order: Club[]): boolean[] {
   const target = correctOrder(stat, order);
-  return order.map((club, i) => target[i]?.name === club.name);
+  // compare the stat, not the name: clubs that tie are right in either order
+  return order.map((club, i) => target[i]?.[stat.key] === club[stat.key]);
 }
 
 export function score(flags: boolean[]): number {

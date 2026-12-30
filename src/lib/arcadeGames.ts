@@ -85,6 +85,15 @@ export const arcadeGames: ArcadeGame[] = [
     mode: 'hosted',
   },
   {
+    slug: 'gut-check',
+    title: 'Gut Check',
+    blurb:
+      'Five rounds a day on marketing instinct. Which headline really won the test? Which line did a machine write? The real result comes with every answer.',
+    tags: ['Game', 'Marketing', 'Daily'],
+    year: '2026',
+    mode: 'route',
+  },
+  {
     slug: 'mini-chess',
     title: 'Mini Chess',
     blurb:

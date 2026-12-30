@@ -1,5 +1,6 @@
 'use client';
 
+import { arcadeTrack } from '@/lib/arcadeTrack';
 import { useEffect, useMemo, useState } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
 import {
@@ -89,6 +90,7 @@ export default function TableTalk() {
     setFlags(f);
     setLocked(true);
     if (mode === 'daily') {
+      arcadeTrack('finish', 'table-talk', { score: score(f) });
       setState((prev) => {
         const updated = recordDaily(prev, today, score(f));
         saveState(updated);
@@ -99,6 +101,7 @@ export default function TableTalk() {
 
   async function shareResult() {
     if (!flags) return;
+    arcadeTrack('share', 'table-talk');
     const text = shareText(today, flags);
     const nav = typeof navigator !== 'undefined' ? navigator : undefined;
     if (nav && typeof nav.share === 'function') {

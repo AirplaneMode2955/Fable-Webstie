@@ -10,7 +10,9 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Chess Stats — Jett Iverson',
     description: 'Rating history, openings, rivals and more, pulled live from Chess.com.',
+    images: [{ url: '/og/chess-stats.png', width: 1200, height: 630 }],
   },
+  twitter: { card: 'summary_large_image', images: ['/og/chess-stats.png'] },
 };
 
 export default function ChessPage() {

@@ -12,9 +12,9 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Brilliant Moves: find the sacrifice',
     description,
-    images: [{ url: '/og/default.png', width: 1200, height: 630 }],
+    images: [{ url: '/og/brilliant-moves.png', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', images: ['/og/default.png'] },
+  twitter: { card: 'summary_large_image', images: ['/og/brilliant-moves.png'] },
 };
 
 export default function BrilliantPage() {

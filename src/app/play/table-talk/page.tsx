@@ -11,9 +11,9 @@ export const metadata: Metadata = {
     title: 'Table Talk — a daily football ranking game',
     description:
       'Five clubs, one hidden stat. Drag them into order. One shot a day.',
-    images: [{ url: '/og/default.png', width: 1200, height: 630 }],
+    images: [{ url: '/og/table-talk.png', width: 1200, height: 630 }],
   },
-  twitter: { card: 'summary_large_image', images: ['/og/default.png'] },
+  twitter: { card: 'summary_large_image', images: ['/og/table-talk.png'] },
 };
 
 export default function TableTalkPage() {

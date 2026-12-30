@@ -1,5 +1,6 @@
 'use client';
 
+import { arcadeTrack } from '@/lib/arcadeTrack';
 import { useEffect, useRef, useState } from 'react';
 import puzzleData from '@/lib/brilliant/puzzles.json';
 import {
@@ -146,6 +147,7 @@ export default function Brilliant() {
     setAttempt(next);
     if (practice) return;
     write(TRY_KEY, next);
+    if ((next.done || isOut(next)) && !attempt.done && !isOut(attempt)) arcadeTrack('finish', 'brilliant-moves', { result: next.done === 'solved' ? 'win' : 'loss' });
     // Running out counts as today played, even if they never come back for more tries.
     if (next.done || isOut(next)) {
       const s = recordDaily(streak, today!, next.done === 'solved' ? Math.max(0, MAX_TRIES - misses(next)) : 0);
@@ -232,6 +234,7 @@ export default function Brilliant() {
   }
 
   async function share() {
+    arcadeTrack('share', 'brilliant-moves');
     const text = shareText(today!, p, attempt);
     if (navigator.share) {
       try {

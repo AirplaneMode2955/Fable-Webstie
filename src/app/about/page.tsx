@@ -103,7 +103,7 @@ const timelineEvents: TimelineEvent[] = [
     date: 'December 2026',
     title: "Bachelor's Degree",
     description:
-      "On track to graduate from Utah State University with a Bachelor's degree in December 2026.",
+      "Graduated from Utah State University with a Bachelor's degree in Marketing.",
     category: 'education',
   },
 ];
@@ -159,8 +159,8 @@ export default function AboutPage() {
                 sense of what I actually want to build.
               </p>
               <p>
-                Now I&apos;m finishing a marketing degree at Utah State and running marketing at
-                The Insurance Center, where I plan to keep learning and stacking experience. On the
+                Now I have a marketing degree from Utah State and run marketing at The Insurance
+                Center, where I plan to keep learning and stacking experience. On the
                 side I&apos;m obsessed with AI: building systems that make repetitive work
                 disappear, and teaching myself how far they can go. I married my best friend,
                 Izzy, in August 2025. We have a husky rottweiler mix named Roxie who runs the house.

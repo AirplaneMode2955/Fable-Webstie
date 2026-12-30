@@ -60,7 +60,7 @@ type Status = { kind: 'loading'; done: number; total: number } | { kind: 'error'
 
 function Card({ title, sub, children, className = '', aside }: { title: string; sub?: string; children: React.ReactNode; className?: string; aside?: React.ReactNode }) {
   return (
-    <section className={`rounded-2xl border border-white/5 bg-surface-container-low p-5 md:p-6 ${className}`}>
+    <section className={`min-w-0 rounded-2xl border border-white/5 bg-surface-container-low p-5 md:p-6 ${className}`}>
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-headline text-xl text-on-surface">{title}</h2>

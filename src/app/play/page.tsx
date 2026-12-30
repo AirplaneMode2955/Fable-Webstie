@@ -4,16 +4,17 @@ import FadeIn from '@/components/FadeIn';
 import { featuredGames, archivedGames } from '@/lib/arcadeGames';
 import { GameIcon } from '@/components/icons/ArcadeIcons';
 import PageHero from '@/components/PageHero';
+import TodayShelf from '@/components/TodayShelf';
 
 export const metadata: Metadata = {
   title: 'Play',
   alternates: { canonical: '/play' },
   description:
-    "The Arcade — small games and toys Jett Iverson has built, plus Gut Check, a daily test of marketing instinct.",
+    "The Arcade: free games and toys Jett Iverson has built, with six new daily puzzles every midnight. Golf, chess, birthdays, football and marketing.",
   openGraph: {
     title: 'Play — The Arcade',
     description:
-      'Small games and toys Jett Iverson built for the fun of it, plus Gut Check, a daily marketing-instinct test.',
+      'Small games and toys Jett Iverson built for the fun of it, with six new daily puzzles every midnight.',
     images: [{ url: '/og/play.png', width: 1200, height: 630 }],
   },
   twitter: { card: 'summary_large_image', images: ['/og/play.png'] },
@@ -44,34 +45,16 @@ export default function PlayPage() {
             </div></>}
       >
             <p className="text-on-surface-variant text-xl max-w-xl">
-              Small things I&apos;ve built for the fun of building them — card games,
-              simulators, and one daily test of marketing instinct.
+              Small things I&apos;ve built for the fun of building them — golf, chess,
+              cards, and six quick games that change every day.
             </p>
       </PageHero>
 
-      {/* ── Gut Check — compact daily strip ── */}
-      <section className="px-8 pt-10 bg-background">
+      {/* ── Today: every daily game in one row ── */}
+      <section className="px-6 md:px-8 pt-12 bg-background">
         <div className="max-w-screen-2xl mx-auto">
           <FadeIn>
-            <Link
-              href="/play/gut-check"
-              className="group flex flex-wrap items-center gap-x-5 gap-y-3 bg-surface-container-high rounded-2xl border border-white/[0.08] px-6 py-4 hover:border-primary/25 transition-colors"
-            >
-              <span className="text-2xl" aria-hidden="true">
-                🟩🟩🟩⬜🟩
-              </span>
-              <span className="font-label text-[10px] uppercase tracking-luxe px-2.5 py-1 bg-primary-container text-on-primary-container rounded-full">
-                Daily
-              </span>
-              <span className="font-headline italic text-xl text-primary">Gut Check</span>
-              <span className="text-on-surface-variant text-sm flex-1 min-w-[12rem]">
-                Which headline won? Which line did a machine write? Five rounds.
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-primary font-label text-xs uppercase tracking-luxe group-hover:text-primary-fixed transition-colors">
-                Play today
-                <span className="material-symbols-outlined text-sm">arrow_forward</span>
-              </span>
-            </Link>
+            <TodayShelf />
           </FadeIn>
         </div>
       </section>

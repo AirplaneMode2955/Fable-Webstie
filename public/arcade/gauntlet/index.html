@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#0f150f" />
 <title>Gauntlet — 5×5 chess where you earn your army</title>
+<meta name="description" content="5×5 chess where you start with a king and a pawn. Every win earns a real piece, but the bot grows too and plays stronger each round. One loss ends it.">
+<link rel="canonical" href="https://jettiverson.com/play/gauntlet">
+<meta property="og:title" content="Gauntlet">
+<meta property="og:description" content="5×5 chess where you start with a king and a pawn. Every win earns a real piece, but the bot grows too and plays stronger each round. One loss ends it.">
+<meta property="og:url" content="https://jettiverson.com/play/gauntlet">
+<meta property="og:image" content="https://jettiverson.com/og/gauntlet.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script defer src="../shell.js"></script>
 <!--
   Gauntlet: 5x5 chess as a run. You start with a king and a pawn; every win earns a real piece
   (pick 1 of 3, place it on your back two rows). The bot adds a piece each round, stays a little ahead
@@ -215,6 +225,7 @@
 
   <!-- ============ HOME ============ -->
   <section id="home" class="card">
+    <a data-arcade-back href="/play" hidden style="color:var(--muted,#a9b5a4);text-decoration:none;font-size:13px;font-weight:600">&larr; Arcade</a>
     <div class="kicker">Arcade · Gauntlet</div>
     <h1 style="font-size:32px;margin-top:4px;">Start with a king and a pawn.</h1>
     <p class="muted mt-s" style="font-size:14px;line-height:1.5;">
@@ -1137,6 +1148,7 @@
     }
     store.set('stats', st);
     save();
+    if (r === 'l' || run.cleared) window.arcadeTrack?.('finish', { result: r === 'l' ? 'loss' : 'win', score: run.round });
   }
 
   function afterGame() {

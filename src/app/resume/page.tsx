@@ -82,7 +82,7 @@ const education = [
     subtitle: 'Jon M. Huntsman School of Business',
     location: 'Logan, UT',
     degree: 'Bachelor of Science, Major: Marketing',
-    period: 'Fall 2024 – December 2026 (Expected)',
+    period: 'Fall 2024 – December 2026',
     bullets: [
       'GPA: 3.74 while working 25 hours per week',
       'Academic Scholarship recipient',

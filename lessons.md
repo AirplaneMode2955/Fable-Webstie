@@ -53,3 +53,6 @@
 - Retro Open: the duck stays a mystery. Never say how good he is, how he plays or how to beat him, just THE FINAL BOSS is a DUCK and a tee off button.
 - Retro Open's duck: about 11 under in the first match, 12 or 13 under once he has been beaten (`duckGoal`). Winning should take near perfect golf. Never say in the game how good he is.
 - Retro Open replays always show the player (and Roxie) when they are in frame, and drives show their yardage mid-screen as the ball stops.
+- Play page: Gut Check is not the lead. The top of the page is the Today row with every daily game (`src/lib/dailies.ts`), and Gut Check sits on the normal shelf. A new daily goes in that list.
+- Gut Check: "which won" results are real published tests with a named source. Never invent a number. Birthdle: only add people whose birth date has been checked.
+- Every hosted game loads `public/arcade/shell.js` (Arcade link on phones, play counts) and needs its own `public/og/<slug>.png`. Run `scripts/generate-og.mjs` for a new game; a test checks both.

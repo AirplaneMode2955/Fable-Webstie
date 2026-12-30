@@ -63,7 +63,7 @@ const experience = [
 const education = [
   {
     school: 'Utah State University — Jon M. Huntsman School of Business',
-    period: 'Fall 2024 – December 2026 (Expected)',
+    period: 'Fall 2024 – December 2026',
     detail: 'Bachelor of Science, Major: Marketing — Logan, UT',
     bullets: [
       'GPA: 3.74 while working 25 hours per week',

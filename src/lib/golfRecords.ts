@@ -125,11 +125,16 @@ export type Winner = { n: string; say: string; r: number; at: string };
 
 const RUDE = ['FUCK', 'SHIT', 'CUNT', 'BITCH', 'NIGG', 'FAGG', 'FAGOT', 'RAPE', 'NAZI', 'HITLER', 'PENIS', 'VAGINA', 'PUSSY', 'WHORE', 'SLUT', 'COCK', 'DICK', 'RETARD', 'KKK'];
 
+/** Names not fit for a public board, look-alike digits included. Play Me in Chess uses it too. */
+export function isRude(name: string): boolean {
+  const flat = name.toUpperCase().replace(/0/g, 'O').replace(/[1!]/g, 'I').replace(/3/g, 'E').replace(/[4@]/g, 'A').replace(/[5$]/g, 'S').replace(/[^A-Z]/g, '');
+  return RUDE.some(w => flat.includes(w));
+}
+
 /** Ten letters or numbers, or null if it is empty or not fit for the board. */
 export function boardName(v: unknown): string | null {
   const n = String(typeof v === 'string' ? v : '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').replace(/ +/g, ' ').trim().slice(0, 10).trim();
-  const flat = n.replace(/ /g, '').replace(/0/g, 'O').replace(/1/g, 'I').replace(/3/g, 'E').replace(/4/g, 'A').replace(/5/g, 'S');
-  return !n || RUDE.some(w => flat.includes(w)) ? null : n;
+  return !n || isRude(n) ? null : n;
 }
 
 /** A round's shots, as the game packs them, or '' if they do not fit the card. The game reads them again just as carefully before it draws anything. */

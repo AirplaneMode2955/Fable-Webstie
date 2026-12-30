@@ -4,6 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Retro Open</title>
+<meta name="description" content="Pixel golf from behind a stick golfer. Read the wind, pull back, nail the timing, then bend the ball in the air. Play nine holes against pros like Lion Forest and Bison DeShampoo, walk six holes along the ocean cliffs, tour the seven wonders of the world, or take on three brutal daily holes and send your scorecard to a friend. Beat twenty-one heads, YouTubers included, in match play, and earn costumes for the locker room, where the hot dog suit lives.">
+<link rel="canonical" href="https://jettiverson.com/play/retro-open">
+<meta property="og:title" content="Retro Open">
+<meta property="og:description" content="Pixel golf from behind a stick golfer. Read the wind, pull back, nail the timing, then bend the ball in the air. Play nine holes against pros like Lion Forest and Bison DeShampoo, walk six holes along the ocean cliffs, tour the seven wonders of the world, or take on three brutal daily holes and send your scorecard to a friend. Beat twenty-one heads, YouTubers included, in match play, and earn costumes for the locker room, where the hot dog suit lives.">
+<meta property="og:url" content="https://jettiverson.com/play/retro-open">
+<meta property="og:image" content="https://jettiverson.com/og/retro-open.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script defer src="../shell.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -162,6 +172,7 @@ body[data-look=pocket] :is(#bag button,#swing,.btns button):not(.alt,.dark){box-
   <p id="tnote" role="status"></p><p>Twenty-one suspiciously familiar golfers. One stick golfer.</p>
   <div class="btns"><button id="cont" hidden>CONTINUE</button><button id="contm" hidden>MATCH</button><button id="day2">PLAY THE DAILY</button><button id="wild" class="alt">RANDOM 9</button><button id="tours" class="alt">TOURNAMENTS</button><button id="prac" class="alt">PRACTICE</button><button id="lock" class="alt">LOCKER ROOM</button></div>
   <button id="opts" class="opts">HELP &amp; SETTINGS</button>
+  <a data-arcade-back href="/play" hidden style="font-family:'Press Start 2P',monospace;color:var(--cream);font-size:10px;margin-inline:auto;text-underline-offset:5px;text-shadow:0 2px 0 var(--night)">ARCADE</a>
 </div></div>
 <div class="screen" id="sheet"><div id="body"></div></div>
 <script id="engine">
@@ -1931,7 +1942,7 @@ function standings(day){
 }
 /* ---------- the streak ---------- */
 const days=()=>{const d=store('days');return d&&typeof d==='object'&&!Array.isArray(d)?d:{}};
-function played(day,r){const d=days();if(d[day]!=null)return;d[day]=r;store('days',d);award(E.keepUp(wal,streak().now));stash()}
+function played(day,r){const d=days();if(d[day]!=null)return;d[day]=r;store('days',d);window.arcadeTrack?.('finish',{mode:'daily',score:r});award(E.keepUp(wal,streak().now));stash()}
 const streak=()=>E.streakOf(Object.keys(days()).map(Number),today());
 function calendar(){
   const d=days(),t=today(),k=streak(),wd=new Date().getDay(),first=t-wd-21,next=Object.values(E.WARDROBE).filter(q=>q.streak>(wal.streak||0)).sort((a,b)=>a.streak-b.streak)[0];
@@ -2780,6 +2791,7 @@ function matchHole(say){
   sheet('<h2>'+(say==='win'?'YOU WIN THE HOLE':say==='lose'?f.split(' ')[0]+' WINS THE HOLE':'HOLE HALVED')+'</h2>'+versus()+rib(f,st.up<0||!st.up&&say!=='win'?'u':'d')+'<p>'+(st.left?st.left+' to play.':'Still level. Next hole won takes the match.')+'</p>'+purse(),[['NEXT HOLE',nextHole],['QUIT',title,1]]);paintHeads();
 }
 function matchOver(st){
+  window.arcadeTrack?.('finish',{mode:'match',result:st.win?'win':'loss'});
   if(roundR.mode)return modeOver(st);
   const i=roundR.foe,b=beaten(),f=E.LADDER[i],first=st.win&&E.fresh(wal,i),boss=first&&i===E.DUCK-1,top=first&&i===E.LADDER.length-1,shot=shotSay();
   if(st.win&&i===E.DUCK){const b0=store('boss'),d=new Date(),p=n=>String(n).padStart(2,'0');if(roundR.sc&&roundR.sc.length===roundR.res.length&&(!b0||!b0.up))store('boss',{h:roundR.hs,s:roundR.sc,say:st.say,rel:roundR.sc.reduce((a,v,j)=>a+v-E.hole(roundR.hs[j]).par,0),at:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())})}
@@ -2973,6 +2985,7 @@ async function install(){
 const nudge=()=>{const n=store('nudged')||0;if(!canInstall()||n>2||!matchMedia('(pointer:coarse)').matches)return '';store('nudged',n+1);return '<p class="dim">Want this on your home screen? It plays with no signal. Look in Help &amp; Settings.</p>'};
 if(self===top&&'serviceWorker'in navigator&&/^http/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 function finalScreen(){
+  if(!roundR.told){roundR.told=1;window.arcadeTrack?.('finish',{mode:'round',result:roundR.result==='win'?'win':'loss'})}
   phase='sheet';const gpk=roundR.week?packRound():'';const b=E.board(roundR),me=b.find(r=>r.me),win=roundR.result==='win',key='best'+roundR.kind,old=store(key),rec=old==null||me.rel<old;const wk=roundR.week,late=wk&&wk!==week(),list=recs(roundR.kind,wk),hit=enterOn(roundR.kind,list,me.rel,store('name'),{h:roundR.holes,s:roundR.mine}),cname=COURSES.find(q=>q[0]===roundR.kind)[1];if(hit.at>=0)keep5(roundR.kind,hit.l,wk);if(gpk){const o=store('ghost');if(!o||o.w!==wk||E.sum(roundR.mine)<=E.sum(o.s))store('ghost',{w:wk,s:roundR.mine,g:gpk})}if(rec)store(key,me.rel);store('round',null);{const c=E.career(store('stats'));c.rounds++;if(win)c.wins++;store('stats',c)}if(win)roundR.kind===E.MAJOR?bonus('Won The Major',15):bonus('Won the tournament',E.FIELDS[roundR.lv||0].pay);if(win)award(E.feat(wal,{9:'utah',[E.COURSE]:'beach',[E.WONDERS]:'wonders',[E.MAJOR]:'major',[E.NEON]:'neon'}[roundR.kind]));const sb=shared&&!late&&shared[roundR.kind],mine={h:roundR.holes,s:roundR.mine,...(gpk?{g:gpk}:{})},sh=sb?enterOn(roundR.kind,sb,me.rel,store('name'),mine):null,on=sh?sh.at>=0:hit.at>=0,pos=sh||hit;
   const lead1=b.find(r=>!r.me).name,h=win?'YOU WON THE '+cname.replace(/^THE /,''):roundR.lostTo?'LOST IN THE PLAYOFF':'YOU FINISHED '+(b.filter(r=>r.pos===me.pos).length>1?'T':'')+me.pos+' OF 16';
   sheet((win?'<canvas id="cupc" width="44" height="42" style="width:132px;height:126px"></canvas>':'')+'<h2>'+h+'</h2><p>'+(win?lead1+' would like a word with the equipment officials.':(roundR.lostTo||lead1)+' lifts the trophy.')+'</p>'+ghostLine(1)+nudge()+(late?'<p class="hot">That was last week&rsquo;s course. The board has moved on, but your trophy case has not.</p>':'')+purse()+(on?'<div class="newrec"><h3>'+(pos.at===0?'NEW '+cname.replace(/^THE /,'')+' RECORD':'YOU MADE THE '+cname.replace(/^THE /,'')+' BOARD')+'</h3><p class="nm"><label for="nm">PUT YOUR NAME UP</label><input id="nm" maxlength="10" autocomplete="nickname" autocapitalize="characters" spellcheck="false" placeholder="YOUR NAME"></p>'+(sh?'<div class="btns" style="position:static;padding:0;margin:0 0 10px;background:none"><button id="postit">POST IT TO THE BOARD</button></div><p class="dim" id="posted" role="status">Everyone who plays will see this name and score.</p>':'')+recTable(pos.l,pos.at)+'</div>':'')+'<div class="cols"><div>'+card()+'</div><div>'+lead(10)+'</div></div>',

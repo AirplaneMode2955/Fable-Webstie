@@ -4,6 +4,16 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Read the Green</title>
+<meta name="description" content="A daily putting puzzle. Slingshot the ball, read the slope, sink it in as few strokes as you can. An early prototype.">
+<link rel="canonical" href="https://jettiverson.com/play/read-the-green">
+<meta property="og:title" content="Read the Green">
+<meta property="og:description" content="A daily putting puzzle. Slingshot the ball, read the slope, sink it in as few strokes as you can. An early prototype.">
+<meta property="og:url" content="https://jettiverson.com/play/read-the-green">
+<meta property="og:image" content="https://jettiverson.com/og/read-the-green.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script defer src="../shell.js"></script>
 <style>
   :root {
     --bg: #141c14;
@@ -100,6 +110,7 @@
 </head>
 <body>
   <div class="head">
+    <a data-arcade-back href="/play" hidden style="color:inherit;opacity:.8;text-decoration:none;font-size:13px;margin:0 auto">&larr; Arcade</a>
     <div class="kick">The Arcade · Daily</div>
     <h1>Read the Green</h1>
     <div class="sub" id="sub">Green · —</div>
@@ -447,6 +458,7 @@
     var rel = n - state.par;
     var word = rel <= -2 ? 'Eagle.' : rel === -1 ? 'Birdie.' : rel === 0 ? 'Par.' : rel === 1 ? 'Bogey.' : 'In the hole.';
     var pen = state.penalties ? ' (' + state.penalties + ' penalty)' : '';
+    window.arcadeTrack?.('finish', { score: n });
     elWin.textContent = word + ' ' + n + (n === 1 ? ' stroke.' : ' strokes.') + pen;
   }
 

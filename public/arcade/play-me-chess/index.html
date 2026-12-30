@@ -4,6 +4,16 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Play Me in Chess — The Eldrick</title>
+<meta name="description" content="A chess bot trained on 311 of my real games — it plays my openings, at my strength, with my habits. Beat &#x27;The Eldrick&#x27; if you can.">
+<link rel="canonical" href="https://jettiverson.com/play/play-me-chess">
+<meta property="og:title" content="Play Me in Chess">
+<meta property="og:description" content="A chess bot trained on 311 of my real games — it plays my openings, at my strength, with my habits. Beat &#x27;The Eldrick&#x27; if you can.">
+<meta property="og:url" content="https://jettiverson.com/play/play-me-chess">
+<meta property="og:image" content="https://jettiverson.com/og/play-me-chess.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script defer src="../shell.js"></script>
 <!--
   Play Me in Chess — a chess bot tuned to play like Jett Iverson ("EldrickLover").
   Opening book + style params derived from 311 real Chess.com games (2021-2026).
@@ -167,6 +177,7 @@
 
   <!-- ============ SETUP ============ -->
   <section id="setup" class="card">
+    <a data-arcade-back href="/play" hidden style="color:var(--muted,#a9b5a4);text-decoration:none;font-size:13px;font-weight:600">&larr; Arcade</a>
     <div class="row spread">
       <div>
         <div class="kicker">Play Me in Chess</div>
@@ -255,7 +266,7 @@
     </div>
 
     <div class="mt-l">
-      <div class="kicker">Leaderboard — fewest moves to beat me</div>
+      <div class="kicker" id="lbTitle">Leaderboard: fewest moves to beat me</div>
       <ol class="lbList" id="lbList"></ol>
       <div id="lbEntry" class="hidden mt">
         <p style="font-size:13px;color:var(--good);font-weight:700;">Top 5! Add your name:</p>
@@ -971,6 +982,7 @@ function finish(kind) {
   const rec = LS.get('rec', { w: 0, l: 0, d: 0 });
   if (draw) rec.d++; else if (youWin) rec.w++; else rec.l++;
   LS.set('rec', rec);
+  window.arcadeTrack?.('finish', { result: draw ? 'draw' : youWin ? 'win' : 'loss' });
 
   const n = Math.ceil(game.history().length / 2);
   endEl.classList.remove('hidden'); gameEl.classList.add('hidden');
@@ -996,9 +1008,9 @@ function finish(kind) {
 }
 
 /* ---- leaderboard ---- */
-async function fetchLeaderboard() {
+async function fetchLeaderboard(diffIdx) {
   try {
-    const res = await fetch('/api/chess-leaderboard', { cache: 'no-store' });
+    const res = await fetch('/api/chess-leaderboard?difficulty=' + encodeURIComponent(DIFF[diffIdx].name), { cache: 'no-store' });
     const data = await res.json();
     return { scores: Array.isArray(data.scores) ? data.scores : [], error: data.error || null };
   } catch { return { scores: [], error: 'network' }; }
@@ -1006,14 +1018,14 @@ async function fetchLeaderboard() {
 function renderLeaderboardList(scores, error) {
   lbList.innerHTML = '';
   if (!scores.length) {
-    const msg = error ? "Leaderboard's offline right now." : "Nobody's beaten me yet. Be the first.";
+    const msg = error ? "Leaderboard's offline right now." : "Nobody's beaten me at this level yet. Be the first.";
     lbList.innerHTML = `<p class="lbEmpty">${msg}</p>`;
     return;
   }
   for (const s of scores) {
     const li = document.createElement('li');
     const name = document.createElement('span'); name.className = 'lbName'; name.textContent = s.name || '—';
-    const meta = document.createElement('span'); meta.className = 'lbMeta'; meta.textContent = s.difficulty || '';
+    const meta = document.createElement('span'); meta.className = 'lbMeta'; meta.textContent = s.color ? 'as ' + s.color : '';
     const moves = document.createElement('span'); moves.className = 'lbMoves';
     moves.textContent = s.moves + (s.moves === 1 ? ' move' : ' moves');
     li.append(name, meta, moves);
@@ -1022,10 +1034,12 @@ function renderLeaderboardList(scores, error) {
 }
 async function offerLeaderboard(youWin, moves, diffIdx, humanColor) {
   lbEntry.classList.add('hidden');
-  const { scores, error } = await fetchLeaderboard();
+  $('#lbTitle').textContent = 'Leaderboard: fewest moves to beat ' + DIFF[diffIdx].name;
+  const line = game.history(); // the server plays these again to check the win
+  const { scores, error } = await fetchLeaderboard(diffIdx);
   renderLeaderboardList(scores, error);
   if (!youWin || error) return;
-  const qualifies = scores.length < 5 || moves <= scores[scores.length - 1].moves;
+  const qualifies = scores.length < 5 || moves < scores[scores.length - 1].moves;
   if (!qualifies) return;
   lbEntry.classList.remove('hidden');
   lbName.value = '';
@@ -1038,7 +1052,7 @@ async function offerLeaderboard(youWin, moves, diffIdx, humanColor) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name, moves,
+          name, game: line,
           difficulty: DIFF[diffIdx].name,
           color: humanColor === 'w' ? 'White' : 'Black',
         }),
@@ -1049,7 +1063,7 @@ async function offerLeaderboard(youWin, moves, diffIdx, humanColor) {
         lbEntry.classList.add('hidden');
         toast('Saved — nice game');
       } else {
-        toast('Could not save — try again');
+        toast(data.error === 'name' ? 'Try a different name' : 'Could not save. Try again');
       }
     } catch {
       toast('Could not save — try again');

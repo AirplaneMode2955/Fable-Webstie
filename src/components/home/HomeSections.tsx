@@ -76,7 +76,7 @@ export function AboutSection() {
           <div className="md:col-span-7">
             <Eyebrow index="01">About</Eyebrow>
             <h2 className="font-headline italic text-5xl md:text-7xl text-primary mb-10 leading-[1.02]">
-              <SplitText text="Marketing student." className="block" />
+              <SplitText text="Marketing grad." className="block" />
               <span className="block">
                 <InkUnderline variant="flick" delay={0.5}>
                   <SplitText text="AI-driven." delay={0.15} />
@@ -85,7 +85,7 @@ export function AboutSection() {
             </h2>
             <ScrollText
               className="font-headline text-2xl md:text-[2rem] text-on-surface leading-[1.35] mb-10"
-              text="Studying Marketing at Utah State University's Huntsman School of Business, graduating December 2026 with a 3.74 GPA while working full time. Director of Marketing at The Insurance Center, where I lead SEO, GEO, and AI innovation across the company's entire marketing operation."
+              text="Graduated from Utah State University's Huntsman School of Business in December 2026 with a Marketing degree and a 3.74 GPA, while working full time. Director of Marketing at The Insurance Center, where I lead SEO, GEO, and AI innovation across the company's entire marketing operation."
             />
             <FadeIn>
               <Button href="/about" variant="ghost" icon="arrow_forward">My Story</Button>
@@ -122,7 +122,7 @@ const background = [
     icon: 'school',
     org: 'Utah State University',
     title: 'B.S. Marketing',
-    meta: 'Jon M. Huntsman School of Business · Dec 2026',
+    meta: 'Jon M. Huntsman School of Business · Graduated Dec 2026',
     items: ['GPA 3.74 · Academic Scholarship', 'ProSales Member', 'Google Ads Certified', 'Meta Business Suite Certified'],
     from: 70,
   },
@@ -131,7 +131,7 @@ const background = [
 export function BackgroundSection() {
   const reduce = useReducedMotion();
   return (
-    <section className="py-24 md:py-32 px-6 md:px-8 bg-background">
+    <section className="py-24 md:py-32 px-6 md:px-8 bg-background overflow-x-clip">
       <div className="max-w-screen-2xl mx-auto">
         <Eyebrow index="02">Background</Eyebrow>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto [perspective:1400px]">
@@ -344,6 +344,15 @@ const builds: Build[] = [
     href: '/play/play-me-chess',
     cta: 'Play it',
     image: '/projects/chess.jpg',
+  },
+  {
+    kind: 'For fun',
+    title: 'Retro Open',
+    description: 'Pixel golf with a new three-hole Daily every midnight, shared leaderboards, and a wall of rivals to beat. Works with no signal.',
+    tags: ['Game', 'Golf', 'Canvas'],
+    href: '/play/retro-open',
+    cta: 'Play it',
+    image: '/projects/retro-open.jpg',
   },
   {
     kind: 'For fun',

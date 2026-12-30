@@ -48,6 +48,21 @@ describe('puzzle pool integrity', () => {
   });
 });
 
+describe('honest results', () => {
+  it('every result names a real source', () => {
+    for (const r of pool) if (r.type === 'which-won') expect(r.source, String(r.id)).not.toMatch(/illustrative|example|tbd/i);
+  });
+  it('ids of removed rounds are never reused', () => {
+    for (const id of [2, 3, 4, 5, 6, 7, 9, 10]) expect(pool.some((r) => r.id === id)).toBe(false);
+  });
+  it('neither side wins too often to guess', () => {
+    const ww = pool.filter((r) => r.type === 'which-won');
+    const a = ww.filter((r) => r.type === 'which-won' && r.winner === 'a').length / ww.length;
+    expect(a).toBeGreaterThan(0.35);
+    expect(a).toBeLessThan(0.65);
+  });
+});
+
 describe('schedule integrity', () => {
   it('keys look like YYYY-MM-DD and reference exactly a full puzzle of real ids', () => {
     const ids = new Set(pool.map((r) => r.id));
@@ -73,5 +88,17 @@ describe('generated daily puzzles are always complete', () => {
       expect(ids).toHaveLength(ROUNDS_PER_PUZZLE);
       expect(ids.every((id) => pool.some((r) => r.id === id))).toBe(true);
     }
+  });
+
+  it('no round comes back within six days, across a whole year', () => {
+    const last = new Map<number, number>();
+    for (let i = 0; i < 365; i++) {
+      const d = new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10);
+      for (const id of dailyRoundIds(d, pool, schedule)) {
+        if (last.has(id)) expect(i - last.get(id)!, `${id} on ${d}`).toBeGreaterThanOrEqual(7);
+        last.set(id, i);
+      }
+    }
+    expect(last.size).toBe(pool.length);
   });
 });
