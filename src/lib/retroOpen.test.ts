@@ -661,6 +661,13 @@ describe('Retro Open', () => {
     expect(st([1, -1, 0, 0, -1])).toMatchObject({ over: true, win: false });
   });
 
+  it('a match hole nobody finished goes down as one more than the other player', () => {
+    expect(E.matchCard(4, 5)).toEqual([4, 5, 0, 0]);
+    expect(E.matchCard(null, 3)).toEqual([4, 3, 1, 0]);
+    expect(E.matchCard(3, null)).toEqual([3, 4, 0, 1]);
+    expect(E.matchCard(null, null)).toBeNull();
+  });
+
   it('every head on the ladder is tougher and pays more than the last', () => {
     // every pro, then the duck
     expect(E.LADDER[E.DUCK]).toBe('WADDLE HAGEN');

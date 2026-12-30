@@ -1236,13 +1236,15 @@ function standoff(s,mine,foes){
   const live=foes.filter(f=>!f.done&&(s==null||f.strokes<s));if(s==null||live.length)return {say:'play',live};
   const level=foes.filter(f=>f.done&&f.strokes===s);return level.length?{say:'tie',level}:{say:'win'};
 }
+/* what a match hole goes down as: [you, them, yours is a guess, theirs is a guess]. Whoever never holed out gets one more than the other. null: did not finish */
+const matchCard=(me,foe)=>me==null&&foe==null?null:[me==null?foe+1:me,foe==null?me+1:foe,+(me==null),+(foe==null)];
 /* records: the five best scores on each course */
 const realHole=n=>Number.isInteger(n)&&(n>=0&&n<HOLES.length||n>=100&&n<100+FANTASY.length*10&&n%10<4||n>=NASTY&&n<NASTY+HOLES.length*10&&n%10<4),okCard=q=>Array.isArray(q.h)&&Array.isArray(q.s)&&q.h.length===q.s.length&&q.h.length<=9&&q.h.every(realHole)&&q.s.every(v=>Number.isInteger(v)&&v>0&&v<30);
 const RECS=5,records=(l,n=RECS)=>(Array.isArray(l)?l:[]).filter(q=>q&&Number.isInteger(q.r)&&Math.abs(q.r)<60).map(q=>({n:cleanName(String(q.n||''))||'YOU',r:q.r,...(okCard(q)?{h:q.h,s:q.s}:{})})).sort((a,b)=>a.r-b.r).slice(0,n);
 function enter(l,r,n,c,most=RECS){l=records(l,most);let i=l.findIndex(q=>r<q.r);if(i<0)i=l.length;if(i>=most)return {l,at:-1};l.splice(i,0,{n:cleanName(n||'')||'YOU',r,...(c&&okCard(c)?{h:c.h,s:c.s}:{})});return {l:l.slice(0,most),at:i}}
 /* every hole's trick shot earns one stamp, whichever version of the hole you did it on */
 const stampId=n=>n>=NASTY?Math.floor((n-NASTY)/10):n<100?n:n-n%10,SETS={utahtricks:HOLES.map((h,i)=>i),beachtricks:COAST.map(i=>100+i*10),stamps:WONDER.map(i=>100+i*10),neontricks:NEONS.map(i=>100+i*10)};
-root.RetroOpen={duckGoal,BALLS5,FAR5,TRICKS,trickDay,trickStart,trickInches,trickBest,inchSay,BET,betHole,betShots,betWon,handicap,capSay,clubCounts,favorite,GHOST,squeeze,ghostShot,ghostPack,ghostRead,ghostAt,cleanSave,tally,NEON,NEONS,where,crossings,clear,whenClear,MODES,TWIST,WEEK,BAR,weekOf,weekHoles,weekRound,stampId,SETS,STONE,chain,WONDERS,WONDER,GIZA,SHAPES,TUBERS,fresh,STYLE,rival,duckShot,WX,canWx,fronts,canBig,DUCK,streakOf,keepUp,career,track,FIELDS,stakes,stakeSay,FEATS,how,shelf,feat,feats,climb,MAJOR,MAJORS,MATCH,LADDER,RANGE,rungSkill,rungPay,matchRound,matchState,DUCK9,duckHole,drain,WILD,encore,rivalShot,standoff,records,enter,WARDROBE,wallet,owns,wages,bank,buy,wear,nextUp,dice,outcome,COAST,COURSE,hole,FANTASY,NASTY,CORNERS,daily,dayOf,pack,unpack,rank,cleanName,nearFt,pinOf,isChip,chipPath,chipPace,ground,G,SURF,CLUBS,HOLES,BALLS,PERKS,PROS,WATER,GREEN,FRINGE,SAND,FAIRWAY,TEE,ROUGH,DEEP,OUT,DRIVER,WEDGE,PUTTER,seeded,hash,surfAt,waterD,slopeAt,greenD,chain,start,has,lieOf,toPin,pinAim,canUse,reach,zones,needleSpeed,needle,grade,airTime,ring,shoot,BEND,GIMME,OVER,puttPath,puttPace,puttTell,heightAt,plan,forecast,windHelp,spinCtl,cupR,step,run,runOut,suggest,proHole,round,deal,land,dropOf,launch,parOf,board,shopAt,offers,take,callIt,tied,sum};
+root.RetroOpen={duckGoal,BALLS5,FAR5,TRICKS,trickDay,trickStart,trickInches,trickBest,inchSay,BET,betHole,betShots,betWon,handicap,capSay,clubCounts,favorite,GHOST,squeeze,ghostShot,ghostPack,ghostRead,ghostAt,cleanSave,tally,NEON,NEONS,where,crossings,clear,whenClear,MODES,TWIST,WEEK,BAR,weekOf,weekHoles,weekRound,stampId,SETS,STONE,chain,WONDERS,WONDER,GIZA,SHAPES,TUBERS,fresh,STYLE,rival,duckShot,WX,canWx,fronts,canBig,DUCK,streakOf,keepUp,career,track,FIELDS,stakes,stakeSay,FEATS,how,shelf,feat,feats,climb,MAJOR,MAJORS,MATCH,LADDER,RANGE,rungSkill,rungPay,matchRound,matchState,matchCard,DUCK9,duckHole,drain,WILD,encore,rivalShot,standoff,records,enter,WARDROBE,wallet,owns,wages,bank,buy,wear,nextUp,dice,outcome,COAST,COURSE,hole,FANTASY,NASTY,CORNERS,daily,dayOf,pack,unpack,rank,cleanName,nearFt,pinOf,isChip,chipPath,chipPace,ground,G,SURF,CLUBS,HOLES,BALLS,PERKS,PROS,WATER,GREEN,FRINGE,SAND,FAIRWAY,TEE,ROUGH,DEEP,OUT,DRIVER,WEDGE,PUTTER,seeded,hash,surfAt,waterD,slopeAt,greenD,chain,start,has,lieOf,toPin,pinAim,canUse,reach,zones,needleSpeed,needle,grade,airTime,ring,shoot,BEND,GIMME,OVER,puttPath,puttPace,puttTell,heightAt,plan,forecast,windHelp,spinCtl,cupR,step,run,runOut,suggest,proHole,round,deal,land,dropOf,launch,parOf,board,shopAt,offers,take,callIt,tied,sum};
 })(typeof self!=='undefined'?self:this);
 </script>
 <script>
@@ -2287,7 +2289,8 @@ function foeIn(){
   upNext=()=>{clearTimeout(wait);upNext=null;hush2();ballDown()};wait=setTimeout(upNext,jam?4600:M.duck?3600:1300);
 }
 function settle(at){
-  if(roundR.match){const m=duel.me;(roundR.sc=roundR.sc||[]).push(Math.min(H.par*2,m.strokes+(m.state==='done'?0:1)));(roundR.hs=roundR.hs||[]).push(H.n)}
+  if(roundR.match){const m=duel.me;(roundR.sc=roundR.sc||[]).push(Math.min(H.par*2,m.strokes+(m.state==='done'?0:1)));(roundR.hs=roundR.hs||[]).push(H.n);
+    const f=duel.foes[0].m,z=q=>q.state==='done'?Math.min(q.strokes,H.par*2):null;(roundR.tot=roundR.tot||[]).push(E.matchCard(z(m),z(f)))}
   duel=null;phase='sheet';if(roundR.match)return matchHole(at.say);
   if(at.say==='win'){roundR.result='win';return finalScreen()}
   if(at.say==='lose'){roundR.result='lose';roundR.lostTo=at.to.f.name;return finalScreen()}
@@ -2763,7 +2766,13 @@ const modeRow=()=>'<h3>THREE MORE WAYS TO LOSE TO A DUCK</h3><div class="secs mo
   modeGo=()=>$('body').querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{audio();sfx.click();freshMatch(E.DUCK,b.dataset.mode)});
 function modeOver(st){
   const q=E.MODES[roundR.mode],k=roundR.mode,f=E.LADDER[E.DUCK];if(st.win){bonus('Beat '+f,worth(E.DUCK));award(E.feat(wal,q.feat));if(roundR.hard&&!q.only)award(E.feat(wal,'ducktwice'));sfx.win();clap(40)}else sfx.bad();
-  sheet('<h2>'+(st.win?q.name+': YOU WIN':q.name+': HE WINS')+'</h2>'+versus()+'<p>Final: '+st.say.replace('DOWN','UP')+'.'+(st.win?'':' Run it back.')+'</p>'+rib(f,st.win?'l':'w')+purse()+modeRow(),[['REMATCH',()=>freshMatch(E.DUCK,k)],['MATCH PLAY',()=>ladder(E.DUCK),1],['TITLE',title,1]]);paintHeads();modeGo();
+  sheet('<h2>'+(st.win?q.name+': YOU WIN':q.name+': HE WINS')+'</h2>'+versus()+'<p>Final: '+st.say.replace('DOWN','UP')+'.'+(st.win?'':' Run it back.')+'</p>'+shotSay()+rib(f,st.win?'l':'w')+purse()+modeRow(),[['REMATCH',()=>freshMatch(E.DUCK,k)],['MATCH PLAY',()=>ladder(E.DUCK),1],['TITLE',title,1]]);paintHeads();modeGo();
+}
+/* the strokes behind the result. The duck's total stays his business. A match saved before this existed has no line */
+function shotSay(){
+  const t=roundR.tot,h=roundR.hs;if(!t||!h||t.length!==roundR.res.length||t.some(q=>!q))return '';
+  const par=h.reduce((a,n)=>a+E.hole(n).par,0),sum=k=>t.reduce((a,q)=>a+q[k],0),one=k=>(sum(k+2)?'about ':'')+sum(k)+' ('+rel(sum(k)-par)+')',n=E.LADDER[roundR.foe];
+  return '<p class="dim">You shot '+one(0)+(isDuck(n)?'':', '+n+' shot '+one(1))+'.</p>';
 }
 function matchHole(say){
   const f=E.LADDER[roundR.foe];roundR.res.push(say==='win'?1:say==='lose'?-1:0);roundR.i++;if(roundR.i>=roundR.holes.length)playoff++;for(const k of ['pos','fpos','next','plan'])delete roundR[k];const st=mstate();
@@ -2772,12 +2781,12 @@ function matchHole(say){
 }
 function matchOver(st){
   if(roundR.mode)return modeOver(st);
-  const i=roundR.foe,b=beaten(),f=E.LADDER[i],first=st.win&&E.fresh(wal,i),boss=first&&i===E.DUCK-1,top=first&&i===E.LADDER.length-1;
+  const i=roundR.foe,b=beaten(),f=E.LADDER[i],first=st.win&&E.fresh(wal,i),boss=first&&i===E.DUCK-1,top=first&&i===E.LADDER.length-1,shot=shotSay();
   if(st.win&&i===E.DUCK){const b0=store('boss'),d=new Date(),p=n=>String(n).padStart(2,'0');if(roundR.sc&&roundR.sc.length===roundR.res.length&&(!b0||!b0.up))store('boss',{h:roundR.hs,s:roundR.sc,say:st.say,rel:roundR.sc.reduce((a,v,j)=>a+v-E.hole(roundR.hs[j]).par,0),at:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())})}
   if(st.win){bonus('Beat '+f,worth(i));if(first)award(E.climb(wal,i));sfx.win();clap(top?50:30);if(boss)setTimeout(()=>sfx.quack(5),1100)}else sfx.bad();
-  if(boss){roundR=E.matchRound(E.DUCK,Math.floor(Math.random()*1e9));playoff=0;sheet('<h2>THAT WAS EVERYONE</h2><p>You beat '+f+'. Final: '+st.say+'. The wall is yours.</p>'+rib(f,'l')+'<p class="hot">Then you hear a quack.</p>'+versus()+'<p><b class="hot">FINAL BOSS: '+E.LADDER[E.DUCK]+'.</b> '+FACE[E.LADDER[E.DUCK]][2]+plays(E.LADDER[E.DUCK])+'</p>'+purse(),[['FACE THE DUCK',matchIntro],['MATCH PLAY',()=>ladder(),1],['TITLE',title,1]]);return paintHeads()}
-  if(st.win&&i===E.DUCK){if(roundR.hard)award(E.feat(wal,'ducktwice'));if(!calm)sfx.roar();return duckClub(st.say,top)}
-  sheet('<h2>'+(st.win?'YOU BEAT '+f:f+' WINS')+'</h2>'+versus()+'<p>'+(st.win?'Final: '+st.say+'.'+(first&&i===b?' Next up: '+E.LADDER[i+1]+'.':''):'Final: '+st.say.replace('DOWN','UP')+'. Run it back.')+'</p>'+rib(f,st.win?'l':'w')+purse(),[...(st.win?[['NEXT HEAD',()=>ladder()]]:[['REMATCH',()=>{playoff=0;roundR=E.matchRound(i,Math.floor(Math.random()*1e9));matchIntro()}]]),['MATCH PLAY',()=>ladder(i),1],['TITLE',title,1]]);paintHeads();
+  if(boss){roundR=E.matchRound(E.DUCK,Math.floor(Math.random()*1e9));playoff=0;sheet('<h2>THAT WAS EVERYONE</h2><p>You beat '+f+'. Final: '+st.say+'. The wall is yours.</p>'+shot+rib(f,'l')+'<p class="hot">Then you hear a quack.</p>'+versus()+'<p><b class="hot">FINAL BOSS: '+E.LADDER[E.DUCK]+'.</b> '+FACE[E.LADDER[E.DUCK]][2]+plays(E.LADDER[E.DUCK])+'</p>'+purse(),[['FACE THE DUCK',matchIntro],['MATCH PLAY',()=>ladder(),1],['TITLE',title,1]]);return paintHeads()}
+  if(st.win&&i===E.DUCK){if(roundR.hard)award(E.feat(wal,'ducktwice'));if(!calm)sfx.roar();return duckClub(st.say,top,shot)}
+  sheet('<h2>'+(st.win?'YOU BEAT '+f:f+' WINS')+'</h2>'+versus()+'<p>'+(st.win?'Final: '+st.say+'.'+(first&&i===b?' Next up: '+E.LADDER[i+1]+'.':''):'Final: '+st.say.replace('DOWN','UP')+'. Run it back.')+'</p>'+shot+rib(f,st.win?'l':'w')+purse(),[...(st.win?[['NEXT HEAD',()=>ladder()]]:[['REMATCH',()=>{playoff=0;roundR=E.matchRound(i,Math.floor(Math.random()*1e9));matchIntro()}]]),['MATCH PLAY',()=>ladder(i),1],['TITLE',title,1]]);paintHeads();
 }
 /* ---------- the lesson: one full shot and one putt, a step at a time ---------- */
 let coach=null;
@@ -2931,9 +2940,9 @@ function bossCard(q){
 const dateSay=d=>{const m=/^(\d+)-(\d+)-(\d+)/.exec(d||'');return m?['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][m[2]-1]+' '+(+m[3])+', '+m[1]:''};
 const clubTable=n=>{const l=shared&&shared.boss;return l&&l.length?'<table class="lb recs"><tr><th>NO.</th><th>NAME</th><th>FINAL</th><th>DATE</th></tr>'+l.slice(0,50).map((q,i)=>'<tr class="'+(q.n===n?'me':'')+'"><td>'+(i+1)+'</td><td>'+q.n+'</td><td>'+q.say+'</td><td>'+dateSay(q.at).replace(/, \d+$/,'')+'</td></tr>').join('')+'</table>'+(l.length>50?'<p class="dim">And '+(l.length-50)+' more.</p>':''):'<p class="dim">'+(l?'Nobody is on it yet. Go first.':'The list needs a connection.')+'</p>'};
 /* the big one: your card, the list, and who else is on it */
-function duckClub(won,top){
+function duckClub(won,top,shot){
   phase='sheet';const q=store('boss'),mine=q&&Array.isArray(q.s)&&Array.isArray(q.h)&&q.s.length===q.h.length?q:null,nm=()=>E.cleanName(store('name')||''),on=()=>!!(shared&&shared.boss&&mine&&mine.up&&shared.boss.some(p=>p.n===mine.up));
-  sheet('<h2>'+(won?'YOU BEAT THE DUCK':'THE DUCK CLUB')+'</h2><p>'+(won?'Final: '+won+'. '+(top?'Nobody left to beat. Twenty-one heads and one duck, all yours.':'Again. He is starting to take it personally.'):'Everyone who has ever beaten WADDLE HAGEN, first one first.')+'</p>'+(won?rib(E.LADDER[E.DUCK],'l'):'')+(wal.beat>E.DUCK&&!wal.feats.includes('ducktwice')?'<p class="hot">He wants a rematch. He is not smiling. Win that one and you get something you cannot get any other way.</p>':'')+purse()+
+  sheet('<h2>'+(won?'YOU BEAT THE DUCK':'THE DUCK CLUB')+'</h2><p>'+(won?'Final: '+won+'. '+(top?'Nobody left to beat. Twenty-one heads and one duck, all yours.':'Again. He is starting to take it personally.'):'Everyone who has ever beaten WADDLE HAGEN, first one first.')+'</p>'+(shot||'')+(won?rib(E.LADDER[E.DUCK],'l'):'')+(wal.beat>E.DUCK&&!wal.feats.includes('ducktwice')?'<p class="hot">He wants a rematch. He is not smiling. Win that one and you get something you cannot get any other way.</p>':'')+purse()+
     (mine?'<div id="card"></div>':won?'':'<p>Beat him again and you get a card to share.</p>')+(mine&&!mine.up?'<div class="newrec"><h3>GET ON THE LIST</h3><p class="nm"><label for="nm">YOUR NAME</label><input id="nm" maxlength="10" autocomplete="nickname" autocapitalize="characters" spellcheck="false" placeholder="YOUR NAME"></p><div class="btns" style="position:static;padding:0;margin:0 0 10px;background:none"><button id="postit">PUT ME ON THE LIST</button></div><p class="dim" id="posted" role="status">Everyone who beats him will see your name, the final and the date.</p></div>':'')+
     '<h3>THE LIST</h3><div id="club">'+clubTable(mine&&mine.up)+'</div>'+(won?modeRow():''),[...(mine?[['SHARE THE CARD',shareCard]]:[]),...(won?[['REMATCH',()=>{playoff=0;roundR=E.matchRound(E.DUCK,Math.floor(Math.random()*1e9));matchIntro()},1]]:[]),['MATCH PLAY',()=>ladder(E.DUCK),1],['TITLE',title,1]]);paintHeads();modeGo();
   const draw=()=>{if(!mine||!$('card'))return;const c=bossCard({...mine,n:nm()});c.className='bosscard';c.setAttribute('role','img');c.setAttribute('aria-label','I beat the duck. Final '+mine.say+'.');$('card').replaceChildren(c)};draw();if(document.fonts&&document.fonts.load)document.fonts.load('20px "Press Start 2P"').then(draw).catch(()=>{});
