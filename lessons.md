@@ -17,7 +17,7 @@
 - Retro Open: putting needs a visible line of the real roll. Bad swings should be funny (a reaction), not just a bad number.
 - Arcade games: a replay should never be the same course. Deal from a pool and remember what was played last.
 - Retro Open: size anything standing in the scene from the aiming camera, never from a scout or fly-over camera.
-- Retro Open: putting is one pull, no needle. Show the stopping point on the ground as they pull, keep aim and speed on separate controls, and tilt the camera down so the green can be read.
+- Retro Open: putts are timed, never pulled (Dec 30, 2026: a pull let people park the bar on green). SWING or a tap on the ball starts the bar, a tap stops it, and short putts get a quicker bar (`puttTime`). Show the stopping point on the ground, keep aim and speed on separate controls, and tilt the camera down so the green can be read.
 - Retro Open: check the longest possible shot with every bonus stacked, not just the normal one. Let players compare clubs side by side.
 - Retro Open: a ball in the air needs a height line to its shadow, a marked landing spot and a slightly angled camera. Never let it sit on the horizon or under big text.
 - Retro Open: chips need a visible landing spot and the start of the roll, like putts have. Tune by simulating: a pure strike with a good read from 15 to 30 yards should drop about 1 time in 8 to 1 in 6, a sloppy one about 1 in 15.
@@ -59,3 +59,4 @@
 - YouTube numbers for The Insurance Center: always say how much came from paid ads (92% of 2026 views). Check the traffic sources before crediting growth to a workflow.
 - Job title: Acting Director of Marketing from April 2025, Director from December 2026. School was alongside 25 hours a week of work, not full time.
 - Retro Open: anything standing in the sea below a cliff (`b` on a rock) must be drawn through `sunkCol`, so land in front hides it. Check new landmarks from the green, not only from the tee.
+- Retro Open: a trick ball has to beat a normal ball in a simulation or nobody uses it. STICKY did not, so it became the MULLIGAN: one a round, never earned, and it rewinds the save, stats, replay and ghost (`mark`, `rewind`). Anything new a swing changes has to be put back there too.

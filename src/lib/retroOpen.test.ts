@@ -293,7 +293,7 @@ describe('Retro Open', () => {
     }
   });
 
-  it('water costs a stroke and drops on dry land; the skipper gets across; sticky stops dead', () => {
+  it('water costs a stroke and drops on dry land; the skipper gets across', () => {
     const go = (ball: string | null, dist: number) => {
       const m = calmShot(1, {});
       E.shoot(m, { club: 4, dist, aim: 0, acc: 0, ball });
@@ -304,8 +304,71 @@ describe('Retro Open', () => {
     expect(wet.strokes).toBe(2);
     expect(wet.lie).not.toBe(E.WATER);
     expect(go('skip', 100).ev.map((e: any) => e.k)).toContain('skip');
-    const s = go('sticky', 145);
-    expect(Math.hypot(s.x - s.landed.x, s.y - s.landed.y)).toBeLessThan(0.01);
+  });
+
+  it('a mulligan puts everything back, water penalty and all', () => {
+    const m = calmShot(1, { rec: { putts: 0, gir: 0, fw: null, drive: 0 } });
+    m.rng = E.dice(5, 0);
+    const u = JSON.parse(JSON.stringify(E.mark(m))); // it has to survive a closed tab
+    const shot = { club: 4, dist: 100, aim: 0, acc: 0 };
+    E.shoot(m, shot);
+    E.run(m);
+    m.rec.putts = 9;
+    expect(m.strokes).toBe(2);
+    E.rewind(m, u);
+    expect(m).toMatchObject({ x: 0, y: 0, z: m.H.drop || 0, lie: E.TEE, strokes: 0, state: 'aim', gimme: 0, ball: null });
+    expect(m.near).toBeUndefined();
+    expect(m.rec.putts).toBe(0);
+    expect(m.ev).toEqual([]);
+    expect(E.shoot(m, { ...shot, dist: 145 })).toBe(true);
+    // a tap-in can come back too
+    const p = calmShot(0, { x: 8, y: 344.1, lie: E.GREEN });
+    const v = E.mark(p);
+    E.shoot(p, { club: E.PUTTER, dist: 0.65, aim: 0, acc: 0 });
+    E.run(p);
+    expect(p.gimme).toBe(1);
+    E.rewind(p, v);
+    expect([p.state, p.strokes, p.gimme, p.y]).toEqual(['aim', 0, 0, 344.1]);
+  });
+
+  it('one mulligan a round, old bags are converted, and past Dailies stay as they were', () => {
+    expect(E.round(9, 1).bag).toEqual({ mulligan: 1, skip: 1, rocket: 1 });
+    expect(E.daily(3).bag.mulligan).toBe(0);
+    expect(E.daily(4).bag.mulligan).toBe(1);
+    expect(Object.keys(E.BALLS)).toEqual(['skip', 'rocket']); // birdies never pay a mulligan
+    expect(E.fixBag({ bag: { sticky: 3, skip: 0, rocket: 2 } }).bag).toEqual({ mulligan: 2, skip: 0, rocket: 2 });
+    expect(E.fixBag({ daily: 3, bag: { sticky: 1, skip: 1, rocket: 1 } }).bag.mulligan).toBe(0);
+    const R = E.round(9, 1);
+    E.take(R, 'bag');
+    expect(R.bag).toEqual({ mulligan: 2, skip: 3, rocket: 3 });
+  });
+
+  it('every putt has to be timed: green comes and goes, but there is always time to hit it', () => {
+    for (const ft of [3, 6, 10, 20, 35]) for (const n of [0, 5, 8, 14]) {
+      const h = E.HOLES[n], m = calmShot(n, { x: h.green[0], y: h.green[1] - ft / 3, lie: E.GREEN });
+      if (E.surfAt(h, m.x, m.y) !== E.GREEN) continue;
+      const aim = E.pinAim(m), pace = E.puttPace(m, aim);
+      let good = 0;
+      for (let p = 0.01; p <= 1.6; p += 0.01) if (E.puttTell(m, aim, pace * p).say === 'good') good++;
+      const ms = good / 160 * E.puttTime(ft / 3) * 1000;
+      expect(ms, `${ft} ft on ${h.name}`).toBeGreaterThan(130);
+      expect(ms, `${ft} ft on ${h.name}`).toBeLessThan(620);
+    }
+  });
+
+  it('Roxie only suggests a trick ball that is in the bag and helps', () => {
+    let skip = 0, rocket = 0, quiet = 0;
+    for (const h of E.HOLES) for (let y = 0; y < h.len; y += 60) {
+      const m = calmShot(h.n, y ? { x: 0, y, z: 0, lie: E.surfAt(h, 0, y) } : {});
+      if ([E.WATER, E.OUT, E.GREEN].includes(m.lie)) continue;
+      const t = E.ballTip(m, { skip: 1, rocket: 1 });
+      expect(E.ballTip(m, { skip: 0, rocket: 0 })).toBeNull();
+      expect([m.strokes, m.state]).toEqual([0, 'aim']); // thinking about it is not hitting it
+      if (t === 'skip') skip++; else if (t === 'rocket') rocket++; else quiet++;
+    }
+    expect(skip).toBeGreaterThan(0);
+    expect(rocket).toBeGreaterThan(0);
+    expect(quiet).toBeGreaterThan((skip + rocket) * 2);
   });
 
   it('upgrades do what they say', () => {
