@@ -1,16 +1,17 @@
-import type { Metadata } from 'next';
-import Image from 'next/image';
 import FadeIn from '@/components/FadeIn';
 import InkUnderline from '@/components/motion/InkUnderline';
+import ShortCard from '@/components/ShortCard';
 import { CHANNEL_URL, episodeGroups, topShorts } from '@/lib/podcast';
 import PageHero from '@/components/PageHero';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: 'Commute 2 Work',
-  alternates: { canonical: '/podcast' },
+  path: '/podcast',
+  image: 'page-podcast',
   description:
     'Commute 2 Work is a podcast recorded from the driver’s seat: AI, careers, the algorithm, and building in public.',
-};
+});
 
 export default function PodcastPage() {
   return (
@@ -52,31 +53,7 @@ export default function PodcastPage() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
             {topShorts.map((short, i) => (
               <FadeIn key={short.id} delay={i * 0.04}>
-                <a
-                  href={`https://www.youtube.com/shorts/${short.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group block"
-                >
-                  <div className="relative aspect-[9/16] rounded-[1rem] overflow-hidden border border-white/[0.08] bg-surface-container-highest group-hover:border-primary/40 transition-colors">
-                    <Image
-                      src={`https://i.ytimg.com/vi/${short.id}/hqdefault.jpg`}
-                      alt=""
-                      fill
-                      sizes="(max-width: 768px) 50vw, 25vw"
-                      className="object-cover scale-[1.78] transition-transform duration-300 group-hover:scale-[1.85]"
-                    />
-                    <span
-                      className="material-symbols-outlined absolute bottom-3 right-3 text-white bg-black/50 rounded-full p-1.5"
-                      aria-hidden="true"
-                    >
-                      play_arrow
-                    </span>
-                  </div>
-                  <p className="mt-3 text-on-surface-variant text-base leading-snug group-hover:text-primary transition-colors">
-                    {short.title}
-                  </p>
-                </a>
+                <ShortCard short={short} />
               </FadeIn>
             ))}
           </div>
@@ -100,7 +77,7 @@ export default function PodcastPage() {
               <FadeIn key={group.title} delay={i * 0.05}>
                 <div className="bg-surface-container-highest rounded-[1.25rem] border border-white/[0.08] p-8 h-full">
                   <span
-                    className="material-symbols-outlined text-primary/60 text-2xl mb-4 block"
+                    className="material-symbols-outlined text-primary/80 text-2xl mb-4 block"
                     aria-hidden="true"
                   >
                     {group.icon}

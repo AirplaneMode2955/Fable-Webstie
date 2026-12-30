@@ -56,3 +56,5 @@
 - Play page: Gut Check is not the lead. The top of the page is the Today row with every daily game (`src/lib/dailies.ts`), and Gut Check sits on the normal shelf. A new daily goes in that list.
 - Gut Check: "which won" results are real published tests with a named source. Never invent a number. Birthdle: only add people whose birth date has been checked.
 - Every hosted game loads `public/arcade/shell.js` (Arcade link on phones, play counts) and needs its own `public/og/<slug>.png`. Run `scripts/generate-og.mjs` for a new game; a test checks both.
+- YouTube numbers for The Insurance Center: always say how much came from paid ads (92% of 2026 views). Check the traffic sources before crediting growth to a workflow.
+- Job title: Acting Director of Marketing from April 2025, Director from December 2026. School was alongside 25 hours a week of work, not full time.

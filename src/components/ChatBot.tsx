@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { cardGames } from '@/lib/arcadeGames';
+import { track } from '@/lib/track';
 import { faqBank, suggestedQuestions, type FaqEntry } from '@/data/faqBank';
 
 type Message = {
@@ -93,6 +94,7 @@ export default function ChatBot() {
     const trimmed = text.trim();
     if (!trimmed || pending) return;
 
+    track('chat_ask', { kind: useAi ? 'typed' : 'suggested' });
     const history = [...messages, { id: '', role: 'user' as const, text: trimmed }];
     setMessages((prev) => [...prev, { id: nextId(), role: 'user', text: trimmed }]);
     setInput('');
@@ -143,7 +145,10 @@ export default function ChatBot() {
     <>
       {/* Toggle button */}
       <button
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (!open) track('chat_open');
+          setOpen(!open);
+        }}
         aria-label={open ? 'Close chat' : 'Open chat'}
         aria-expanded={open}
         className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-primary text-on-primary shadow-premium flex items-center justify-center transition-transform duration-200 hover:scale-105 active:scale-95"

@@ -25,7 +25,7 @@ export default function BrilliantPage() {
           <h1 className="font-headline text-2xl italic text-primary md:text-3xl">Brilliant Moves</h1>
           <Link
             href="/play"
-            className="inline-flex shrink-0 items-center gap-2 font-label text-xs uppercase tracking-luxe text-on-surface/60 transition-colors hover:text-primary"
+            className="inline-flex shrink-0 items-center gap-2 font-label text-xs uppercase tracking-luxe text-on-surface/70 transition-colors hover:text-primary"
           >
             <span className="material-symbols-outlined text-sm">arrow_back</span>
             Arcade

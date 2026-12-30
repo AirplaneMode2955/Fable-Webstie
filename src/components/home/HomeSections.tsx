@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import FadeIn from '@/components/FadeIn';
 import InkUnderline from '@/components/motion/InkUnderline';
 import CountUpStats, { type Stat } from '@/components/motion/CountUpStats';
@@ -28,7 +28,7 @@ function Eyebrow({ children, index }: { children: React.ReactNode; index: string
   return (
     <FadeIn>
       <span className="font-label text-xs uppercase tracking-luxe text-outline mb-5 flex items-center gap-4">
-        <span className="text-primary/50 tabular-nums">{index}</span>
+        <span className="text-primary/80 tabular-nums">{index}</span>
         <span className="h-px w-10 bg-white/15" />
         {children}
       </span>
@@ -85,7 +85,7 @@ export function AboutSection() {
             </h2>
             <ScrollText
               className="font-headline text-2xl md:text-[2rem] text-on-surface leading-[1.35] mb-10"
-              text="Graduated from Utah State University's Huntsman School of Business in December 2026 with a Marketing degree and a 3.74 GPA, while working full time. Director of Marketing at The Insurance Center, where I lead SEO, GEO, and AI innovation across the company's entire marketing operation."
+              text="Graduated from Utah State University's Huntsman School of Business in December 2026 with a Marketing degree and a 3.74 GPA, while working 25 hours a week. Director of Marketing at The Insurance Center, where I lead SEO, GEO, and AI innovation across the company's entire marketing operation."
             />
             <FadeIn>
               <Button href="/about" variant="ghost" icon="arrow_forward">My Story</Button>
@@ -114,8 +114,8 @@ const background = [
     icon: 'work',
     org: 'The Insurance Center',
     title: 'Director of Marketing',
-    meta: 'Farr West, UT · Jun 2024 – Present · Director since Apr 2025',
-    items: ['Lead SEO, GEO and AI implementation', 'Licensed Insurance Agent (P&C)', 'YouTube views up 13× in 2026'],
+    meta: 'Farr West, UT · Since Jun 2024 · Acting Director Apr 2025 – Dec 2026, now Director',
+    items: ['Lead SEO, GEO and AI implementation', 'Licensed Insurance Agent (P&C)', 'YouTube views up 13× in 2026, mostly paid video ads'],
     from: -70,
   },
   {
@@ -144,7 +144,7 @@ export function BackgroundSection() {
               viewport={{ once: true, margin: '-80px' }}
               transition={{ duration: reduce ? 0.3 : 1.1, delay: i * 0.1, ease: EASE }}
             >
-              <span className="material-symbols-outlined text-primary/60 text-3xl mb-5 block" aria-hidden="true">{b.icon}</span>
+              <span className="material-symbols-outlined text-primary/80 text-3xl mb-5 block" aria-hidden="true">{b.icon}</span>
               <p className="font-label text-xs uppercase tracking-luxe text-outline mb-2">{b.org}</p>
               <h3 className="font-headline italic text-3xl md:text-4xl text-primary mb-2">{b.title}</h3>
               <p className="text-on-surface-variant text-sm mb-7">{b.meta}</p>
@@ -272,7 +272,7 @@ export function ResultsSection() {
               unit="review growth"
             >
               <span className="text-outline">95 reviews</span>
-              <span className="mx-2 text-primary/40">→</span>
+              <span className="mx-2 text-primary/80">→</span>
               <span className="text-primary font-medium">306 reviews</span>
               <span className="block text-outline mt-1">rating holding at 4.9</span>
             </BigStatCard>,
@@ -331,7 +331,7 @@ const builds: Build[] = [
     title: 'SearchLight Digital',
     description: 'An SEO and GEO agency built for the new era of search, where AI answers are the new page one.',
     tags: ['SEO', 'GEO', 'AI Search'],
-    href: 'https://searchlight-digital-v2.vercel.app/',
+    href: 'https://www.searchlightdigitalai.com/',
     external: true,
     cta: 'Visit site',
     image: '/projects/searchlight.jpg',
@@ -559,7 +559,7 @@ export function MediaSection({
               >
                 <div className="flex items-center gap-4 mb-4">
                   <span className="font-label text-[10px] uppercase tracking-luxe px-2 py-0.5 bg-primary/10 text-primary rounded-full">On-Site</span>
-                  <span className="text-outline/50">·</span>
+                  <span className="text-outline">·</span>
                   <span className="font-label text-[10px] uppercase tracking-luxe text-outline">{featuredArticle.readTime}</span>
                 </div>
                 <h3 className="font-headline italic text-2xl md:text-3xl text-primary mb-3 group-hover:text-primary-fixed transition-colors">
@@ -617,7 +617,11 @@ const photoColumns = [
 
 const COLUMN_SPEEDS = [50, -40, 70, -20];
 
+// Photos per column a phone shows before "Show more photos".
+const PHONE_PHOTOS = 2;
+
 export function LifeSection() {
+  const [all, setAll] = useState(false);
   return (
     <section className="py-28 md:py-40 px-6 md:px-8 bg-background border-t border-white/5 overflow-hidden">
       <div className="max-w-screen-2xl mx-auto">
@@ -631,8 +635,8 @@ export function LifeSection() {
         <div className="photo-wall grid grid-cols-2 md:grid-cols-4 gap-4 items-start">
           {photoColumns.map((col, ci) => (
             <Parallax key={ci} speed={COLUMN_SPEEDS[ci]} className={`flex flex-col gap-4 ${ci % 2 === 1 ? 'md:mt-16' : ''}`}>
-              {col.map((photo) => (
-                <FadeIn key={photo.src}>
+              {col.map((photo, pi) => (
+                <FadeIn key={photo.src} className={!all && pi >= PHONE_PHOTOS ? 'phone-more max-md:hidden' : ''}>
                   <figure tabIndex={0} className="photo relative m-0 overflow-hidden rounded-[0.75rem] outline-none focus-visible:ring-2 focus-visible:ring-primary">
                     <Image
                       src={photo.src}
@@ -654,6 +658,15 @@ export function LifeSection() {
             </Parallax>
           ))}
         </div>
+        {!all && (
+          <button
+            type="button"
+            onClick={() => setAll(true)}
+            className="md:hidden relative mt-16 w-full rounded-full border border-primary/40 bg-background px-6 py-4 font-label text-xs uppercase tracking-luxe text-primary"
+          >
+            Show more photos
+          </button>
+        )}
       </div>
     </section>
   );

@@ -18,7 +18,7 @@ export default function ArchivedArcadePage() {
         <FadeIn>
           <Link
             href="/play"
-            className="inline-flex items-center gap-2 text-on-surface/60 hover:text-primary font-label text-xs uppercase tracking-luxe transition-colors"
+            className="inline-flex items-center gap-2 text-on-surface/70 hover:text-primary font-label text-xs uppercase tracking-luxe transition-colors"
           >
             <span className="material-symbols-outlined text-sm">arrow_back</span>
             Arcade

@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import FadeIn from '@/components/FadeIn';
+import { thumb } from '@/lib/podcast';
+import PhoneMore from '@/components/PhoneMore';
 
 export type FeedItem = {
   kind: 'article' | 'podcast';
@@ -24,7 +26,7 @@ const chip = (on: boolean) =>
   `font-label text-[10px] uppercase tracking-luxe px-3 py-1.5 rounded-full border transition-colors ${
     on
       ? 'border-primary bg-primary text-on-primary'
-      : 'border-white/10 text-on-surface/60 hover:border-primary/40 hover:text-primary'
+      : 'border-white/10 text-on-surface/70 hover:border-primary/40 hover:text-primary'
   }`;
 
 export default function ContentFeed({ items }: { items: FeedItem[] }) {
@@ -45,7 +47,7 @@ export default function ContentFeed({ items }: { items: FeedItem[] }) {
           Podcast
         </button>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <PhoneMore key={type} show={4} label={`Show ${shown.length - 4} more`} className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {shown.map((item, i) => (
           <FadeIn key={item.id} delay={Math.min(i, 4) * 0.06} className="h-full">
             {item.kind === 'article' ? (
@@ -95,9 +97,9 @@ export default function ContentFeed({ items }: { items: FeedItem[] }) {
                 rel="noopener noreferrer"
                 className="group flex h-full flex-col bg-surface-container-highest rounded-[1.25rem] overflow-hidden border border-white/[0.08] shadow-soft hover:border-primary/20 transition-colors"
               >
-                <div className="relative aspect-[2/1] bg-surface-container-high">
+                <div className="relative aspect-video bg-surface-container-high">
                   <Image
-                    src={`https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg`}
+                    src={thumb(item.videoId!)}
                     alt=""
                     fill
                     sizes="(max-width: 768px) 100vw, 50vw"
@@ -142,7 +144,7 @@ export default function ContentFeed({ items }: { items: FeedItem[] }) {
             )}
           </FadeIn>
         ))}
-      </div>
+      </PhoneMore>
     </>
   );
 }

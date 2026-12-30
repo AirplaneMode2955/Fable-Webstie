@@ -137,7 +137,7 @@ export default function PlayPage() {
 
           {archivedGames.length > 0 && (
             <FadeIn>
-              <p className="text-on-surface-variant/70 text-sm mt-14">
+              <p className="text-on-surface-variant/90 text-sm mt-14">
                 A few earlier experiments that didn&apos;t earn their spot.{' '}
                 <Link
                   href="/play/archived"

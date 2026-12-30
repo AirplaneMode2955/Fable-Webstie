@@ -13,15 +13,16 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
-import { articles } from '../src/lib/articles.ts';
+import { getOnSiteArticles } from '../src/lib/articles.ts';
 import { caseStudies } from '../src/lib/caseStudies.ts';
+import { isoMonth } from '../src/lib/seo.ts';
 import { cardGames, featuredGames } from '../src/lib/arcadeGames.ts';
 
 const SITE = 'https://jettiverson.com';
 const PUBLIC = path.join(import.meta.dirname, '..', 'public');
-const now = new Date().toISOString();
 
-type Entry = { path: string; priority: number; changefreq: string };
+// `lastmod` only where the real date is known. Stamping every page with the build time teaches Google to ignore it.
+type Entry = { path: string; priority: number; changefreq: string; lastmod?: string };
 
 const staticEntries: Entry[] = [
   { path: '/', priority: 1.0, changefreq: 'monthly' },
@@ -42,7 +43,7 @@ const staticEntries: Entry[] = [
 ];
 
 const dynamicEntries: Entry[] = [
-  ...articles.map((a) => ({ path: `/content/${a.slug}`, priority: 0.6, changefreq: 'monthly' })),
+  ...getOnSiteArticles().map((a) => ({ path: `/content/${a.slug}`, priority: 0.6, changefreq: 'monthly', lastmod: isoMonth(a.date) })),
   ...caseStudies.map((c) => ({ path: `/case-studies/${c.slug}`, priority: 0.6, changefreq: 'monthly' })),
   ...cardGames.map((g) => ({ path: `/play/${g.slug}`, priority: 0.4, changefreq: 'monthly' })),
   ...featuredGames
@@ -57,7 +58,7 @@ const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 ${entries
   .map(
     (e) =>
-      `  <url>\n    <loc>${SITE}${e.path}</loc>\n    <lastmod>${now}</lastmod>\n    <changefreq>${e.changefreq}</changefreq>\n    <priority>${e.priority.toFixed(1)}</priority>\n  </url>`
+      `  <url>\n    <loc>${SITE}${e.path}</loc>\n${e.lastmod ? `    <lastmod>${e.lastmod}</lastmod>\n` : ''}    <changefreq>${e.changefreq}</changefreq>\n    <priority>${e.priority.toFixed(1)}</priority>\n  </url>`
   )
   .join('\n')}
 </urlset>

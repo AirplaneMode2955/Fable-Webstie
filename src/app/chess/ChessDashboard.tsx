@@ -76,7 +76,7 @@ function Card({ title, sub, children, className = '', aside }: { title: string; 
 function Stat({ label, value, note }: { label: string; value: React.ReactNode; note?: React.ReactNode }) {
   return (
     <div className="rounded-2xl border border-white/5 bg-surface-container-low p-5">
-      <div className="font-label text-[11px] uppercase tracking-luxe text-on-surface/50">{label}</div>
+      <div className="font-label text-[11px] uppercase tracking-luxe text-on-surface/70">{label}</div>
       <div className="mt-2 font-headline text-3xl text-on-surface tabular-nums">{value}</div>
       {note && <div className="mt-1 text-xs text-on-surface-variant">{note}</div>}
     </div>
@@ -121,7 +121,7 @@ function ResultPill({ g }: { g: Game }) {
 function TableToggle({ children }: { children: React.ReactNode }) {
   return (
     <details className="mt-4 text-sm">
-      <summary className="select-none text-xs text-on-surface/50 hover:text-primary">View as table</summary>
+      <summary className="select-none text-xs text-on-surface/70 hover:text-primary">View as table</summary>
       <div className="mt-3 max-h-72 overflow-auto rounded-lg border border-white/5">{children}</div>
     </details>
   );
@@ -235,7 +235,7 @@ export default function ChessDashboard() {
     const p = status.total ? status.done / status.total : 0;
     return (
       <div className="mx-auto max-w-md py-24 text-center" aria-live="polite">
-        <div className="font-label text-xs uppercase tracking-luxe text-on-surface/50">Pulling games from Chess.com</div>
+        <div className="font-label text-xs uppercase tracking-luxe text-on-surface/70">Pulling games from Chess.com</div>
         <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/5">
           <div className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${Math.max(4, p * 100)}%` }} />
         </div>
@@ -276,7 +276,7 @@ export default function ChessDashboard() {
           <Segmented label="Time control" value={tc} options={tcOptions} onChange={setTc} />
           <Segmented label="Date range" value={range} options={RANGES} onChange={setRange} />
         </div>
-        <a href={PROFILE} target="_blank" rel="noopener noreferrer" className="text-xs text-on-surface/50 hover:text-primary">
+        <a href={PROFILE} target="_blank" rel="noopener noreferrer" className="text-xs text-on-surface/70 hover:text-primary">
           Live from Chess.com · @{CHESS_USERNAME} ↗
         </a>
       </div>
@@ -331,7 +331,7 @@ export default function ChessDashboard() {
               <RatingChart series={d.series} />
               <TableToggle>
                 <table className="w-full text-left text-xs tabular-nums">
-                  <thead className="sticky top-0 bg-surface-container-low text-on-surface/50">
+                  <thead className="sticky top-0 bg-surface-container-low text-on-surface/70">
                     <tr>
                       <th className="px-3 py-2 font-medium">Date</th>
                       <th className="px-3 py-2 font-medium">Time control</th>
@@ -378,7 +378,7 @@ export default function ChessDashboard() {
             <ActivityColumns rows={d.months} mode={monthMode} />
             <TableToggle>
               <table className="w-full text-left text-xs tabular-nums">
-                <thead className="sticky top-0 bg-surface-container-low text-on-surface/50">
+                <thead className="sticky top-0 bg-surface-container-low text-on-surface/70">
                   <tr>
                     {['Month', 'Bullet', 'Blitz', 'Rapid', 'Daily', 'Total', 'Days played'].map((h) => (
                       <th key={h} className="px-3 py-2 font-medium">{h}</th>
@@ -443,14 +443,14 @@ export default function ChessDashboard() {
               />
               <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-white/5 pt-5 text-sm">
                 <div>
-                  <dt className="text-on-surface/50 text-xs">Avg. game length</dt>
+                  <dt className="text-on-surface/70 text-xs">Avg. game length</dt>
                   <dd className="mt-1 font-semibold tabular-nums">{Math.round(d.len)} moves</dd>
                 </div>
                 <div>
-                  <dt className="text-on-surface/50 text-xs">Avg. accuracy</dt>
+                  <dt className="text-on-surface/70 text-xs">Avg. accuracy</dt>
                   <dd className="mt-1 font-semibold tabular-nums">
                     {d.acc ? `${d.acc.avg.toFixed(1)}%` : '—'}
-                    {d.acc && <span className="ml-1 text-xs font-normal text-on-surface/50">({d.acc.n} reviewed)</span>}
+                    {d.acc && <span className="ml-1 text-xs font-normal text-on-surface/70">({d.acc.n} reviewed)</span>}
                   </dd>
                 </div>
               </dl>
@@ -467,11 +467,11 @@ export default function ChessDashboard() {
             <div className="grid gap-8 md:grid-cols-2">
               {(['white', 'black'] as const).map((col) => (
                 <div key={col}>
-                  <h3 className="mb-4 font-label text-xs uppercase tracking-luxe text-on-surface/50">As {col}</h3>
+                  <h3 className="mb-4 font-label text-xs uppercase tracking-luxe text-on-surface/70">As {col}</h3>
                   {d[col].length ? (
                     <WdlRows labelWidth="w-40" rows={d[col].map((o) => ({ key: `${col}-${o.family}`, label: <span title={o.family}>{o.family}</span>, rec: o.rec }))} />
                   ) : (
-                    <p className="text-sm text-on-surface/50">Not enough games yet.</p>
+                    <p className="text-sm text-on-surface/70">Not enough games yet.</p>
                   )}
                 </div>
               ))}
@@ -504,7 +504,7 @@ export default function ChessDashboard() {
                   }))}
                 />
               ) : (
-                <p className="text-sm text-on-surface/50">No repeat opponents in this window.</p>
+                <p className="text-sm text-on-surface/70">No repeat opponents in this window.</p>
               )}
             </Card>
             <Card title="Recent games" className="lg:col-span-3">
@@ -515,13 +515,13 @@ export default function ChessDashboard() {
                       <ResultPill g={g} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-on-surface group-hover:text-primary">
-                          vs {g.opp} <span className="text-on-surface/50">({g.oppRating})</span>
+                          vs {g.opp} <span className="text-on-surface/70">({g.oppRating})</span>
                         </span>
-                        <span className="block truncate text-xs text-on-surface/50">
+                        <span className="block truncate text-xs text-on-surface/70">
                           {g.family !== 'Unknown' ? g.family : 'Unknown opening'} · {howLabel(g.how)} · {g.moves} moves
                         </span>
                       </span>
-                      <span className="shrink-0 text-right text-xs text-on-surface/50">
+                      <span className="shrink-0 text-right text-xs text-on-surface/70">
                         {TC_LABEL[g.tc]}
                         <br />
                         {day(g.end)}

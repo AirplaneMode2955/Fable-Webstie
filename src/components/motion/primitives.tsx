@@ -37,6 +37,18 @@ export function useIsDesktop(query = '(min-width: 768px)') {
   return match;
 }
 
+/**
+ * For components that render different markup under reduced motion. The server
+ * can't know the setting, so the first render must match its HTML; the switch
+ * comes right after. (Swapping markup during hydration makes React throw.)
+ */
+export function useReducedMarkup() {
+  const reduce = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
+  useIsoLayoutEffect(() => setMounted(true), []);
+  return mounted && !!reduce;
+}
+
 /* ── SplitText ─────────────────────────────────────────────────────────
    Headline reveal: each word (or character) rises out of its own mask. */
 
@@ -65,6 +77,9 @@ export function SplitText({
   const reduce = useReducedMotion();
   const Tag = motion[as];
   const lines = text.split('\n');
+  // Whole words read fine as they are. Split letters need a label, which only headings may carry.
+  const byChar = by === 'char';
+  const label = byChar && as !== 'span' && as !== 'div' ? text.replace(/\n/g, ' ') : undefined;
   const step = stagger ?? (by === 'char' ? 0.028 : 0.07);
   let index = 0;
 
@@ -83,9 +98,9 @@ export function SplitText({
       : { whileInView: 'show' as const, viewport: { once: true, margin: '-60px' } };
 
   return (
-    <Tag className={className} initial="hidden" aria-label={text.replace(/\n/g, ' ')} {...playProps}>
+    <Tag className={className} initial="hidden" aria-label={label} {...playProps}>
       {lines.map((line, li) => (
-        <span key={li} className="block" aria-hidden="true">
+        <span key={li} className="block" aria-hidden={byChar || undefined}>
           {line.split(' ').map((word, wi) => {
             const units = by === 'char' ? Array.from(word) : [word];
             return (
@@ -120,7 +135,7 @@ function ScrollWord({ children, progress, range }: { children: string; progress:
 }
 
 export function ScrollText({ text, className = '' }: { text: string; className?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMarkup();
   const ref = useRef<HTMLParagraphElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.88', 'end 0.45'] });
   const words = text.split(' ');
@@ -178,7 +193,7 @@ export function ImageReveal({
   /** Percent of inner travel. 0 disables the drift. */
   drift?: number;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMarkup();
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
   const y = useTransform(scrollYProgress, [0, 1], [`-${drift}%`, `${drift}%`]);
@@ -220,7 +235,7 @@ export function Magnetic({
   className?: string;
   strength?: number;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMarkup();
   const ref = useRef<HTMLDivElement>(null);
   const x = useSpring(0, { stiffness: 220, damping: 16, mass: 0.4 });
   const y = useSpring(0, { stiffness: 220, damping: 16, mass: 0.4 });

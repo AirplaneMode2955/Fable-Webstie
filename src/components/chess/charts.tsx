@@ -342,7 +342,7 @@ export function heat(n: number, max: number): string {
 
 export function HeatLegend() {
   return (
-    <div className="flex items-center gap-1.5 text-xs text-on-surface/50" aria-hidden>
+    <div className="flex items-center gap-1.5 text-xs text-on-surface/70" aria-hidden>
       Fewer
       {[0, 1, 3, 6, 10].map((n) => (
         <span key={n} className="h-3 w-3 rounded-[3px]" style={{ background: heat(n, 10) }} />
@@ -384,7 +384,7 @@ export function CalendarHeat({ year, counts }: { year: number; counts: Map<strin
   }
 
   return (
-    <div ref={ref} className="relative w-full overflow-x-auto" style={{ height: h + 4 }}>
+    <div ref={ref} tabIndex={0} role="region" aria-label="Scrollable chart" className="relative w-full overflow-x-auto" style={{ height: h + 4 }}>
       {width > 0 && (
         <svg width={left + weeks * step} height={h} role="img" aria-label={`Games played each day of ${year}`} onPointerLeave={() => setHover(null)}>
           {monthsAt.map((m) => (
@@ -572,10 +572,10 @@ export function WdlRows({ rows, labelWidth = 'w-28' }: { rows: { label: React.Re
             {r.rec.n ? (
               <>
                 <span className="font-semibold text-on-surface">{pct(scorePct(r.rec))}</span>{' '}
-                <span className="text-on-surface/50 text-xs">({r.rec.n})</span>
+                <span className="text-on-surface/70 text-xs">({r.rec.n})</span>
               </>
             ) : (
-              <span className="text-on-surface/40">—</span>
+              <span className="text-on-surface/70">—</span>
             )}
           </span>
         </li>
@@ -598,7 +598,7 @@ export function CountBars({ items, color, total }: { items: { label: string; n: 
           </div>
           <span className="w-[5.5rem] shrink-0 text-right tabular-nums">
             <span className="font-semibold">{i.n}</span>{' '}
-            <span className="text-on-surface/50 text-xs">({pct(total ? (i.n / total) * 100 : 0)})</span>
+            <span className="text-on-surface/70 text-xs">({pct(total ? (i.n / total) * 100 : 0)})</span>
           </span>
         </li>
       ))}

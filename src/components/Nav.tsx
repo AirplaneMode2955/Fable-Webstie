@@ -103,7 +103,7 @@ export default function Nav() {
                 onBlur={() => setHovered(null)}
                 aria-current={isActive(link.href) ? 'page' : undefined}
                 className={`relative px-4 py-2 font-headline italic text-[17px] whitespace-nowrap transition-colors duration-300 ${
-                  isActive(link.href) ? 'text-primary' : 'text-on-surface/60 hover:text-primary'
+                  isActive(link.href) ? 'text-primary' : 'text-on-surface/70 hover:text-primary'
                 }`}
               >
                 {pill === link.href && (
@@ -159,7 +159,7 @@ export default function Nav() {
                       href={link.href}
                       onClick={() => setMenuOpen(false)}
                       className={`flex items-baseline gap-4 py-1.5 font-headline italic text-[2.6rem] leading-tight ${
-                        isActive(link.href) ? 'text-primary' : 'text-on-surface/55'
+                        isActive(link.href) ? 'text-primary' : 'text-on-surface/70'
                       }`}
                     >
                       <span className="font-label not-italic text-[10px] tracking-luxe text-outline w-5">

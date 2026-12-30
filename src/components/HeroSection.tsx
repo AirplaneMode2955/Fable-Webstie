@@ -145,7 +145,7 @@ export default function HeroSection() {
               <p className="font-headline italic text-2xl mb-4">
                 <InkUnderline variant="wave" delay={INTRO + 1.6}>&ldquo;Figure it out&rdquo;</InkUnderline>
               </p>
-              <p className="font-label text-[10px] uppercase tracking-luxe text-on-secondary-container/60">
+              <p className="font-label text-[10px] uppercase tracking-luxe text-on-secondary-container/80">
                 Philosophy Statement
               </p>
             </motion.div>

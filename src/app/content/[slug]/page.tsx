@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import FadeIn from '@/components/FadeIn';
 import { articles, getArticleBySlug } from '@/lib/articles';
+import { relatedArticles, relatedCaseStudy } from '@/lib/related';
+import { articleJsonLd, pageMeta } from '@/lib/seo';
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -27,12 +29,13 @@ function renderInline(text: string) {
         </strong>
       );
     } else if (match[2] !== undefined && match[3] !== undefined) {
+      const inSite = match[3].startsWith('/');
       nodes.push(
         <a
           key={key++}
           href={match[3]}
-          target="_blank"
-          rel="noopener noreferrer"
+          target={inSite ? undefined : '_blank'}
+          rel={inSite ? undefined : 'noopener noreferrer'}
           className="text-primary underline underline-offset-2 hover:text-primary-fixed transition-colors"
         >
           {match[2]}
@@ -57,11 +60,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const article = getArticleBySlug(slug);
   if (!article) return {};
-  return {
-    title: article.title,
-    alternates: { canonical: `/content/${slug}` },
-    description: article.excerpt,
-  };
+  return pageMeta({ title: article.title, description: article.excerpt, path: `/content/${slug}`, image: slug, type: 'article' });
 }
 
 export default async function ArticlePage({ params }: Props) {
@@ -71,9 +70,11 @@ export default async function ArticlePage({ params }: Props) {
   if (!article || article.source !== 'on-site') {
     notFound();
   }
+  const proof = relatedCaseStudy(article.topics);
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd(article)) }} />
       {/* ── Banner ── */}
       <section className="relative py-24 px-8 bg-surface-container-low border-b border-white/5 overflow-hidden">
         <div
@@ -111,9 +112,9 @@ export default async function ArticlePage({ params }: Props) {
 
             <div className="flex items-center gap-4 text-outline font-label text-xs uppercase tracking-luxe">
               <span>{article.date}</span>
-              <span className="text-outline/40">·</span>
+              <span className="text-outline">·</span>
               <span>{article.readTime}</span>
-              <span className="text-outline/40">·</span>
+              <span className="text-outline">·</span>
               <span>Jett Iverson</span>
             </div>
           </FadeIn>
@@ -141,6 +142,29 @@ export default async function ArticlePage({ params }: Props) {
               </div>
             </FadeIn>
           ))}
+        </div>
+      </section>
+
+      {/* ── Keep reading ── */}
+      <section className="py-16 px-8 bg-surface-container-low border-t border-white/5">
+        <div className="max-w-3xl mx-auto">
+          <h2 className="font-headline italic text-2xl md:text-3xl text-primary mb-6">Keep reading</h2>
+          <ul className="space-y-4">
+            <li>
+              <Link href={`/case-studies/${proof.slug}`} className="group block rounded-[1rem] border border-primary/25 bg-primary-container p-6 transition-colors hover:border-primary/60">
+                <span className="font-label text-[10px] uppercase tracking-luxe text-on-primary-container">Case study</span>
+                <span className="mt-2 block font-headline italic text-xl text-on-primary-container">{proof.title}</span>
+              </Link>
+            </li>
+            {relatedArticles(article.topics, article.slug).map((a) => (
+              <li key={a.slug}>
+                <Link href={`/content/${a.slug}`} className="group block rounded-[1rem] border border-white/[0.08] bg-surface-container p-6 transition-colors hover:border-primary/25">
+                  <span className="font-label text-[10px] uppercase tracking-luxe text-outline">Article · {a.readTime}</span>
+                  <span className="mt-2 block font-headline italic text-xl text-primary group-hover:text-primary-fixed">{a.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

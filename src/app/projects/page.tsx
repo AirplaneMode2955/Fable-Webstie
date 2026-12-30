@@ -1,17 +1,19 @@
-import type { Metadata } from 'next';
 import FadeIn from '@/components/FadeIn';
 import Image from 'next/image';
 import Link from 'next/link';
+import PhoneMore from '@/components/PhoneMore';
 import TiltCard from '@/components/motion/TiltCard';
 import InkUnderline from '@/components/motion/InkUnderline';
 import PageHero from '@/components/PageHero';
+import { pageMeta } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
   title: 'Projects',
-  alternates: { canonical: '/projects' },
+  path: '/projects',
+  image: 'page-projects',
   description:
     'A look at the systems, tools, and projects Jett Iverson has built. From analytics dashboards to AI automation workflows.',
-};
+});
 
 type Group = 'business' | 'app' | 'game' | 'tic';
 
@@ -114,7 +116,7 @@ const projects: Project[] = [
     tags: ['SEO', 'GEO', 'AI Search', 'Agency'],
     image: 'https://images.unsplash.com/photo-1432888498266-38ffec3eaf0a?w=800&q=80',
     imageAlt: 'SearchLight Digital home page: "Get Found In Google" over a spotlight beam',
-    link: 'https://searchlight-digital-v2.vercel.app/',
+    link: 'https://www.searchlightdigitalai.com/',
     screenshot: '/projects/searchlight.jpg',
     status: 'live',
   },
@@ -299,7 +301,7 @@ const groups: { id: Group; label: string; blurb: string }[] = [
 ];
 
 const statusStyles = {
-  live: { label: 'Live', class: 'bg-accent/20 text-accent' },
+  live: { label: 'Live', class: 'bg-accent/20 text-primary' },
   'in-progress': { label: 'In Progress', class: 'bg-secondary/20 text-secondary' },
   completed: { label: 'Completed', class: 'bg-primary/20 text-primary' },
 };
@@ -339,7 +341,7 @@ export default function ProjectsPage() {
               },
               {
                 label: 'Automation',
-                tools: ['Zapier', 'n8n', 'Airtable', 'Claude / AI agents'],
+                tools: ['Zapier', 'Airtable', 'Claude / AI agents'],
               },
             ].map((group) => (
               <FadeIn key={group.label}>
@@ -375,7 +377,11 @@ export default function ProjectsPage() {
                   <p className="text-on-surface-variant">{group.blurb}</p>
                 </div>
               </FadeIn>
-              <div className="space-y-12">
+              <PhoneMore
+                show={2}
+                label={`Show ${projects.filter((p) => p.group === group.id).length - 2} more`}
+                className="space-y-12"
+              >
                 {projects
                   .filter((project) => project.group === group.id)
                   .map((project, i) => (
@@ -429,9 +435,15 @@ export default function ProjectsPage() {
                                 <p className="text-on-surface-variant/80 text-base mb-4 leading-relaxed">
                                   {project.description}
                                 </p>
-                                <p className="text-on-surface-variant text-sm leading-relaxed">
-                                  {project.longDescription}
-                                </p>
+                                <PhoneMore
+                                  show={0}
+                                  label="More about it"
+                                  buttonClassName="py-2 text-sm text-primary underline underline-offset-4"
+                                >
+                                  <p className="text-on-surface-variant text-sm leading-relaxed">
+                                    {project.longDescription}
+                                  </p>
+                                </PhoneMore>
                               </div>
 
                               {(project.link || project.github || project.caseStudy || project.play) && (
@@ -484,7 +496,7 @@ export default function ProjectsPage() {
                       </TiltCard>
                     </FadeIn>
                   ))}
-              </div>
+              </PhoneMore>
             </div>
           ))}
         </div>
