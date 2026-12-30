@@ -60,3 +60,4 @@
 - Job title: Acting Director of Marketing from April 2025, Director from December 2026. School was alongside 25 hours a week of work, not full time.
 - Retro Open: anything standing in the sea below a cliff (`b` on a rock) must be drawn through `sunkCol`, so land in front hides it. Check new landmarks from the green, not only from the tee.
 - Retro Open: a trick ball has to beat a normal ball in a simulation or nobody uses it. STICKY did not, so it became the MULLIGAN: one a round, never earned, and it rewinds the save, stats, replay and ghost (`mark`, `rewind`). Anything new a swing changes has to be put back there too.
+- Retro Open on a phone was "way too busy" (Dec 30, 2026). Keep it to one row of buttons, no boxes behind the words at the top, hints that fade, and extras behind SHOT. Anything new goes in the SHOT tray or the menu, never as another button on the course. Check 320 to 430 wide for overlaps.
