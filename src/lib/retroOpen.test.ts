@@ -1167,4 +1167,21 @@ describe('Retro Open', () => {
     expect(E.cleanSave({ ...base, hush: 1, pats: 12, clubs: [1, 2, 3, 4, 5, 6, 7, 8], trick: { day: 4, d: [10, 20], up: 'AMY' } })).toMatchObject({ hush: 1, pats: 12, clubs: [1, 2, 3, 4, 5, 6, 7, 8], trick: { day: 4, d: [10, 20], up: 'AMY' } });
     expect(E.cleanSave({ ...base, trick: { day: 4, d: [1, 2, 3, 4, 5, 6] } }).trick).toBeUndefined();
   });
+
+  it('land hides whatever stands in the sea behind it, so ships never park on the green', () => {
+    const src = html.match(/function sunkCol\([\s\S]*?\n\}/)![0];
+    const drawn = (far: number[], d: number) => {
+      const rows: number[] = [];
+      const X = { drawImage: (...a: number[]) => { for (let i = 0; i < a[8]; i++) rows.push(a[6] + i); } };
+      // one column, ten rows of screen, the ground starting at row 4
+      new Function('X', 'VW', 'VH', 'HZ', 'far', src + ';return sunkCol')(X, 1, 10, 4, far)({ height: 8 }, 0, 0, 2, 8, d);
+      return rows;
+    };
+    // sky, then open water, then the green 20 yards away
+    expect(drawn([1e9, 1e9, 20, 15, 10, 5], 100)).toEqual([2, 3, 4, 5]);
+    // nearer than the land: all of it shows
+    expect(drawn([1e9, 1e9, 20, 15, 10, 9], 8)).toEqual([2, 3, 4, 5, 6, 7, 8, 9]);
+    // both things that can stand in the sea go through it
+    expect(html.match(/sunkCol\(s,/g)!.length).toBeGreaterThanOrEqual(3);
+  });
 });
