@@ -139,7 +139,7 @@ export default function ChatBot() {
   };
 
   // The button would sit on top of the card games' own controls.
-  if (cardGames.some((g) => pathname === `/play/${g.slug}`)) return null;
+  if (pathname === '/chess/train' || cardGames.some((g) => pathname === `/play/${g.slug}`)) return null;
 
   return (
     <>

@@ -88,7 +88,7 @@ export function turnAt(p: Pick<BlunderPuzzle, 'fen' | 'line' | 'prev'>, at: numb
 export type Verdict = 'right' | 'also' | 'mine' | 'wrong';
 
 /** Judge the visitor's move number `at` (0 is the first), where `answer` is the move we're after. */
-export function judge(p: BlunderPuzzle, at: number, answer: Step, from: string, to: string, mate = false): Verdict {
+export function judge(p: Pick<BlunderPuzzle, 'also' | 'played'>, at: number, answer: Step, from: string, to: string, mate = false): Verdict {
   const uci = from + to;
   if (mate || uci === answer.from + answer.to) return 'right';
   if (at > 0) return 'wrong';
