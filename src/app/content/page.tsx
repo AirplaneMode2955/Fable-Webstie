@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import FadeIn from '@/components/FadeIn';
 import { articles } from '@/lib/articles';
-import { CHANNEL_URL, episodeGroups } from '@/lib/podcast';
+import Image from 'next/image';
+import PhoneMore from '@/components/PhoneMore';
+import ShortCard from '@/components/ShortCard';
+import { CHANNEL_URL, episodeGroups, thumb, topEpisodes, topShorts } from '@/lib/podcast';
 import ContentFeed, { type FeedItem } from './ContentFeed';
 import PageHero from '@/components/PageHero';
 import { pageMeta } from '@/lib/seo';
@@ -13,6 +16,11 @@ export const metadata = pageMeta({
   description:
     'Articles and Commute 2 Work podcast episodes by Jett Iverson on AI, SEO, GEO, careers, and modern marketing strategy.',
 });
+
+// Episodes the feed leaves out: already in "Most watched", or with no designed thumbnail (the chess bot one).
+const NOT_IN_FEED = new Set([...topEpisodes.map((e) => e.id), 'Bw13DqqHqH8']);
+// The #1 Short's cover is mostly empty, so this page starts at #2. /podcast shows all eight.
+const shorts = topShorts.slice(1, 5);
 
 export default function ContentPage() {
   const onSite = articles.filter((a) => a.source === 'on-site' && a.status === 'published');
@@ -30,7 +38,7 @@ export default function ContentPage() {
     readTime: a.readTime,
   }));
   const podcastItems: FeedItem[] = episodeGroups.flatMap((g) =>
-    g.episodes.map((ep) => ({
+    g.episodes.filter((ep) => !NOT_IN_FEED.has(ep.id)).map((ep) => ({
       kind: 'podcast' as const,
       id: `podcast-${ep.id}`,
       title: ep.title,
@@ -76,6 +84,56 @@ export default function ContentPage() {
               </a>
             </div>
       </PageHero>
+
+      {/* ── Most watched ── */}
+      <section className="py-20 px-8 bg-background">
+        <div className="max-w-screen-2xl mx-auto">
+          <FadeIn>
+            <h2 className="font-headline italic text-3xl text-primary mb-2">Most watched</h2>
+            <p className="text-on-surface-variant text-sm mb-10">
+              The Commute 2 Work episodes and Shorts people watch most.
+            </p>
+          </FadeIn>
+          <PhoneMore
+            show={3}
+            label={`Show ${topEpisodes.length - 3} more episodes`}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+          >
+            {topEpisodes.map((ep, i) => (
+              <FadeIn key={ep.id} delay={i * 0.05}>
+                <a
+                  href={`https://www.youtube.com/watch?v=${ep.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group block"
+                >
+                  <div className="relative aspect-video overflow-hidden rounded-[1rem] border border-white/[0.08] bg-surface-container-highest transition-colors group-hover:border-primary/40">
+                    <Image
+                      src={thumb(ep.id)}
+                      alt=""
+                      fill
+                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                  </div>
+                  <h3 className="mt-4 font-headline italic text-xl leading-snug text-primary transition-colors group-hover:text-primary-fixed">
+                    {ep.title}
+                  </h3>
+                </a>
+              </FadeIn>
+            ))}
+          </PhoneMore>
+
+          <h3 className="mt-16 mb-6 font-label text-xs uppercase tracking-luxe text-outline">Top Shorts</h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+            {shorts.map((short, i) => (
+              <FadeIn key={short.id} delay={i * 0.04}>
+                <ShortCard short={short} />
+              </FadeIn>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* ── Topics I Cover ── */}
       <section className="py-16 px-8 bg-surface-container-low border-b border-white/5">

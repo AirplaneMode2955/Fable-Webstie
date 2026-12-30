@@ -51,14 +51,30 @@ export const episodeGroups: EpisodeGroup[] = [
   },
 ];
 
-/** Top-performing Shorts by views (snapshot from YouTube, 2026-10-16). */
+/** Full-size artwork. For a Short, the middle strip is the vertical frame, so a 9:16 `object-cover` box shows just that. */
+export const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
+
+/**
+ * Most-viewed full episodes (YouTube, 2026-12-30), best first. Skipped for having no designed
+ * thumbnail, just a video frame: I8a9Zizn0hE and lIIsNd3guwM (3rd and 4th). Add them once they do.
+ */
+export const topEpisodes: Episode[] = [
+  { id: 'MTgI3bS3-CM', title: 'My Class Said AI Layoffs Are Unethical. I Disagree.' },
+  { id: '1796_hyAh_U', title: 'You’re Buying the New iPhone… But Can You Name One Feature?' },
+  { id: 'XY4jpzytvD8', title: 'Big Companies Don’t Know What They’re Doing With AI Either' },
+  { id: '693GKgTBR8w', title: 'How to Rank in AI Search Engines (Claude GEO Strategy)' },
+  { id: 'UEZlxYA-zRg', title: 'I Let Claude Invest $200. Here’s What Happened.' },
+  { id: 'hjQcZ79z4Dk', title: 'Will the AI Bubble Pop? Not Yet, and Here’s Why' },
+];
+
+/** Most-viewed Shorts (YouTube, 2026-12-30), best first. */
 export const topShorts: Episode[] = [
+  { id: '9denjq5WZFM', title: 'Say this and AI stops making things up' },
+  { id: 'BAHkuLZWtfk', title: 'Your brain has too many open tabs' },
+  { id: 'HmoH43hdwdo', title: 'Why must AI be perfect when humans aren’t?' },
+  { id: 'bBov7mVxaPQ', title: 'Your boss won’t care that you hate AI' },
   { id: 'mSQE8Zixtqc', title: 'How you do anything is how you do everything' },
-  { id: 'QEv511KApP8', title: 'If AI Does 90% of Marketing… What Are We Learning?' },
-  { id: 'ccAVaZb0XiA', title: 'Your 1-Year-Old Would Be Just as Happy in the Mud' },
-  { id: 'b3fHll8XQWk', title: 'The French secret to the X factor' },
-  { id: 'VD1JPmEPe9Y', title: 'What AI reasoning actually means' },
-  { id: 'WFyieC6Chyo', title: 'I wanted this job so bad. Then the email came.' },
-  { id: '_iN8QxLy-Hc', title: 'Big tech doesn’t care about you' },
+  { id: 'xK3nUmQZbWE', title: 'Google says automate your job to get promoted' },
   { id: 'dawxHQle5Q8', title: 'Companies will hire you for the AI you trained' },
+  { id: 'TuQ-BxKQ2W4', title: 'Who’s to say we should trust employees?' },
 ];
