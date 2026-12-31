@@ -5,8 +5,10 @@
  */
 import { Chess } from 'chess.js';
 import { addDays, keyToDate } from '../tableTalk/game';
+import { PATTERNS, type Pattern } from './patterns';
 
-export type Theme = 'reply' | 'trade' | 'pawn' | 'ahead' | 'forcing' | 'opening';
+/** The daily lessons, the mating patterns, and 'mix': mates without being told which pattern. */
+export type Theme = 'reply' | 'trade' | 'pawn' | 'ahead' | 'forcing' | 'opening' | Pattern | 'mix';
 
 export type Puzzle = {
   id: string;
@@ -24,6 +26,8 @@ export type Puzzle = {
   /** Lichess puzzles only. */
   rating?: number;
   tags: string[];
+  /** The lesson it belongs to, for mating patterns. */
+  pattern?: Theme;
   mine?: Mine;
   /** Find the opponent's answer to my mistake, instead of my better move. */
   reply?: boolean;
@@ -54,20 +58,20 @@ export type LichessRow = [string, string, string, number, string, Theme];
 
 const seatOf = (fen: string) => (fen.split(' ')[1] === 'b' ? 'b' : 'w');
 
-export function fromLichess([id, fen, moves, rating, tags]: LichessRow): Puzzle {
+export function fromLichess([id, fen, moves, rating, tags, lesson]: LichessRow): Puzzle {
   const c = new Chess(fen);
   const [first, ...rest] = moves.split(' ').map((u) => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }));
   const m = c.move(first);
   const start = c.fen();
   return {
-    id, rating, fen: start, seat: seatOf(start), also: [], played: '', tags: tags.split(' '),
+    id, rating, fen: start, seat: seatOf(start), also: [], played: '', tags: tags.split(' '), pattern: lesson,
     prev: { fen, move: m.from + m.to, san: m.san },
     line: rest.map((r) => c.move(r).san),
   };
 }
 
 export const fromMine = (m: Mine): Puzzle => ({
-  id: m.id, fen: m.fen, prev: m.prev, line: m.line, also: m.also, played: m.played, seat: seatOf(m.fen), tags: [], mine: m,
+  id: m.id, fen: m.fen, prev: m.prev, line: m.line, also: m.also, played: m.played, seat: seatOf(m.fen), tags: [], pattern: m.themes[0], mine: m,
 });
 
 /** My mistake is on the board and it's their move: how do they punish it? */
@@ -84,6 +88,8 @@ export function replyTo(m: Mine): Puzzle {
 export const SIZE = 8;
 export const WEEK_GOAL = 4;
 export const START_LEVEL = 1300;
+/** Mates start easier, and keep a level of their own. */
+export const MATE_LEVEL = 1000;
 const LEVELS = [900, 1900];
 /** Days until a missed puzzle comes back, each time it's solved clean. After the last, it's learned. */
 export const GAPS = [1, 3, 7];
@@ -102,11 +108,11 @@ export type State = {
   now: Session | null;
 };
 
-export const fresh = (): State => ({ level: START_LEVEL, done: 0, days: [], seen: [], box: {}, now: null });
+export const fresh = (level = START_LEVEL): State => ({ level, done: 0, days: [], seen: [], box: {}, now: null });
 
 /** Read a save. Anything that doesn't look right falls back to a clean start. */
-export function parse(raw: string | null, known: (id: string) => boolean): State {
-  const s = fresh();
+export function parse(raw: string | null, known: (id: string) => boolean, level = START_LEVEL): State {
+  const s = fresh(level);
   try {
     const o = JSON.parse(raw ?? '');
     const strings = (a: unknown) => (Array.isArray(a) ? a.filter((x): x is string => typeof x === 'string') : []);
@@ -146,6 +152,8 @@ export function pick(s: State, lesson: Theme, today: string, mine: { id: string;
   for (const id of own.sort((a, b) => age(a) - age(b))) {
     if (out.length >= SIZE - 1 || games.size >= dues + 4) break;
     if (games.has(gameOf(id))) continue;
+    // A pile too small to go around shouldn't come back every session.
+    if (own.length < SIZE && age(id) >= 0) break;
     games.add(gameOf(id));
     out.push(id);
   }
@@ -159,6 +167,31 @@ export function pick(s: State, lesson: Theme, today: string, mine: { id: string;
     if (best) chosen.push(best);
   }
   return [...out, ...chosen.map((r) => r[0])];
+}
+
+/** Which patterns have been practiced, in lesson order. */
+export const practiced = (s: State, patternOfId: (id: string) => Theme | undefined): Pattern[] => {
+  const seen = new Set(s.seen.map(patternOfId));
+  return PATTERNS.filter((p) => seen.has(p));
+};
+
+/**
+ * Mixed review: misses that are due, then one puzzle at a time from each pattern practiced so far, in a
+ * shuffled order so the order gives nothing away. With fewer than 3 practiced it uses them all.
+ */
+export function pickMix(s: State, today: string, mine: { id: string; themes: Theme[] }[], rows: LichessRow[], random: () => number = Math.random): string[] {
+  const of = new Map<string, Theme>([...mine.map((m) => [m.id, m.themes[0]] as const), ...rows.map((r) => [r[0], r[5]] as const)]);
+  const known = practiced(s, (id) => of.get(id));
+  const shuffle = <T,>(a: T[]) => a.map((x) => [random(), x] as const).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+  const out = dueIds(s, today).slice(0, 3);
+  const piles = shuffle([...(known.length < 3 ? PATTERNS : known)]).map((p) => {
+    const ids = pick({ ...s, box: {} }, p, today, mine, rows, [...out, ...Object.keys(s.box)]);
+    return shuffle(ids);
+  });
+  for (let i = 0; out.length < SIZE && piles.some((p) => p.length > i); i++) {
+    for (const pile of piles) if (pile[i] && out.length < SIZE) out.push(pile[i]);
+  }
+  return shuffle(out);
 }
 
 /** One puzzle finished. Clean means no wrong move, no hint and no peeking. */

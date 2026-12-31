@@ -1,3 +1,4 @@
+import { MATES, MIX } from './mates';
 import type { Theme } from './trainer';
 
 export type Lesson = {
@@ -56,5 +57,5 @@ export const LESSONS: Lesson[] = [
   },
 ];
 
-export const lessonFor = (key: Theme) => LESSONS.find((l) => l.key === key)!;
+export const lessonFor = (key: Theme): Lesson => [...LESSONS, ...MATES, MIX].find((l) => l.key === key)!;
 export const nextLesson = (done: number) => LESSONS[done % LESSONS.length];
