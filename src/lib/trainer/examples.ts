@@ -1,4 +1,6 @@
 import { Chess } from 'chess.js';
+import { mateExamples } from './mates';
+import { PATTERNS, type Pattern } from './patterns';
 import { fromMine, replyTo, type Mine, type Puzzle, type Theme } from './trainer';
 
 export type Example = Puzzle & { ask?: { head: string; body: string }; after?: string };
@@ -27,6 +29,8 @@ function opening(line: string, answer: string, seat: 'w' | 'b', ask: Example['as
 const ENGLUND = 'd4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2';
 
 export function examples(key: Theme, mine: Mine[]): Example[] {
+  if (key === 'mix') return [];
+  if (PATTERNS.includes(key as Pattern)) return mateExamples(key as Pattern);
   if (key === 'opening') {
     return [
       opening(`${ENGLUND} Bc3`, 'Bb4', 'w',

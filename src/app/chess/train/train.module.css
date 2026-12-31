@@ -72,6 +72,9 @@
 .more summary { display: inline-flex; min-height: 44px; align-items: center; color: #9aa79a; font-size: 1rem; cursor: pointer; }
 .more summary:hover { color: #c9a96e; }
 .pick { display: flex; width: 100%; min-height: 48px; align-items: center; border-top: 1px solid rgba(255, 255, 255, 0.08); color: #e7ece6; font-size: 1rem; text-align: left; }
+.tally { margin-left: auto; padding-left: 16px; color: #9aa79a; font-variant-numeric: tabular-nums; }
+.second { margin-top: 48px; border-top: 1px solid rgba(255, 255, 255, 0.12); padding-top: 36px; }
+.subtitle { margin-top: 8px; font-family: var(--font-newsreader), serif; font-size: clamp(1.75rem, 5vw, 2.25rem); font-style: italic; line-height: 1.15; }
 .pick:hover { color: #c9a96e; }
 
 @media (prefers-reduced-motion: reduce) {
