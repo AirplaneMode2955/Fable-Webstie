@@ -724,6 +724,67 @@ describe('Retro Open', () => {
     expect(st([1, -1, 0, 0, -1])).toMatchObject({ over: true, win: false });
   });
 
+  it('every head has a home course and a game, and no two in a row play the same way', () => {
+    expect(E.HOME).toHaveLength(E.DUCK);
+    expect(new Set(E.HOME.map((q: any) => q.at)).size).toBe(E.DUCK);
+    expect(new Set(E.HOME.map((q: any) => q.game))).toEqual(new Set(Object.keys(E.GAMES)));
+    const key = (q: any) => q.game + (q.pool || q.mix.flat()).join();
+    for (let i = 1; i < E.DUCK; i++) expect(key(E.HOME[i])).not.toBe(key(E.HOME[i - 1]));
+    for (let i = 0; i < E.DUCK; i++) {
+      const q = E.HOME[i], n = (q.mix || q.pars || { length: q.n }).length, seen = new Set<string>();
+      for (let k = 0; k < 60; k++) {
+        const R = E.matchRound(i, k * 7717 + 3);
+        expect(R.holes, q.at).toHaveLength(n);
+        expect(new Set(R.holes.map(E.stampId)).size, q.at).toBe(n);
+        if (q.pars) expect(R.holes.map((h: number) => E.hole(h).par)).toEqual(q.pars);
+        if (q.game === 'pin') for (const h of R.holes) expect(E.hole(h).par, q.at).toBe(3);
+        if (q.game === 'drive') for (const h of R.holes) expect(E.hole(h).par, q.at).toBeGreaterThan(3);
+        // extra holes exist and never repeat the one just played
+        for (let p = 1; p < 6; p++) expect(E.hole(E.encore(R, p)), q.at).toBeTruthy();
+        expect(E.stampId(E.encore(R, 1))).not.toBe(E.stampId(R.holes[n - 1]));
+        if (q.game === 'pin') expect(E.hole(E.encore(R, 1)).par).toBe(3);
+        seen.add(R.holes.map(E.stampId).sort().join());
+      }
+      // a rematch is a different set of holes, not the same ones in a new order
+      expect(seen.size, q.at).toBeGreaterThan(8);
+    }
+  });
+
+  it('skins are worth 1, 2 and 3, a halved hole rolls over, and the last hole always matters', () => {
+    const st = (res: number[]) => E.matchState(res, 3, 'skins');
+    expect(st([])).toMatchObject({ say: 'SKINS 0-0', over: false, next: 1 });
+    expect(st([1])).toMatchObject({ say: 'SKINS 1-0', over: false, next: 2 });
+    expect(st([0])).toMatchObject({ over: false, next: 3 });
+    expect(st([1, 1])).toMatchObject({ say: 'SKINS 3-0', over: false, next: 3 });
+    expect(st([1, 1, -1])).toMatchObject({ say: 'SKINS 3-3', over: false, next: 1 });
+    expect(st([1, 1, -1, 1])).toMatchObject({ over: true, win: true });
+    expect(st([-1, 0, 1])).toMatchObject({ say: 'SKINS 5-1', over: true, win: true });
+    expect(st([1, 0, -1])).toMatchObject({ over: true, win: false });
+    expect(st([0, 0, 0])).toMatchObject({ over: false, next: 7 });
+  });
+
+  it('one-swing games go to the nearest ball, or the longest one in play', () => {
+    const pin = (x: number, y: number, strokes = 1) => Object.assign(E.start(1, E.seeded(1), []), { x, y, strokes });
+    const [px, py] = E.pinOf(E.hole(1));
+    expect(E.oneWin('pin', pin(px, py + 2), pin(px, py + 5))).toBe(1);
+    expect(E.oneWin('pin', pin(px, py + 5), pin(px, py + 2))).toBe(-1);
+    expect(E.oneWin('pin', pin(px, py + 1, 2), pin(px, py + 30))).toBe(-1); // two strokes means it went in the water
+    expect(E.oneWin('pin', pin(px, py, 2), pin(px, py, 2))).toBe(0);
+    const drive = (y: number, lie: number) => Object.assign(E.start(18, E.seeded(1), []), { x: 0, y, lie, strokes: 1 });
+    expect(E.oneWin('drive', drive(250, E.FAIRWAY), drive(290, E.ROUGH))).toBe(1);
+    expect(E.oneWin('drive', drive(250, E.FAIRWAY), drive(290, E.FAIRWAY))).toBe(-1);
+    // one swing and it is over: no tap-in moves the ball, and a rival finishes in play most of the time
+    let ok = 0;
+    for (let k = 0; k < 20; k++) {
+      const R = E.matchRound(1, k * 31 + 1), m = Object.assign(E.TWIST(E.start(R.holes[0], E.seeded(k), []), E.rules(R)), { far: E.rival(1).far });
+      m.rng = E.dice(k * 97 + 5);
+      E.shoot(m, E.rivalShot(m, E.rival(1), m.rng)); E.run(m);
+      expect(m.gimme).toBe(0);
+      if (E.driveYds(m) != null) ok++;
+    }
+    expect(ok).toBeGreaterThan(4);
+  });
+
   it('a match hole nobody finished goes down as one more than the other player', () => {
     expect(E.matchCard(4, 5)).toEqual([4, 5, 0, 0]);
     expect(E.matchCard(null, 3)).toEqual([4, 3, 1, 0]);
