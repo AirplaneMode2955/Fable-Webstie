@@ -65,3 +65,5 @@
 - Retro Open match play: "they all seem the same" (Dec 31, 2026). Every match was a random par 4, 3, 4 from one pool of 16 holes. Each head now has a home course and a game (`HOME` and `GAMES`). Keep neighbors on the wall different, and keep each pool deep enough that a rematch deals new holes; a test checks both.
 - Retro Open match balance: `SKILL` is tuned per head, on his own course at his own game. Changing a head's course, game or number of holes means simulating him again.
 - Retro Open saves stay on the device, no accounts and no cloud (Jett's call, Dec 31, 2026). YOUR SAVE makes a link or a file, and a BACK UP button shows after a match or a tournament once 18 holes have gone by without a copy.
+- Retro Open club changes (Jett, Jan 2027): picking a club always sets it to its full distance, even when that flies the green. Only a chip starts at the flag.
+- Retro Open phone screen was "still too busy" (Jett, Jan 2027): one number and one short line in the strip, the map only with SCOUT, a club list of names and yards, and no coaching text after nine holes. Judge it at 393x660, the space Safari really leaves, not the full phone height.
