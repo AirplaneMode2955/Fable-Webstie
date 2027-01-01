@@ -67,3 +67,4 @@
 - Retro Open saves stay on the device, no accounts and no cloud (Jett's call, Dec 31, 2026). YOUR SAVE makes a link or a file, and a BACK UP button shows after a match or a tournament once 18 holes have gone by without a copy.
 - Retro Open club changes (Jett, Jan 2027): picking a club always sets it to its full distance, even when that flies the green. Only a chip starts at the flag.
 - Retro Open phone screen was "still too busy" (Jett, Jan 2027): one number and one short line in the strip, the map only with SCOUT, a club list of names and yards, and no coaching text after nine holes. Judge it at 393x660, the space Safari really leaves, not the full phone height.
+- Retro Open putting bar went under the buttons on Jett's iPhone (Jan 2027): anything drawn near the bottom of the canvas must stop at `floor()`, the top of the button bar, and never at a share of the screen height. Test with the home-screen app's insets too; a desktop browser reports them as 0.

@@ -38,10 +38,10 @@ button:focus-visible,.link:focus-visible{outline:3px solid #fff;outline-offset:2
 button:disabled{opacity:.35;cursor:default}
 .screen{position:fixed;inset:0;overflow-y:auto;display:none;background:rgba(18,20,43,.9);z-index:5}
 .screen.on{display:flex}
-.screen>div{margin:auto;width:min(820px,100%);padding:20px 16px 28px}
+.screen>div{margin:auto;width:min(820px,100%);padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px))}
 #title{background:linear-gradient(rgba(13,15,36,.25),rgba(13,15,36,.5))}
 #title>div{text-align:center}
-@media(orientation:portrait){#title>div{min-height:100%;display:flex;flex-direction:column;padding-top:6vh}}
+@media(orientation:portrait){#title>div{min-height:100%;display:flex;flex-direction:column;padding-top:calc(6vh + env(safe-area-inset-top,0px))}}
 @media(orientation:landscape){#title>div{margin-right:3vw;width:min(620px,70%)}}
 h1{font:clamp(30px,9vw,68px)/1.1 var(--head);margin:0 0 18px;color:var(--gold);text-shadow:0 .08em 0 #a5411a,0 .16em 0 #3a1030}
 h2{font:clamp(15px,4vw,22px)/1.5 var(--head);margin:0 0 6px;color:var(--gold)}
@@ -68,7 +68,7 @@ td{padding:4px 2px;text-align:center;border-top:1px solid var(--line)}
 .wrap{overflow-x:auto}
 .stops td{text-align:left}.stops td:first-child{color:var(--gold);width:24px}.stops td:last-child{white-space:nowrap;text-align:right;color:var(--dim)}.stops small{display:block;font-size:17px;color:var(--dim)}
 #utah{display:block}
-@media (max-width:700px){.touring #utah{width:184px!important}.touring #utah.wide{width:min(396px,84vw)!important}:is(.touring .btns,.picks.two~.btns){position:sticky;bottom:0;padding:10px 0;background:var(--ink)}}
+@media (max-width:700px){.touring #utah{width:184px!important}.touring #utah.wide{width:min(396px,84vw)!important}:is(.touring .btns,.picks.two~.btns){position:sticky;bottom:0;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));background:var(--ink)}}
 .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:14px}
 .picks button{background:var(--panel);color:var(--cream);box-shadow:inset 0 0 0 2px var(--line);text-align:left;padding:18px 16px;font:21px/1.2 var(--body)}
 .picks button:hover{box-shadow:inset 0 0 0 3px var(--gold)}
@@ -158,7 +158,7 @@ body[data-look=pocket] :is(#bag button,#swing,.btns button):not(.alt,.dark){box-
 .secs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 8px}.secs button{padding:14px 4px;font-size:10px}.secs button[aria-pressed=true]{background:var(--gold);color:#2b1c00}#prog p{margin:0 0 6px}#prog .bar{height:12px;border:2px solid var(--line);margin:0 0 12px;background:#0d0f24}.bar i{display:block;height:100%;background:var(--gold)}.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:6px;margin:14px 0 12px}.tabs button{padding:12px 2px;font-size:9px;min-height:44px}.tabs button[aria-pressed=true]{background:var(--gold);color:#2b1c00}
 .rack{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}.rack button{background:var(--panel);color:var(--cream);box-shadow:inset 0 0 0 2px var(--line);padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 .rack canvas{width:80px;height:80px}.rack b{font:9px/1.4 var(--head);font-weight:400;min-height:25px;display:flex;align-items:center}.rack span{font:18px/1 var(--body);color:var(--gold)}.rack canvas.wide{height:67px;margin:6px 0 7px}@media(min-height:560px){.stage{position:sticky;top:0;z-index:1;background:var(--ink);padding:10px 0 10px 3px;margin:-10px 0 0 -3px}}@media(max-height:559px){#lkc{width:126px;height:114px}}.rack .far span{color:var(--dim)}.rack button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff}.rack .worn{box-shadow:inset 0 0 0 3px var(--gold)}
-#lks{margin:8px 0 0}.lkb{position:sticky;bottom:0;padding:10px 0 12px;background:var(--ink)}
+#lks{margin:8px 0 0}.lkb{position:sticky;bottom:0;padding:10px 0 calc(12px + env(safe-area-inset-bottom,0px));background:var(--ink)}
 @media(max-width:620px){#lkc{width:168px;height:152px}.stage h2{font-size:14px}.stage p{font-size:19px}.stage{gap:12px}.rack{grid-template-columns:repeat(3,1fr)}}
 .nm{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
 #code,#paste{width:100%;box-sizing:border-box;height:92px;resize:none;font:15px/1.3 monospace;color:#fff;background:#0d0f24;border:2px solid var(--line);padding:10px;border-radius:0;word-break:break-all}#paste{font-size:16px}#code:focus,#paste:focus{outline:2px solid var(--gold)}
@@ -2002,7 +2002,9 @@ function lamp(){
   R(c,x,y,w,11);R('#12142b',x+1,y+1,w-2,9);R(c,x+3,y+3,5,5);R('#ffffff',x+4,y+4,1,1);tinyText(t,x+11,y+3);
 }
 const PMAX=1.6,isPutt=()=>!!A&&A.club===E.PUTTER,sweep=t=>{const u=(t/E.puttTime(E.toPin(M)))%2;return PMAX*(u<1?u:2-u)};
-const L=()=>isPutt()?Math.min(180,innerHeight*(1-ballY)*.95,phone()?innerHeight*(1-ballY)-84:999):Math.min(130,innerHeight*(1-ballY)*.95,innerHeight*.2,tall?innerHeight*(1-ballY)-36:999)/* a big swing has to fit above the bottom edge */;
+/* the lowest line anything drawn may reach, and the strip under it that belongs to the phone */
+const under=()=>parseFloat(getComputedStyle($('foot')).paddingBottom)||0,floor=()=>phone()?$('foot').getBoundingClientRect().top||innerHeight-58:innerHeight-under();
+const L=()=>isPutt()?Math.min(180,innerHeight*(1-ballY)*.95,phone()?innerHeight*(1-ballY)-84:999):Math.min(130,innerHeight*(1-ballY)*.95,innerHeight*.2,tall?innerHeight*(1-ballY)-36-(phone()?under():0):999)/* a big swing has to fit above the bottom edge */;
 function burst(x,y,z,n,cs,v){if(calm)n=Math.min(n,4);for(let i=0;i<n;i++)bits.push({x,y,z,vx:(Math.random()-.5)*v,vy:(Math.random()-.5)*v,vz:Math.random()*v*.9+1,t:.5+Math.random()*.6,c:cs[i%cs.length]})}
 function shout(t,s){$('big').innerHTML='';$('big').append(t);if(s){const e=document.createElement('small');e.textContent=s;$('big').append(e)}$('big').classList.toggle('air',phase==='fly'&&A&&!isPutt());$('big').classList.remove('on');void $('big').offsetWidth;$('big').classList.add('on')}
 function show(id){if(id!=='sheet'||!$('stg'))stage=null;if(id)hush2();document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));$('hud').classList.toggle('on',!id);if(id){const s=$(id);s.scrollTop=0;const b=s.querySelector('button:not([hidden])');if(b)b.focus({preventScroll:true})}}
@@ -3074,12 +3076,10 @@ const post=(k,q,w)=>send({course:k,name:q.n,holes:q.h,scores:q.s,...(w?{week:w,.
 /* this round's shots, if every hole has them */
 const packRound=()=>{const g=roundR.gh;if(!g||g.length!==roundR.mine.length||![...g].every(h=>h&&h.length))return '';const t=E.ghostPack(g);return E.ghostRead(t,roundR.mine)?t:''};
 function tours(){
-  phase='sheet';const L=[[E.WEEK,'Nine holes from all over, new every Monday. Same course for everyone, unlimited tries, best round counts. '+leftSay()+champ()],[E.MAJOR,'Nine nasty holes. Small fast greens, big wind, no pro shop. Same course for everyone. Win for 15 tokens and the green jacket.'],[9,'Nine Utah holes, mountains to red rock. A new route every round.'],[E.COURSE,'Six holes on the edge of the ocean. Same course every time, new wind and pins.'],[E.WONDERS,'Seven holes, one at each of the seven wonders of the world. Win for the explorer hat.'],[E.NEON,'Nine holes in a city that never holds still. Taxis, trains, a windmill and a UFO, all in your way. Win for the neon shades.']];
-  sheet('<h2>TOURNAMENTS</h2><div class="event"><h3>MATCH PLAY</h3><p>One on one, up the wall of heads. Skins, long drive, closest to the pin and more, each on a different course. '+downed()+' of '+wall().length+' beaten.</p><div class="btns"><button data-ladder>PICK A HEAD</button></div></div>'+L.map(([k,t])=>'<div class="event"><h3>'+COURSE_NAME(k)+'</h3><p>'+t+' '+best1(k)+'</p><div class="btns"><button data-go="'+k+'">PLAY</button><button class="alt" data-cards="'+k+'">SCORECARDS</button></div></div>').join(''),[]);
+  phase='sheet';const L=[[E.WEEK,'Nine holes, new every Monday. Play it as often as you like. '+leftSay()+champ()],[E.MAJOR,'Nine nasty holes. Win for 15 tokens and the green jacket.'],[9,'Nine Utah holes, a new route every round.'],[E.COURSE,'Six holes on the edge of the ocean.'],[E.WONDERS,'Seven holes, seven wonders. Win for the explorer hat.'],[E.NEON,'Nine holes in a city that never holds still. Win for the neon shades.']];
+  sheet('<h2>TOURNAMENTS</h2><div class="event"><h3>MATCH PLAY</h3><p>One on one, up the wall of heads. '+downed()+' of '+wall().length+' beaten.</p><div class="btns"><button data-ladder>PICK A HEAD</button></div></div>'+L.map(([k,t])=>'<div class="event"><h3>'+COURSE_NAME(k)+'</h3><p>'+t+' '+best1(k)+'</p><div class="btns"><button data-go="'+k+'">PLAY</button><button class="alt" data-cards="'+k+'">SCORECARDS</button></div></div>').join(''),[['BACK',title,1]]);$('body').lastElementChild.classList.add('lkb');
   $('body').querySelector('[data-ladder]').onclick=()=>{audio();sfx.click();ladder()};
-  const last=[...$('body').querySelectorAll('.btns')].pop();
   $('body').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{audio();sfx.click();begin(+b.dataset.go)});$('body').querySelectorAll('[data-cards]').forEach(b=>b.onclick=()=>{audio();sfx.click();cards(+b.dataset.cards)});
-  const b=document.createElement('button');b.textContent='BACK';b.className='alt';b.onclick=()=>{sfx.click();title()};last.append(b);
 }
 /* the five best rounds on a course, and the card behind each one */
 function cards(k){
@@ -3174,7 +3174,7 @@ function menu(){
   if(coach)return sheet('<h2>THE LESSON</h2><p>'+TEACH[coach.s]+'</p>',[['BACK TO IT',()=>{show(null);phase=was==='needle'?'aim':was;busy(phase!=='aim');cta()}],['SKIP IT',coachSkip,1],['QUIT',title,1]]);
   if(tricky())return sheet('<h2>'+roundR.trick.name+'</h2><p>'+roundR.trick.txt+' Every ball you have hit is saved.</p>',[['BACK TO IT',()=>{show(null);phase=was==='needle'?'aim':was;busy(phase!=='aim');cta()}],['QUIT',title,1],['ANNOUNCERS: '+(store('hush')?'OFF':'ON'),b=>{store('hush',store('hush')?0:1);b.textContent='ANNOUNCERS: '+(store('hush')?'OFF':'ON')},1]]);
   if(roundR.drill)return sheet('<h2>PRACTICE</h2><p>No score, no tokens, no pressure.</p>',[['BACK TO IT',()=>{show(null);phase=was==='needle'?'aim':was;busy(phase!=='aim');cta()}],[roundR.drill==='putt'?'GO TO THE RANGE':'GO TO THE PUTTING GREEN',()=>drill(roundR.drill==='putt'?'range':'putt'),1],['QUIT',title,1]]);
-  sheet('<h2>PAUSED</h2>'+(roundR.match?versus():card())+'<p class="dim" style="margin-top:14px">'+(roundR.match?'Your match is saved shot by shot. Quit and pick it up whenever you want.':playoff?'If you quit now you forfeit the playoff.':roundR.practice?'Practice rounds are not saved.':'Your round is saved shot by shot.')+'</p>',[['RESUME',()=>{show(null);phase=was==='needle'?'aim':was;busy(phase!=='aim');cta()}],['QUIT',()=>{if(playoff&&!roundR.match)store('round',null);title()},1],['ANNOUNCERS: '+(store('hush')?'OFF':'ON'),b=>{store('hush',store('hush')?0:1);b.textContent='ANNOUNCERS: '+(store('hush')?'OFF':'ON')},1],['LOOK: '+LOOKS[look].name,b=>{setLook(look+1);b.textContent='LOOK: '+LOOKS[look].name;drawScene();if(look===2)pocket()},1]]);
+  sheet('<h2>PAUSED</h2>'+(roundR.match?versus():card())+'<p class="dim" style="margin-top:14px">'+(roundR.match?'Your match is saved shot by shot. Quit and pick it up whenever you want.':playoff?'If you quit now you forfeit the playoff.':roundR.practice?'Practice rounds are not saved.':'Your round is saved shot by shot.')+'</p>',[['RESUME',()=>{show(null);phase=was==='needle'?'aim':was;busy(phase!=='aim');cta()}],['QUIT',()=>{if(playoff&&!roundR.match)store('round',null);title()},1],['ANNOUNCERS: '+(store('hush')?'OFF':'ON'),b=>{store('hush',store('hush')?0:1);b.textContent='ANNOUNCERS: '+(store('hush')?'OFF':'ON')},1],['LOOK: '+LOOKS[look].name,b=>{setLook(look+1);b.textContent='LOOK: '+LOOKS[look].name;drawScene();if(look===2)pocket()},1]]);if(roundR.match)paintHeads();
 }
 
 /* ---------- input ---------- */
@@ -3310,8 +3310,9 @@ function drawScene(){
   drawGround();if(H.trick)drawTricks();
   const live=phase!=='title'&&M,putt=live&&A&&A.club===E.PUTTER&&phase!=='intro';
   /* slope dots slide downhill */
-  if(putt&&M.state!=='done'&&!fm&&phase!=='replay'){const g=H.green,st=3,ln=(a,b,c,w)=>{const n=Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y),1);for(let i=0;i<=n;i++)R(c,lerp(a.x,b.x,i/n),lerp(a.y,b.y,i/n),w,w>1?w-1||1:1)};
+  if(putt&&M.state!=='done'&&!fm&&phase!=='replay'){const near=phone(),gd=E.toPin(M),ga0=E.pinAim(M),gs=Math.sin(ga0),gc=Math.cos(ga0);/* a phone only shows the slope your putt can reach */const g=H.green,st=3,ln=(a,b,c,w)=>{const n=Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y),1);for(let i=0;i<=n;i++)R(c,lerp(a.x,b.x,i/n),lerp(a.y,b.y,i/n),w,w>1?w-1||1:1)};
     for(let x=-g[2];x<=g[2];x+=st)for(let y=-g[3];y<=g[3];y+=st){const s0=E.slopeAt(H,g[0]+x,g[1]+y),l=hyp(s0.x,s0.y);if(l<.02)continue;const ux=s0.x/l,uy=s0.y/l,t=calm?.5:(clock*(.25+l*2.2)+E.hash(x*10|0,y*10|0))%1,wx=g[0]+x+ux*(t-.5)*st,wy=g[1]+y+uy*(t-.5)*st;if(E.greenD(H,wx,wy)>-.8)continue;
+      if(near){const rx=wx-M.x,ry=wy-M.y,al=rx*gs+ry*gc;if(al<.8||al>gd+4||Math.abs(rx*gc-ry*gs)>4.5)continue}
       const z=.3+l*1.1,tip=proj(wx+ux*z,wy+uy*z,0);if(!tip||tip.k<9||tip.y>VH)continue;const a=proj(wx-uy*z*.62,wy+ux*z*.62,0),b=proj(wx+uy*z*.62,wy-ux*z*.62,0);if(!a||!b)continue;
       const c=look===2?'#0f2a1a':l>.3?'#ff7a3c':l>.2?'#ffd23f':'#ffffff',w=tip.k>30?3:tip.k>14?2:1,k={x:0,y:1};ln({x:a.x,y:a.y+k.y},{x:tip.x,y:tip.y+k.y},'rgba(10,40,36,.45)',w);ln({x:b.x,y:b.y+k.y},{x:tip.x,y:tip.y+k.y},'rgba(10,40,36,.45)',w);ln(a,tip,c,w);ln(b,tip,c,w)}
     if(setup){const D0=hyp(PIN[0]-setup.x,PIN[1]-setup.y),ga=Math.atan2(PIN[0]-setup.x,PIN[1]-setup.y);for(let ft=10;ft<D0*3+9;ft+=10){const u=ft/3,wx=setup.x+Math.sin(ga)*u+Math.cos(ga)*1.9,wy=setup.y+Math.cos(ga)*u-Math.sin(ga)*1.9,p=proj(wx,wy,0);if(p&&!phone()&&E.greenD(H,wx,wy)<0)tinyText(ft+'',p.x,p.y-3)}}}
@@ -3429,7 +3430,7 @@ let good=[9,0],goodKey='';
 function meter(){
   const q=phase==='fly'?{x:VW/2,y:VH*ballY}:proj(M.x,M.y,bz());if(!q)return;
   if(isPutt()){ /* one bar: green is the right speed, the notch is the cup */
-    if(phase!=='needle')return;const l=L()/S*.92,X0=q.x+12,Y0=q.y+3,at=p=>Y0+p/PMAX*l,col={short:'#ffffff',close:'#ffd84d',good:'#58f07a',firm:'#ffd84d',hard:'#ff5a5a'}[readPath.say||'short'];
+    if(phase!=='needle')return;/* it stands on the buttons, so no phone can push it off the screen */const Y1=Math.floor(floor()/S)-5,l=phone()||innerHeight<=480?Math.round(Math.min(56,VH*(tall?.24:.3))):Math.min(L()/S*.92,Y1-q.y-3),X0=q.x+12,Y0=Math.min(Math.round(q.y+3),Y1-l),at=p=>Y0+p/PMAX*l,col={short:'#ffffff',close:'#ffd84d',good:'#58f07a',firm:'#ffd84d',hard:'#ff5a5a'}[readPath.say||'short'];
     R('#12142b',X0-1,Y0-1,10,l+2);R('#343b78',X0,Y0,8,l);if(goodKey!==A.aim+'/'+M.x+'/'+M.y){goodKey=A.aim+'/'+M.x+'/'+M.y;good=[9,0];for(let p=.6;p<=PMAX;p+=.02)if(E.puttTell(M,A.aim,A.dist*p).say==='good'){good[0]=Math.min(good[0],p);good[1]=Math.max(good[1],p)}}
     if(good[1])R('#1f7a48',X0,at(good[0]),8,at(good[1])-at(good[0]));R(col,X0+2,Y0,4,power/PMAX*l);R('#ffffff',X0-2,at(1)-1,12,1);R(col,X0-3,at(power)-1,14,3);tinyText('HOLE',X0+13,at(1)-3);return}
   const cx=Math.round(VW/2),r=Math.round(Math.min(VH*.27,VW*.36)),cy=Math.round(q.y-r*.12),z=E.zones(M,A.club),sp=.98,n=phase==='needle'?E.needle(needT,E.needleSpeed(M,A.club,power)):over.acc,th=Math.max(5,Math.round(r*.13));
